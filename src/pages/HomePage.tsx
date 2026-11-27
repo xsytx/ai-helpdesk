@@ -1,7 +1,7 @@
 import { useLocale } from "@/i18n/LocaleContext";
 import { AskAnythingSection } from "@/features/chat/components/AskAnythingSection";
 import { ForumPreview } from "@/features/forum/components/ForumPreview";
-import { FaqPanel } from "@/features/chat/components/FaqPanel";
+import { FaqShortcut } from "@/features/chat/components/FaqShortcut";
 import { TopHelpers } from "@/features/reputation/components/TopHelpers";
 import { hasTourRequest, startTour } from "@/features/onboarding/tour";
 import { useEffect } from "react";
@@ -20,16 +20,17 @@ export function HomePage() {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <AskAnythingSection />
+      {/* Phones: quick answers right under the question box, not after the whole forum. */}
+      <div className="lg:hidden">
+        <FaqShortcut />
+      </div>
       <div className="grid gap-6 lg:grid-cols-[1fr_minmax(260px,320px)]">
         <ForumPreview />
         <div className="flex flex-col gap-6">
+          <div className="hidden lg:block">
+            <FaqShortcut />
+          </div>
           <TopHelpers />
-          <section aria-labelledby="faq-heading">
-            <h2 id="faq-heading" className="sr-only">
-              {t("faq")}
-            </h2>
-            <FaqPanel compact={false} />
-          </section>
         </div>
       </div>
     </div>

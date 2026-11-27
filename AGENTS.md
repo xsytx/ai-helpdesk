@@ -264,6 +264,13 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   FAQ question is answered the same way. Admins edit, order and pin entries
   in `/admin?section=faq` (`FaqEditor`); the editor requires all three
   languages.
+  Students: the home page has a short card (`FaqShortcut`: search box →
+  `/faq?q=`, the first 3 questions, pinned first, linking to
+  `/faq#faq-<id>`), under "Ask anything" on phones and atop the side column
+  on computers. `/faq` (`FaqPanel`) has search (`?q=`, word starts, all three
+  languages), category chips (`?cat=`), "Copy link" per answer, and a link
+  to one answer opens it, scrolls there and blinks; no match offers the AI
+  chat and the forum with the same text.
 - **Forum extras.** Search box and tag filter on `/forum` live in the URL
   (`?q=` → `/api/search`; `?tags=dorm,food` → `/api/feed?tags=…` = questions
   with any of them, works with every sort; old `?tag=` links still work;
