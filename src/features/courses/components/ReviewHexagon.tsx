@@ -36,17 +36,23 @@ const point = (cx: number, cy: number, r: number, i: number) => {
 const ring = (cx: number, cy: number, r: number) =>
   Array.from({ length: 6 }, (_, i) => point(cx, cy, r, i).join(",")).join(" ");
 
-export function ReviewHexagon({ scores, size = "lg", className }: {
+export function ReviewHexagon({ scores, size = "lg", labels = true, className }: {
   scores: ReviewScores;
   /** lg: axis names and values around it; sm: a small shape (a review in the list). */
   size?: "lg" | "sm";
+  /**
+   * lg only. false: the shape alone, with room for no names (phones: the
+   * names would be ~9px there, so a ScoreList beside it carries them).
+   */
+  labels?: boolean;
   className?: string;
 }) {
   const { t } = useLocale();
   const lg = size === "lg";
+  const named = lg && labels;
   // The big one leaves room for the axis names around it.
   // Side labels get ~110 px each: the longest ("Мало нагрузки", "For beginners") fit.
-  const [w, h] = lg ? [420, 290] : [64, 64];
+  const [w, h] = named ? [420, 290] : lg ? [200, 200] : [64, 64];
   const [cx, cy] = [w / 2, h / 2];
   const R = lg ? 92 : 28;
   const values = HEX_AXES.map((a) => Math.max(0, Math.min(5, a.value(scores))));
@@ -58,7 +64,7 @@ export function ReviewHexagon({ scores, size = "lg", className }: {
     <div className={cn("relative", className)}>
       <svg
         viewBox={`0 0 ${w} ${h}`}
-        className={cn("block", lg ? "h-auto w-full max-w-[420px]" : "h-16 w-16")}
+        className={cn("block", named ? "h-auto w-full max-w-[420px]" : lg ? "h-auto w-full max-w-[200px]" : "h-16 w-16")}
         role="img"
         aria-label={`${t("reviewsHexTitle")}: ${summary}`}
       >
@@ -73,7 +79,7 @@ export function ReviewHexagon({ scores, size = "lg", className }: {
         {/* The course's shape. */}
         <polygon points={shape} fill="var(--color-brand)" fillOpacity={0.18} stroke="var(--color-brand)" strokeWidth={lg ? 2 : 1.5} strokeLinejoin="round" />
 
-        {lg
+        {named
           ? values.map((v, i) => {
               const [x, y] = point(cx, cy, (R * v) / 5, i);
               const [lx, ly] = point(cx, cy, R + 26, i);
@@ -95,7 +101,9 @@ export function ReviewHexagon({ scores, size = "lg", className }: {
                 </g>
               );
             })
-          : <title>{summary}</title>}
+          : lg
+            ? values.map((v, i) => (v > 0 ? <circle key={i} cx={point(cx, cy, (R * v) / 5, i)[0]} cy={point(cx, cy, (R * v) / 5, i)[1]} r={4} fill="var(--color-brand)" stroke="var(--color-surface)" strokeWidth={2} /> : null))
+            : <title>{summary}</title>}
       </svg>
       <ul className="sr-only">
         {HEX_AXES.map((a, i) => (
@@ -103,5 +111,33 @@ export function ReviewHexagon({ scores, size = "lg", className }: {
         ))}
       </ul>
     </div>
+  );
+}
+
+/**
+ * The same six scores as a readable list: name, value and a short bar, in
+ * the hexagon's order and "bigger is better" sense. For phones (beside a
+ * hexagon without names) and a review's "Scores".
+ */
+export function ScoreList({ scores, className }: { scores: ReviewScores; className?: string }) {
+  const { t } = useLocale();
+  return (
+    <dl className={cn("grid grid-cols-2 gap-x-4 gap-y-2", className)}>
+      {HEX_AXES.map((a) => {
+        const v = Math.max(0, Math.min(5, a.value(scores)));
+        const shown = v > 0 ? (Number.isInteger(v) ? String(v) : v.toFixed(1)) : "–";
+        return (
+          <div key={a.key} className="min-w-0">
+            <div className="flex items-baseline justify-between gap-2">
+              <dt className="truncate text-xs text-label">{t(a.key)}</dt>
+              <dd className="text-sm font-bold text-primary">{shown}</dd>
+            </div>
+            <div className="mt-1 h-1.5 rounded-full bg-border/70" aria-hidden>
+              <div className="h-full rounded-full bg-brand dark:bg-primary-light" style={{ width: `${(v / 5) * 100}%` }} />
+            </div>
+          </div>
+        );
+      })}
+    </dl>
   );
 }

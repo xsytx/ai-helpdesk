@@ -11,15 +11,15 @@ import { formatRelativeTime } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/Button";
 import { Card } from "@/shared/ui/Card";
 import { Mascot } from "@/shared/ui/Mascot";
-import { Clock, EyeOff, Flag, PenLine, Sparkles, ThumbsDown, ThumbsUp, Trash2, TriangleAlert } from "lucide-react";
+import { ChevronDown, CircleAlert, Clock, EyeOff, Flag, PenLine, RotateCw, Sparkles, ThumbsDown, ThumbsUp, Trash2, TriangleAlert } from "lucide-react";
 import { prefersReducedMotion } from "@/shared/lib/motion";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import {
   useCourseReviews, useDeleteReview, useReportReview, useReviewAISummary, useReviewHelpful, useSaveReview,
   type CourseReview, type ReviewAISummary, type ReviewInput, type ReviewSummary, type ReviewTerm,
 } from "../api";
-import { ReviewHexagon, type ReviewScores } from "./ReviewHexagon";
+import { ReviewHexagon, ScoreList, type ReviewScores } from "./ReviewHexagon";
 
 const TERM_KEY: Record<ReviewTerm, TranslationKey> = { fall: "reviewsTermFall", spring: "reviewsTermSpring", summer: "reviewsTermSummer" };
 /** The six scores of a review (about the course, not its instructor); the hexagon shows them. */
@@ -110,7 +110,12 @@ function Summary({ summary }: { summary: ReviewSummary }) {
     <div className="flex flex-col items-center gap-3 rounded-2xl bg-background-2/60 p-3 sm:flex-row sm:items-center sm:gap-6">
       <div className="w-full max-w-[420px]">
         <p className="text-xs font-semibold uppercase tracking-wide text-label">{t("reviewsHexTitle")}</p>
-        <ReviewHexagon scores={summary} />
+        {/* Computers: names around the hexagon. Phones: they would be ~9px there, so a list beside it. */}
+        <ReviewHexagon scores={summary} className="hidden sm:block" />
+        <div className="mt-2 flex items-center gap-4 sm:hidden">
+          <ReviewHexagon scores={summary} labels={false} className="w-28 shrink-0" />
+          <ScoreList scores={summary} className="flex-1 grid-cols-1 gap-y-1.5" />
+        </div>
       </div>
       <div className="space-y-2 text-center sm:text-left">
         <div>
@@ -135,7 +140,7 @@ const AI_SUMMARY_MIN = 3;
 function AISummary({ code, reviewCount }: { code: string; reviewCount: number }) {
   const { t, locale } = useLocale();
   const [open, setOpen] = useState(false);
-  const { data, isPending, isError } = useReviewAISummary(code, locale, reviewCount, open);
+  const { data, isPending, isError, refetch, isFetching } = useReviewAISummary(code, locale, reviewCount, open);
   if (reviewCount < AI_SUMMARY_MIN || data?.status === "too_few") {
     return (
       <p className="flex items-center gap-2 text-xs text-label">
@@ -154,10 +159,21 @@ function AISummary({ code, reviewCount }: { code: string; reviewCount: number })
   }
   if (isError || data?.status === "unavailable") {
     return (
-      <p className="flex items-center gap-2 text-sm text-label" role="status">
-        <Sparkles className="h-4 w-4 shrink-0" />
-        {t("reviewsAiUnavailable")}
-      </p>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-dashed border-border px-3 py-2.5 text-sm text-label" role="status">
+        <span className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:flex-1">
+          <Sparkles className="h-4 w-4 shrink-0" />
+          {t("reviewsAiUnavailable")}
+        </span>
+        <span className="flex gap-2">
+          <Button size="sm" variant="secondary" onClick={() => void refetch()} disabled={isFetching} aria-busy={isFetching}>
+            <RotateCw className={cn("h-4 w-4", isFetching && "animate-spin motion-reduce:animate-none")} aria-hidden />
+            {t("retry")}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
+            {t("reviewsAiHide")}
+          </Button>
+        </span>
+      </div>
     );
   }
   if (isPending) {
@@ -224,7 +240,7 @@ function AISummaryCard({ summary: s, onHide }: { summary: ReviewAISummary; onHid
           <Sparkles className={cn("h-4 w-4 text-brand dark:text-primary", !done && "animate-pulse")} />
           {t("reviewsAiTitle")}
         </h3>
-        <button type="button" onClick={onHide} className="text-xs font-semibold text-label hover:text-primary">
+        <button type="button" onClick={onHide} className="tap relative text-xs font-semibold text-label hover:text-primary">
           {t("reviewsAiHide")}
         </button>
       </div>
@@ -281,10 +297,19 @@ function ReviewItem({ review, code, onEdit }: { review: CourseReview; code: stri
   const helpful = useReviewHelpful();
   const remove = useDeleteReview(code);
   const [reporting, setReporting] = useState(false);
+  const [scoresOpen, setScoresOpen] = useState(false);
   return (
     <div className={cn("flex gap-3", review.mine && "rounded-2xl border border-brand/30 bg-background-2/40 p-3")}>
-      {/* This student's scores as a small hexagon (its tooltip lists them). */}
-      <ReviewHexagon scores={review} size="sm" className="shrink-0" />
+      {/* This student's scores as a small hexagon: a tap shows them as numbers (phones have no hover). */}
+      <button
+        type="button"
+        onClick={() => setScoresOpen((v) => !v)}
+        aria-expanded={scoresOpen}
+        aria-label={t(scoresOpen ? "reviewsHideScores" : "reviewsShowScores")}
+        className="tap relative shrink-0 self-start rounded-xl hover:bg-background-2"
+      >
+        <ReviewHexagon scores={review} size="sm" />
+      </button>
       <div className="min-w-0 flex-1 space-y-2">
       <div className="flex flex-wrap items-center gap-1.5">
         {review.mine ? <span className="rounded-lg bg-brand px-2 py-0.5 text-xs font-semibold text-white">{t("reviewsMine")}</span> : null}
@@ -307,8 +332,18 @@ function ReviewItem({ review, code, onEdit }: { review: CourseReview; code: stri
       ) : null}
 
       <p className="whitespace-pre-wrap text-sm text-primary [overflow-wrap:anywhere]">{review.text}</p>
+      {scoresOpen ? <ScoreList scores={review} className="max-w-md grid-cols-1 rounded-xl bg-background-2/60 p-3 sm:grid-cols-2" /> : null}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-label">
+        <button
+          type="button"
+          onClick={() => setScoresOpen((v) => !v)}
+          aria-expanded={scoresOpen}
+          className="tap relative inline-flex items-center gap-0.5 font-semibold text-brand hover:underline dark:text-primary"
+        >
+          {t(scoresOpen ? "reviewsHideScores" : "reviewsShowScores")}
+          <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", scoresOpen && "rotate-180")} aria-hidden />
+        </button>
         <span>
           {t(TERM_KEY[review.taken_term])} {review.taken_year} · {formatRelativeTime(review.created_at, locale)}
           {review.edited_at ? ` · ${t("reviewsEdited")}` : ""}
@@ -320,7 +355,7 @@ function ReviewItem({ review, code, onEdit }: { review: CourseReview; code: stri
         ) : null}
         {review.mine ? (
           <>
-            <button type="button" onClick={onEdit} className="inline-flex items-center gap-1 font-semibold text-brand hover:underline dark:text-primary">
+            <button type="button" onClick={onEdit} className="tap relative inline-flex items-center gap-1 font-semibold text-brand hover:underline dark:text-primary">
               <PenLine className="h-3.5 w-3.5" />
               {t("reviewsEdit")}
             </button>
@@ -328,7 +363,7 @@ function ReviewItem({ review, code, onEdit }: { review: CourseReview; code: stri
               type="button"
               disabled={remove.isPending}
               onClick={() => window.confirm(t("reviewsDeleteConfirm")) && remove.mutate()}
-              className="inline-flex items-center gap-1 font-semibold text-label hover:text-error"
+              className="tap relative inline-flex items-center gap-1 font-semibold text-label hover:text-error"
             >
               <Trash2 className="h-3.5 w-3.5" />
               {t("reviewsDelete")}
@@ -397,10 +432,20 @@ function ReportForm({ id, onDone }: { id: number; onDone: () => void }) {
 }
 
 /** One row of 1–5 buttons, the ends labelled under them ("easy … hard"), so a row is only as wide as its buttons. */
-function ScorePicker({ label, low, high, value, onChange }: { label: string; low: string; high: string; value: number; onChange: (v: number) => void }) {
+function ScorePicker({ id, label, low, high, value, missing, onChange }: {
+  id: string;
+  label: string;
+  low: string;
+  high: string;
+  value: number;
+  /** Publish was pressed without this score: say so here. */
+  missing: boolean;
+  onChange: (v: number) => void;
+}) {
+  const { t } = useLocale();
   return (
-    <fieldset>
-      <legend className="text-xs font-semibold text-label">{label}</legend>
+    <fieldset id={id} aria-describedby={missing ? `${id}-missing` : undefined} className="scroll-mt-24">
+      <legend className={cn("text-xs font-semibold", missing ? "text-error" : "text-label")}>{label}</legend>
       <div className="mt-1 inline-flex flex-col">
       <div className="flex items-center gap-1.5">
         {[1, 2, 3, 4, 5].map((n) => (
@@ -424,6 +469,12 @@ function ScorePicker({ label, low, high, value, onChange }: { label: string; low
         <span className="text-right">{high}</span>
       </div>
       </div>
+      {missing ? (
+        <p id={`${id}-missing`} className="mt-1 flex items-center gap-1 text-xs font-semibold text-error">
+          <CircleAlert className="h-3.5 w-3.5" aria-hidden />
+          {t("reviewsChooseScore")}
+        </p>
+      ) : null}
     </fieldset>
   );
 }
@@ -452,7 +503,31 @@ function ReviewForm({ code, initial, onDone }: { code: string; initial?: CourseR
     taken_term: initial?.taken_term ?? last.term,
   });
   const textLen = form.text.trim().length;
-  const complete = SCORES.every((s) => form[s.key] > 0) && form.recommend !== null && textLen >= 20;
+  const missingScores = SCORES.filter((s) => !(form[s.key] > 0));
+  const needRecommend = form.recommend === null;
+  const needText = textLen < 20;
+  const complete = missingScores.length === 0 && !needRecommend && !needText;
+  // Publish pressed with something missing: the list turns red and the empty groups say what to do.
+  const [tried, setTried] = useState(false);
+  const stillNeeded = [
+    ...missingScores.map((s) => t(s.label)),
+    ...(needRecommend ? [t("reviewsNeedRecommend")] : []),
+    ...(needText ? [t("reviewsNeedText").replace("{n}", String(textLen))] : []),
+  ];
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!complete || form.recommend === null) {
+      setTried(true);
+      // Take the student to the first thing that is missing.
+      const first = missingScores[0] ? `review-${missingScores[0].key}` : needRecommend ? "review-recommend" : "review-text";
+      const el = document.getElementById(first);
+      el?.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      (el?.matches("textarea") ? el : el?.querySelector<HTMLElement>("button"))?.focus({ preventScroll: true });
+      return;
+    }
+    save.mutate({ ...form, recommend: form.recommend, text: form.text.trim() }, { onSuccess: onDone });
+  }
 
   let problem: string | undefined;
   if (save.isError) {
@@ -468,24 +543,31 @@ function ReviewForm({ code, initial, onDone }: { code: string; initial?: CourseR
   return (
     <form
       className="space-y-3 rounded-2xl border border-border bg-surface p-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (complete && form.recommend !== null) save.mutate({ ...form, recommend: form.recommend, text: form.text.trim() }, { onSuccess: onDone });
-      }}
+      onSubmit={submit}
+      noValidate
     >
       {/* The hexagon beside the scores only when there is room for both; else under them. */}
       <div className="flex flex-col items-center gap-3 xl:flex-row xl:items-start">
         <div className="grid w-full gap-x-6 gap-y-3 sm:w-auto sm:grid-cols-2">
           {SCORES.map((s) => (
-            <ScorePicker key={s.key} label={t(s.label)} low={t(s.low)} high={t(s.high)} value={form[s.key]} onChange={(v) => setForm({ ...form, [s.key]: v })} />
+            <ScorePicker
+              key={s.key}
+              id={`review-${s.key}`}
+              label={t(s.label)}
+              low={t(s.low)}
+              high={t(s.high)}
+              value={form[s.key]}
+              missing={tried && !(form[s.key] > 0)}
+              onChange={(v) => setForm({ ...form, [s.key]: v })}
+            />
           ))}
         </div>
-        {/* The shape the student is drawing, as they choose. */}
-        <ReviewHexagon scores={form} className="w-full max-w-[320px] shrink-0 xl:ml-auto" />
+        {/* The shape the student is drawing, as they choose. Not on phones: its names would be ~9px, and the buttons show the scores. */}
+        <ReviewHexagon scores={form} className="hidden w-full max-w-[320px] shrink-0 sm:block xl:ml-auto" />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <fieldset>
-          <legend className="text-xs font-semibold text-label">{t("reviewsRecommendQ")}</legend>
+        <fieldset id="review-recommend" className="scroll-mt-24" aria-describedby={tried && needRecommend ? "review-recommend-missing" : undefined}>
+          <legend className={cn("text-xs font-semibold", tried && needRecommend ? "text-error" : "text-label")}>{t("reviewsRecommendQ")}</legend>
           <div className="mt-1 inline-flex rounded-xl border border-border bg-surface p-0.5 text-sm font-semibold">
             {([true, false] as const).map((v) => (
               <button
@@ -499,6 +581,12 @@ function ReviewForm({ code, initial, onDone }: { code: string; initial?: CourseR
               </button>
             ))}
           </div>
+          {tried && needRecommend ? (
+            <p id="review-recommend-missing" className="mt-1 flex items-center gap-1 text-xs font-semibold text-error">
+              <CircleAlert className="h-3.5 w-3.5" aria-hidden />
+              {t("reviewsChooseYesNo")}
+            </p>
+          ) : null}
         </fieldset>
       </div>
       <fieldset>
@@ -507,6 +595,7 @@ function ReviewForm({ code, initial, onDone }: { code: string; initial?: CourseR
           <select
             value={form.taken_term}
             onChange={(e) => setForm({ ...form, taken_term: e.target.value as ReviewTerm })}
+            aria-label={t("reviewsTermLabel")}
             className="rounded-xl border border-border bg-surface px-2.5 py-1.5 text-sm text-primary"
           >
             {(Object.keys(TERM_KEY) as ReviewTerm[]).map((term) => (
@@ -516,6 +605,7 @@ function ReviewForm({ code, initial, onDone }: { code: string; initial?: CourseR
           <select
             value={form.taken_year}
             onChange={(e) => setForm({ ...form, taken_year: Number(e.target.value) })}
+            aria-label={t("reviewsYearLabel")}
             className="rounded-xl border border-border bg-surface px-2.5 py-1.5 text-sm text-primary"
           >
             {Array.from({ length: 8 }, (_, i) => now - i).map((y) => (
@@ -527,24 +617,40 @@ function ReviewForm({ code, initial, onDone }: { code: string; initial?: CourseR
       <label className="block text-xs font-semibold text-label">
         {t("reviewsTextLabel")}
         <textarea
+          id="review-text"
           value={form.text}
+          aria-invalid={tried && needText}
           onChange={(e) => setForm({ ...form, text: e.target.value })}
           rows={4}
           maxLength={2000}
           placeholder={t("reviewsTextPlaceholder")}
-          className="mt-1 w-full resize-y rounded-xl border border-border bg-surface px-3 py-2 text-sm text-primary outline-none placeholder:text-placeholder focus:border-brand"
+          className={cn(
+            "mt-1 w-full scroll-mt-24 resize-y rounded-xl border bg-surface px-3 py-2 text-sm text-primary outline-none placeholder:text-placeholder focus:border-brand",
+            tried && needText ? "border-error" : "border-border",
+          )}
         />
       </label>
       <p className="flex flex-wrap justify-between gap-2 text-xs text-label">
         <span>{t("reviewsAnonymous")}</span>
-        <span className={textLen > 0 && textLen < 20 ? "text-error" : undefined}>
-          {textLen > 0 && textLen < 20 ? `${t("reviewsTextShort")} ` : ""}
-          {textLen}/2000
-        </span>
+        <span>{textLen}/2000</span>
       </p>
+      {stillNeeded.length > 0 ? (
+        <p
+          className={cn(
+            "flex items-start gap-1.5 rounded-xl px-3 py-2 text-xs",
+            tried ? "bg-red-50 font-semibold text-red-800 dark:bg-red-950/40 dark:text-red-200" : "bg-background-2/70 text-label",
+          )}
+          role="status"
+        >
+          {tried ? <CircleAlert className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden /> : null}
+          <span>
+            {t("reviewsStillNeeded")} {stillNeeded.join(", ")}
+          </span>
+        </p>
+      ) : null}
       {problem ? <p className="text-sm text-error" role="alert">{problem}</p> : null}
       <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={!complete || save.isPending}>
+        <Button type="submit" size="sm" disabled={save.isPending}>
           {t("reviewsSend")}
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>

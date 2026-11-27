@@ -730,6 +730,14 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   axis's value, a live one in the form, a small one per review); axes are
   "bigger is better", so difficulty and workload are flipped (6 − score) into
   Easy and Light load.
+  On phones the hexagon's names would be ~9px, so the averages show a
+  nameless hexagon (`labels={false}`) beside `ScoreList` (name, value, bar),
+  and the form's live hexagon is hidden; a review's small hexagon (or its
+  "Scores" link) opens its `ScoreList`. The form's Publish is never
+  disabled for missing input: a "Still needed:" line lists what is left;
+  pressing Publish early turns it red, marks the empty groups ("Choose a
+  score") and jumps to the first. The AI summary's "unavailable" state has
+  Retry and Hide.
 - **Course questions in the AI chat (`029_chat_courses.sql`,
   `handlers/chat_courses.go`, `store/chat_courses.go`, `CourseLinks`).** A
   question naming a course by code ("Is CSS 331 hard?", "mat101") or full
