@@ -42,7 +42,7 @@ export function FaqQuickReplies({ onSelect, disabled = false, hideTitle = false 
               aria-pressed={category === c}
               onClick={() => setCategory(c)}
               className={cn(
-                "rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors",
+                "tap relative rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors",
                 category === c ? "bg-brand text-white" : "text-label hover:bg-background-2 hover:text-primary",
               )}
             >
@@ -58,7 +58,7 @@ export function FaqQuickReplies({ onSelect, disabled = false, hideTitle = false 
             type="button"
             disabled={disabled}
             onClick={() => onSelect(entry)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background-2 px-3 py-1.5 text-left text-xs font-medium text-primary hover:bg-background-2-hover disabled:cursor-not-allowed disabled:opacity-60"
+            className="tap relative inline-flex items-center gap-1.5 rounded-full border border-border bg-background-2 px-3 py-1.5 text-left text-xs font-medium text-primary hover:bg-background-2-hover disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Zap className="h-3 w-3 shrink-0 text-accent" aria-hidden />
             {faqText(entry, locale).question}

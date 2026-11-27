@@ -41,7 +41,7 @@ export function AskAnythingSection() {
         <button
           type="button"
           onClick={() => submit(query)}
-          className="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-brand text-white hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          className="tap absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-brand text-white hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           aria-label={t("send")}
         >
           <ArrowUp className="h-4 w-4" />
@@ -53,7 +53,7 @@ export function AskAnythingSection() {
             key={label}
             type="button"
             onClick={() => submit(label)}
-            className="rounded-full border border-border bg-background-2 px-3 py-1.5 text-xs font-medium text-primary hover:bg-background-2-hover"
+            className="tap relative rounded-full border border-border bg-background-2 px-3 py-1.5 text-xs font-medium text-primary hover:bg-background-2-hover"
           >
             {label}
           </button>

@@ -436,7 +436,7 @@ export function FloorPlan({
             onClick={run}
             aria-label={l}
             title={l}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-primary shadow-sm hover:bg-background-2"
+            className="tap relative flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-primary shadow-sm hover:bg-background-2"
           >
             <Icon className="h-4 w-4" />
           </button>

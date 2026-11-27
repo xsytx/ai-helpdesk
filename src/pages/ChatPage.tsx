@@ -458,7 +458,7 @@ export function ChatPage() {
           <button
             type="button"
             onClick={() => setListOpen(true)}
-            className="shrink-0 rounded-xl border border-border/60 bg-surface p-2 text-primary hover:bg-background-2 lg:hidden"
+            className="tap relative shrink-0 rounded-xl border border-border/60 bg-surface p-2 text-primary hover:bg-background-2 lg:hidden"
             aria-label={t("chats")}
           >
             <History className="h-4 w-4" />
@@ -566,7 +566,7 @@ export function ChatPage() {
                   type="button"
                   aria-expanded={faqOpen}
                   onClick={() => setFaqOpen((o) => !o)}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-label hover:bg-background-2 hover:text-primary"
+                  className="tap relative inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-label hover:bg-background-2 hover:text-primary"
                 >
                   <Zap className="h-3.5 w-3.5 text-accent" aria-hidden />
                   {t("chatQuickQuestions")}
@@ -611,7 +611,7 @@ export function ChatPage() {
               <button
                 type="button"
                 onClick={stopAnswer}
-                className="absolute bottom-5 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-brand text-white hover:bg-brand-hover"
+                className="tap absolute bottom-5 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-brand text-white hover:bg-brand-hover"
                 aria-label={t("chatStop")}
                 title={t("chatStop")}
               >
@@ -622,7 +622,7 @@ export function ChatPage() {
                 type="button"
                 disabled={inputDisabled || !input.trim() || daily?.left === 0}
                 onClick={send}
-                className="absolute bottom-5 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-brand text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
+                className="tap absolute bottom-5 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-brand text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
                 aria-label={t("send")}
               >
                 <ArrowUp className="h-4 w-4" />

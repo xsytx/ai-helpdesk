@@ -45,7 +45,7 @@ export function SemesterCourses({ code, places }: { code: string; places: Course
         <Link
           to={`/courses?program=${place.program_code}&year=${place.year}&track=${encodeURIComponent(place.track)}&sem=${place.semester}`}
           viewTransition
-          className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline dark:text-primary"
+          className="tap relative inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline dark:text-primary"
         >
           {t("courseOpenSemester")}
           <ArrowRight className="h-3.5 w-3.5" />
@@ -65,7 +65,7 @@ export function SemesterCourses({ code, places }: { code: string; places: Course
               <span className="w-[4.5rem] shrink-0 font-mono text-xs font-semibold text-label">{item.course ? item.course.code : item.kind || "—"}</span>
               <span className="min-w-0 flex-1">
                 {item.course && !here ? (
-                  <Link to={`/courses/${courseSlug(item.course.code)}`} viewTransition className="font-medium text-primary hover:underline">
+                  <Link to={`/courses/${courseSlug(item.course.code)}`} viewTransition className="tap relative font-medium text-primary hover:underline">
                     {item.course.name || item.course.code}
                   </Link>
                 ) : (

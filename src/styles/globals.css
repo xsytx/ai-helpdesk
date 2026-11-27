@@ -75,6 +75,25 @@
   }
 }
 
+/*
+ * A tap area of at least 44x44px around a small control (an icon button, a
+ * chip, a short link) without making it look bigger: an invisible layer
+ * centred on it catches the touch. Needs a positioned element: add
+ * `relative` unless it is already absolute/fixed/sticky. Taps in the gap
+ * between two neighbours go to the later one.
+ */
+@utility tap {
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
 * {
   box-sizing: border-box;
 }

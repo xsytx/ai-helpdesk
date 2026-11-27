@@ -39,7 +39,7 @@ export function NotificationBell() {
           type="button"
           data-tour="notifications"
           aria-label={unread > 0 ? `${t("notifications")} (${unread})` : t("notifications")}
-          className="relative rounded-lg p-2 text-primary hover:bg-background-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+          className="tap relative rounded-lg p-2 text-primary hover:bg-background-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
         >
           <Bell className="h-5 w-5" />
           {unread > 0 ? (

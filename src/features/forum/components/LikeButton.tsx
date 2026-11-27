@@ -36,7 +36,7 @@ export function LikeButton({
       }}
       aria-label={label}
       className={cn(
-        "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-colors",
+        "tap relative inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-colors",
         // Liked is a solid pill so it never looks like the plain hover state.
         active
           ? "bg-brand text-white hover:bg-brand-hover"

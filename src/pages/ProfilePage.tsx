@@ -106,7 +106,7 @@ export function ProfilePage() {
               aria-selected={tab === id}
               onClick={() => setTab(id)}
               className={cn(
-                "-mb-px border-b-2 px-3 py-2 text-sm font-semibold transition-colors",
+                "-mb-px border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors",
                 tab === id ? "border-primary text-primary" : "border-transparent text-label hover:text-primary",
               )}
             >

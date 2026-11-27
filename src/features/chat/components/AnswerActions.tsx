@@ -94,7 +94,7 @@ export function AnswerActions({
         type="button"
         onClick={onAskForum}
         className={cn(
-          "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-colors",
+          "tap relative inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-colors",
           didNotHelp
             ? "bg-brand text-white hover:bg-brand-hover"
             : "text-label hover:bg-background-2 hover:text-primary",

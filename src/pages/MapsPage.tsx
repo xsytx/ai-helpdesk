@@ -212,7 +212,7 @@ export function MapsPage() {
           {t("mapsTry")}{" "}
           {EXAMPLES.map((ex, i) => (
             <span key={ex}>
-              <button type="button" className="font-medium text-brand hover:underline dark:text-primary" onClick={() => update({ q: ex, place: null })}>{ex}</button>
+              <button type="button" className="tap relative font-medium text-brand hover:underline dark:text-primary" onClick={() => update({ q: ex, place: null })}>{ex}</button>
               {i < EXAMPLES.length - 1 ? " · " : ""}
             </span>
           ))}
@@ -225,7 +225,7 @@ export function MapsPage() {
               aria-pressed={kind === k}
               onClick={() => update({ cat: k === "all" ? null : k, q: null, place: null })}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors",
+                "tap relative inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors",
                 kind === k ? "border-brand bg-brand text-white" : "border-border bg-surface text-primary hover:bg-background-2",
               )}
             >

@@ -12,7 +12,7 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={() => setChoice(dark ? "light" : "dark")}
-      className="rounded-xl p-2 text-label transition-colors hover:bg-background-2 hover:text-primary"
+      className="tap relative rounded-xl p-2 text-label transition-colors hover:bg-background-2 hover:text-primary"
       aria-label={label}
       title={label}
     >

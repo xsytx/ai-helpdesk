@@ -28,7 +28,7 @@ export function CoursePage() {
   const [editing, setEditing] = useState(false);
 
   const back = (
-    <Link to="/courses" viewTransition className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline dark:text-primary">
+    <Link to="/courses" viewTransition className="tap relative inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline dark:text-primary">
       <ArrowLeft className="h-4 w-4" />
       {t("courseBack")}
     </Link>

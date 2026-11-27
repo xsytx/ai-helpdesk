@@ -16,7 +16,7 @@ export function MapLinks({ text }: { text: string }) {
           key={target.code}
           viewTransition
           to={target.to}
-          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-primary hover:bg-background-2"
+          className="tap relative inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-primary hover:bg-background-2"
         >
           <MapPin className="h-3.5 w-3.5 text-accent" />
           {t("chatShowOnMap").replace("{name}", target.label)}

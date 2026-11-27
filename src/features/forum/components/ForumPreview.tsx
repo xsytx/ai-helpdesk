@@ -20,7 +20,7 @@ export function ForumPreview() {
     <Card data-tour="forum">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-lg font-bold text-primary">
-          <Link viewTransition to="/forum" className="hover:underline">
+          <Link viewTransition to="/forum" className="tap relative hover:underline">
             {t("discussionForum")}
           </Link>
         </h3>
@@ -37,7 +37,7 @@ export function ForumPreview() {
         <Link
           viewTransition
           to="/forum"
-          className="mt-3 inline-block text-sm font-medium text-primary-light hover:underline"
+          className="tap relative mt-3 inline-block text-sm font-medium text-primary-light hover:underline"
         >
           {t("viewAllThreads")}
         </Link>

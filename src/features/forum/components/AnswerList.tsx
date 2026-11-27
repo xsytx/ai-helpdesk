@@ -97,7 +97,7 @@ export function AnswerList({
         disabled={accept.isPending}
         onClick={() => accept.mutate({ answerId: isSolution ? null : a.id, previous: acceptedAnswerId })}
         className={cn(
-          "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-colors disabled:opacity-60",
+          "tap relative inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-colors disabled:opacity-60",
           isSolution ? "text-label hover:bg-background-2" : "text-green-700 hover:bg-green-50",
         )}
       >
@@ -269,7 +269,7 @@ function AnswerContent({
   return (
     <div className="min-w-0 flex-1">
       <div className="flex items-center gap-2">
-        <Link viewTransition to={`/users/${answer.authorId}`} aria-label={answer.authorName} className="shrink-0">
+        <Link viewTransition to={`/users/${answer.authorId}`} aria-label={answer.authorName} className="tap relative shrink-0">
           <UserAvatar
             userId={answer.authorId}
             name={answer.authorName}
@@ -341,7 +341,7 @@ function AnswerContent({
                 <button
                   type="button"
                   onClick={onReply}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-label transition-colors hover:bg-background-2 hover:text-primary"
+                  className="tap relative inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-label transition-colors hover:bg-background-2 hover:text-primary"
                 >
                   <Reply className="h-3.5 w-3.5" aria-hidden />
                   {t("reply")}

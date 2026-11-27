@@ -45,7 +45,7 @@ export function PostMenu({
         <button
           type="button"
           aria-label={t("postActions")}
-          className="shrink-0 rounded-lg p-1.5 text-label hover:bg-background-2 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+          className="tap relative shrink-0 rounded-lg p-1.5 text-label hover:bg-background-2 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
         >
           <MoreHorizontal className="h-4 w-4" />
         </button>

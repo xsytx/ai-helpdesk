@@ -629,7 +629,7 @@ function TourFields({ tours, onChange, field }: { tours: PointTour[]; onChange: 
         <button
           type="button"
           onClick={() => onChange([...tours, { url: "", label: "" }])}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline dark:text-primary"
+          className="tap relative inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline dark:text-primary"
         >
           <Plus className="h-3.5 w-3.5" />
           {t("mapTourAdd")}

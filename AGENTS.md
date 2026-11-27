@@ -758,6 +758,12 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`.
 - **Store interface**: adding a method to `store.Store` also needs a stub on
   `chatTestStore` in `backend/internal/handlers/chat_test.go`.
+- **Tap targets (phones).** Every control needs a tap area of at least
+  40px (44 is better). Small ones (icon buttons, chips, short links,
+  segmented toggles) get the `tap` utility from `styles/globals.css`: an
+  invisible 44px layer, so they don't look bigger. It needs a positioned
+  element: `tap relative`, or just `tap` when it is already absolute.
+  `Button size="sm"` is 40px on phones and 36px from `sm:` up.
 - **UI building blocks**: `shared/ui` (`Button`, `Card`, `Input`,
   `PasswordField`, `OtpInput`, `RollingNumber`), tokens like `text-primary`,
   `bg-background-2`, `text-label`, `rounded-2xl`. Loading: `shared/ui/Skeleton`

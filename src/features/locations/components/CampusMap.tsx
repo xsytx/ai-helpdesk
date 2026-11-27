@@ -324,7 +324,7 @@ export function CampusMap({ target, marked, from, start, showFloor, onFloorChang
             <button
               type="button"
               onClick={onClear}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-primary hover:bg-background-2"
+              className="tap relative inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-primary hover:bg-background-2"
             >
               <Eraser className="h-3.5 w-3.5" />
               {t("mapsClearRoute")}
@@ -337,7 +337,7 @@ export function CampusMap({ target, marked, from, start, showFloor, onFloorChang
             aria-pressed={showBlocks}
             onClick={toggleBlocks}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors",
+              "tap relative inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors",
               showBlocks ? "border-brand bg-brand text-white" : "border-border bg-surface text-label hover:text-primary",
             )}
           >
@@ -356,7 +356,7 @@ export function CampusMap({ target, marked, from, start, showFloor, onFloorChang
                 aria-pressed={floor === f}
                 aria-label={t("mapsFloorTab").replace("{floor}", f)}
                 className={cn(
-                  "rounded-lg px-2.5 py-1.5 transition-colors",
+                  "tap relative rounded-lg px-2.5 py-1.5 transition-colors",
                   floor === f ? "bg-brand text-white" : "text-label hover:text-primary",
                   targetFloor === f && floor !== f && "text-accent",
                 )}
@@ -412,7 +412,7 @@ export function CampusMap({ target, marked, from, start, showFloor, onFloorChang
                 onClick={() => setFull((v) => !v)}
                 aria-label={t(full ? "mapsExitFullscreen" : "mapsFullscreen")}
                 title={t(full ? "mapsExitFullscreen" : "mapsFullscreen")}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-primary shadow-sm hover:bg-background-2"
+                className="tap relative flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-primary shadow-sm hover:bg-background-2"
               >
                 {full ? <Shrink className="h-4 w-4" /> : <Expand className="h-4 w-4" />}
               </button>
@@ -557,7 +557,7 @@ export function CampusMap({ target, marked, from, start, showFloor, onFloorChang
         type="button"
         onClick={() => setLegendOpen((v) => !v)}
         aria-expanded={legendOpen}
-        className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-label md:hidden"
+        className="tap relative mt-2 inline-flex items-center gap-1 text-xs font-semibold text-label md:hidden"
       >
         {t("mapsLegend")}
         <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", legendOpen && "rotate-180")} />

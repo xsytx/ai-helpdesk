@@ -120,7 +120,7 @@ export function ForumPage() {
                 type="button"
                 aria-pressed={tags.includes(name)}
                 onClick={() => toggleTag(name)}
-                className="hover:opacity-80"
+                className="tap relative hover:opacity-80"
               >
                 <TagChip tag={name} active={tags.includes(name)} />
               </button>

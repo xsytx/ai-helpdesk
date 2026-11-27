@@ -100,7 +100,7 @@ export function AppShell() {
             <NotificationBell />
             {user ? (
               // data-tour: on phones (no sidebar) the tour's "settings" step points here.
-              <Link viewTransition to={`/users/${user.id}`} aria-label={t("myProfile")} title={t("myProfile")} data-tour="settings" className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+              <Link viewTransition to={`/users/${user.id}`} aria-label={t("myProfile")} title={t("myProfile")} data-tour="settings" className="tap relative rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
                 <UserAvatar name={displayName} />
               </Link>
             ) : (
@@ -119,7 +119,7 @@ export function AppShell() {
 
         <nav
           className="fixed inset-x-0 bottom-0 z-40 flex items-end justify-around border-t border-border/50 bg-surface px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 md:hidden"
-          aria-label="Main"
+          aria-label={t("mainNavigation")}
         >
           <MobileTab to="/" label={t("home")} icon={Home} />
           <MobileTab to="/forum" label={t("forum")} icon={MessageSquare} />

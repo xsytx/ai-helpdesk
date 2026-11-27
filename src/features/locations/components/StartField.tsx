@@ -44,7 +44,7 @@ export function StartField({ from, start, note, extra, onEntrance, onStart }: {
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="inline-flex max-w-full items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-1.5 text-sm font-semibold text-primary hover:bg-background-2"
+          className="tap relative inline-flex max-w-full items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-1.5 text-sm font-semibold text-primary hover:bg-background-2"
         >
           {start ? <MapPin className="h-4 w-4 shrink-0 text-accent" /> : <DoorOpen className="h-4 w-4 shrink-0 text-label" />}
           <span className="truncate">{name}</span>

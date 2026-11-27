@@ -40,7 +40,7 @@ export function TopHelpers() {
             aria-pressed={period === p.id}
             onClick={() => setPeriod(p.id)}
             className={cn(
-              "flex-1 rounded-md px-2 py-1.5",
+              "tap relative flex-1 rounded-md px-2 py-1.5",
               period === p.id ? "bg-surface text-primary shadow-sm" : "text-label hover:text-primary",
             )}
           >

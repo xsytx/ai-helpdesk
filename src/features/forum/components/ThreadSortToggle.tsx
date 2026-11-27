@@ -14,7 +14,7 @@ export function ThreadSortToggle({
 }) {
   const { t } = useLocale();
   return (
-    <div className="flex rounded-lg bg-background-2 p-0.5 text-xs font-semibold">
+    <div className="flex rounded-lg bg-background-2 p-0.5 text-xs font-semibold" role="group" aria-label={t("sortLabel")}>
       <SortButton active={sort === "top"} onClick={() => onSortChange("top")}>
         {t("top")}
       </SortButton>
@@ -43,10 +43,11 @@ function SortButton({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={
         active
-          ? "rounded-md bg-surface px-3 py-1.5 text-primary shadow-sm"
-          : "rounded-md px-3 py-1.5 text-label hover:text-primary"
+          ? "tap relative rounded-md bg-surface px-3 py-1.5 text-primary shadow-sm"
+          : "tap relative rounded-md px-3 py-1.5 text-label hover:text-primary"
       }
     >
       {children}

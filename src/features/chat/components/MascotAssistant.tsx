@@ -437,7 +437,7 @@ function Widget({ pathname, onHide }: { pathname: string; onHide: () => void }) 
           <button
             type="button"
             onClick={onHide}
-            className="absolute -left-1 -top-1 hidden h-5 w-5 items-center justify-center rounded-full border border-border bg-surface text-label shadow group-hover:flex group-focus-within:flex hover:text-primary"
+            className="tap absolute -left-1 -top-1 hidden h-6 w-6 items-center justify-center rounded-full border border-border bg-surface text-label shadow group-hover:flex group-focus-within:flex hover:text-primary"
             aria-label={t("assistantHide")}
             title={t("assistantHideHint")}
           >

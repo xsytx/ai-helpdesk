@@ -39,7 +39,7 @@ function ThemePicker() {
             aria-checked={theme === value}
             onClick={() => setTheme(value)}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors",
+              "tap relative inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors",
               theme === value ? "bg-surface text-primary shadow-sm" : "text-label hover:text-primary",
             )}
           >
@@ -69,7 +69,7 @@ function AssistantSwitch() {
         aria-labelledby="assistant-label"
         onClick={() => setVisible(!visible)}
         className={cn(
-          "relative h-6 w-11 shrink-0 rounded-full transition-colors",
+          "tap relative h-6 w-11 shrink-0 rounded-full transition-colors",
           visible ? "bg-brand" : "bg-border",
         )}
       >

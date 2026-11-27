@@ -76,7 +76,7 @@ export function ThreadDetailPage() {
       <Link
         viewTransition
         to="/forum"
-        className="inline-flex items-center gap-1 text-sm font-medium text-primary-light hover:underline"
+        className="tap relative inline-flex items-center gap-1 text-sm font-medium text-primary-light hover:underline"
       >
         <ArrowLeft className="h-4 w-4" />
         {t("backToForum")}
@@ -163,7 +163,7 @@ function ThreadCardFull({ thread }: { thread: Thread }) {
     <Card id="question">
       {reporting ? <ReportDialog target={{ kind: "thread", id: thread.id }} onClose={() => setReporting(false)} /> : null}
       <div className="flex gap-3">
-        <Link viewTransition to={`/users/${thread.authorId}`} aria-label={thread.authorName} className="shrink-0">
+        <Link viewTransition to={`/users/${thread.authorId}`} aria-label={thread.authorName} className="tap relative shrink-0">
           <UserAvatar userId={thread.authorId} name={thread.authorName} avatar={thread.authorAvatar} />
         </Link>
         <div className="min-w-0 flex-1">
@@ -234,7 +234,7 @@ function ThreadCardFull({ thread }: { thread: Thread }) {
               {tags.length > 0 ? (
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {tags.map((tag) => (
-                    <Link key={tag} viewTransition to={`/forum?tags=${encodeURIComponent(tag)}`} className="hover:opacity-80">
+                    <Link key={tag} viewTransition to={`/forum?tags=${encodeURIComponent(tag)}`} className="tap relative hover:opacity-80">
                       <TagChip tag={tag} />
                     </Link>
                   ))}
@@ -295,7 +295,7 @@ function SaveButton({ threadId }: { threadId: string }) {
       className={
         saved
           ? "inline-flex items-center rounded-lg bg-background-2 p-1.5 text-primary hover:bg-background-2-hover"
-          : "inline-flex items-center rounded-lg border border-border/70 p-1.5 text-label hover:bg-background-2 hover:text-primary"
+          : "tap relative inline-flex items-center rounded-lg border border-border/70 p-1.5 text-label hover:bg-background-2 hover:text-primary"
       }
     >
       <Bookmark className={saved ? "h-3.5 w-3.5 fill-current" : "h-3.5 w-3.5"} />
@@ -319,7 +319,7 @@ function FollowButton({ threadId }: { threadId: string }) {
       className={
         subscribed
           ? "inline-flex items-center gap-1 rounded-lg bg-background-2 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-background-2-hover"
-          : "inline-flex items-center gap-1 rounded-lg border border-border/70 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-background-2"
+          : "tap relative inline-flex items-center gap-1 rounded-lg border border-border/70 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-background-2"
       }
     >
       {subscribed ? <BellOff className="h-3.5 w-3.5" /> : <Bell className="h-3.5 w-3.5" />}

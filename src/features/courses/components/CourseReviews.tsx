@@ -55,7 +55,7 @@ export function CourseReviews({ code }: { code: string }) {
                 type="button"
                 aria-pressed={sort === s}
                 onClick={() => setSort(s)}
-                className={cn("rounded-lg px-2.5 py-1", sort === s ? "bg-brand text-white" : "text-label hover:text-primary")}
+                className={cn("tap relative rounded-lg px-2.5 py-1", sort === s ? "bg-brand text-white" : "text-label hover:text-primary")}
               >
                 {t(s === "new" ? "reviewsSortNew" : "reviewsSortHelpful")}
               </button>
@@ -342,14 +342,14 @@ function ReviewItem({ review, code, onEdit }: { review: CourseReview; code: stri
               disabled={helpful.isPending}
               onClick={() => helpful.mutate({ id: review.id, helpful: !review.helped_by_me })}
               className={cn(
-                "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-semibold transition-colors",
+                "tap relative inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-semibold transition-colors",
                 review.helped_by_me ? "border-brand bg-brand text-white" : "border-border text-primary hover:bg-background-2",
               )}
             >
               <ThumbsUp className="h-3.5 w-3.5" />
               {t("reviewsHelpful")} {review.helpful > 0 ? review.helpful : ""}
             </button>
-            <button type="button" onClick={() => setReporting((v) => !v)} className="inline-flex items-center gap-1 hover:text-primary">
+            <button type="button" onClick={() => setReporting((v) => !v)} className="tap relative inline-flex items-center gap-1 hover:text-primary">
               <Flag className="h-3.5 w-3.5" />
               {t("reviewsReport")}
             </button>
@@ -411,7 +411,7 @@ function ScorePicker({ label, low, high, value, onChange }: { label: string; low
             aria-label={`${label}: ${n}/5`}
             onClick={() => onChange(n)}
             className={cn(
-              "h-8 w-8 rounded-lg border text-sm font-semibold transition-colors",
+              "h-10 w-10 rounded-lg border text-sm font-semibold transition-colors sm:h-8 sm:w-8",
               value === n ? "border-brand bg-brand text-white" : "border-border bg-surface text-primary hover:bg-background-2",
             )}
           >
@@ -493,7 +493,7 @@ function ReviewForm({ code, initial, onDone }: { code: string; initial?: CourseR
                 type="button"
                 aria-pressed={form.recommend === v}
                 onClick={() => setForm({ ...form, recommend: v })}
-                className={cn("rounded-lg px-3 py-1", form.recommend === v ? "bg-brand text-white" : "text-label hover:text-primary")}
+                className={cn("tap relative rounded-lg px-3 py-1", form.recommend === v ? "bg-brand text-white" : "text-label hover:text-primary")}
               >
                 {t(v ? "reviewsYes" : "reviewsNo")}
               </button>

@@ -88,7 +88,7 @@ export function CoursesPage() {
               e.preventDefault();
               document.getElementById("my-reviews")?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
             }}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-primary hover:bg-background-2"
+            className="tap relative inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-primary hover:bg-background-2"
           >
             <MessageSquareText className="h-3.5 w-3.5" />
             {t("profileReviewsTab")}
@@ -444,7 +444,7 @@ function ProgramChooser({ programs, initial, onDone, onCancel }: {
   const years = Array.from({ length: 7 }, (_, i) => latest - i);
   const [code, setCode] = useState(initial?.program_code ?? "");
   const [year, setYear] = useState(Math.min(initial?.entry_year ?? latest, latest));
-  const field = "mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-primary outline-none focus:border-brand";
+  const field = "mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm text-primary outline-none focus:border-brand";
   // Typing finds a program by name or code (every word a word start): one tap picks it.
   const [find, setFind] = useState("");
   const found = useMemo(() => {

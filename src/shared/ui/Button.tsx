@@ -15,7 +15,8 @@ const buttonVariants = cva(
       },
       size: {
         default: "h-11 px-5 text-sm",
-        sm: "h-9 px-3 text-sm",
+        // Phones get 40px (easier to tap); computers keep the compact 36px.
+        sm: "h-10 px-3 text-sm sm:h-9",
         lg: "h-12 px-6 text-base w-full",
         icon: "h-10 w-10",
       },

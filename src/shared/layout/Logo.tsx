@@ -18,7 +18,7 @@ export function Logo({ className, showText = true, textClassName, to = "/" }: Lo
       to={to}
       // Named even when the text is hidden (narrow phones, showText false).
       aria-label={t("brand")}
-      className={cn("flex items-center gap-2.5 whitespace-nowrap", className)}
+      className={cn("tap relative flex items-center gap-2.5 whitespace-nowrap", className)}
     >
       <img
         src="/logo-icon.webp"

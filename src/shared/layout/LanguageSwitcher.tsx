@@ -11,7 +11,7 @@ const labels: Record<Locale, string> = {
 };
 
 export function LanguageSwitcher() {
-  const { locale, setLocale } = useLocale();
+  const { locale, setLocale, t } = useLocale();
 
   return (
     <DropdownMenu.Root>
@@ -19,8 +19,8 @@ export function LanguageSwitcher() {
         <button
           type="button"
           data-tour="language"
-          className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-semibold text-primary hover:bg-background-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-          aria-label="Language"
+          className="tap relative inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-semibold text-primary hover:bg-background-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+          aria-label={t("languageLabel")}
         >
           {labels[locale]}
           <ChevronDown className="h-4 w-4 opacity-70" />

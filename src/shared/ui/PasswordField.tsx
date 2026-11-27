@@ -39,7 +39,7 @@ export function PasswordField({
         />
         <button
           type="button"
-          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-label hover:bg-background-2"
+          className="tap absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-label hover:bg-background-2"
           onClick={() => setShow((v) => !v)}
           aria-label={show ? t("hidePassword") : t("showPassword")}
         >
