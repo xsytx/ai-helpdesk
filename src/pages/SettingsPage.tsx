@@ -52,7 +52,7 @@ function ThemePicker() {
   );
 }
 
-/** Barys in the corner of every page: on or off. */
+/** Barys in the corner of every page: on or off (on phones the only way to hide him). */
 function AssistantSwitch() {
   const { t } = useLocale();
   const [visible, setVisible] = useAssistantVisible();

@@ -9,7 +9,7 @@ import { LanguageSwitcher } from "./LanguageSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
 import { Logo } from "./Logo";
 import { useEffect } from "react";
-import { Link, NavLink, Outlet, ScrollRestoration, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from "react-router-dom";
 import { useMoveLegacyAvatar } from "@/features/profile/api";
 import {
   BookOpen,
@@ -38,6 +38,7 @@ export function AppShell() {
   const { user } = useAuth();
   const { t } = useLocale();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const displayName = user?.name ?? "Student";
   const isStaff = isStaffRole(user?.role);
   const pending = usePendingModerationCount().data ?? 0;
@@ -113,7 +114,14 @@ export function AppShell() {
           </div>
         </header>
 
-        <main className="flex-1 overflow-auto [view-transition-name:page] px-4 py-5 pb-24 md:px-6 md:pb-6">
+        {/* Phones: room at the end of a page so its last lines scroll above Barys
+            (bottom right); the chat page has no Barys and sizes itself to the screen. */}
+        <main
+          className={cn(
+            "flex-1 overflow-auto [view-transition-name:page] px-4 py-5 md:px-6 md:pb-6",
+            pathname.startsWith("/chat") ? "pb-24" : "pb-40",
+          )}
+        >
           <Outlet />
         </main>
         {/* A new page opens at the top; back/forward returns to where you were. Keyed

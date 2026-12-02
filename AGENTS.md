@@ -855,11 +855,13 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   the header avatar on phones). Phone bottom bar (`AppShell`): Home, Forum,
   New chat, Maps, Courses; settings are reached through the avatar → your
   profile → Settings.
-- **Phones (2026-12-02 check).** Barys in the corner (`MascotAssistant`) is
-  on every page except the chat; on phones, while closed, he is a small tab
-  on the right edge (52x56px, rounded on the left, flat on the screen side,
-  like a drawer handle) so he doesn't cover content (a half-hidden circle
-  looked broken); tapped, he opens as before. The chat scrolls
+- **Phones (2026-12-02 check).** Barys floats in the corner on every page but
+  the chat (`MascotAssistant`): 76px on laptops with × on hover; on phones a
+  48px circle with no × (it stayed up after a tap and was hit by mistake;
+  Settings hides him), sliding away while you scroll down. Phone pages end
+  with extra room (`pb-40` in `AppShell`, not on /chat) so their last lines
+  scroll above him. (Tried and dropped: a half-hidden edge peek looked broken;
+  Barys as the bottom bar button looked bad.) The chat scrolls
   only its message list (`scrollRef`), never the page. A Maps search, a picked
   suggestion or a place in the list scrolls the map up under the header on
   phones (`revealMap`). Course rows are clickable as a whole (the name's link

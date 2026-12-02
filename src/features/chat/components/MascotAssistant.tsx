@@ -237,8 +237,7 @@ function Widget({ pathname, onHide }: { pathname: string; onHide: () => void }) 
     <div
       className={cn(
         "sdu-assistant fixed bottom-[5.5rem] z-40 flex flex-col items-end gap-2 transition-[transform,opacity] duration-300 md:bottom-5 md:right-5",
-        // Phones: closed, he peeks from the screen's edge (see the button below).
-        !wide && !open ? "right-0" : "right-3",
+        "right-3",
         tucked && !open && "pointer-events-none translate-x-[120%] opacity-0",
       )}
     >
@@ -428,21 +427,17 @@ function Widget({ pathname, onHide }: { pathname: string; onHide: () => void }) 
           aria-label={t("assistantAsk")}
           className={cn(
             "flex items-center justify-center border border-border/60 bg-surface shadow-lg transition-transform",
-            // Laptops: a big round button. Phones, closed: a tab on the right
-            // edge (flat on the screen side, like a drawer handle), so he is on
-            // every page without covering what students read or tap; open, a
-            // round button again.
-            wide
-              ? "h-[4.75rem] w-[4.75rem] rounded-full motion-safe:hover:scale-105"
-              : open
-                ? "h-14 w-14 rounded-full"
-                : "h-14 w-[3.25rem] rounded-l-2xl rounded-r-none border-r-0 pl-1",
+            // Laptops: a big round button. Phones: a small one (48px), the
+            // usual chat-bubble size, so he covers little of the page.
+            wide ? "h-[4.75rem] w-[4.75rem] rounded-full motion-safe:hover:scale-105" : "h-12 w-12 rounded-full",
             open && "ring-2 ring-brand/40",
           )}
         >
           <Mascot mood={mood} size={wide ? "md" : "sm"} />
         </button>
-        {!open ? (
+        {/* Hide: laptops only (shown on mouse hover). On phones it stayed up after a
+            tap and was easy to hit by mistake; there Settings hides him. */}
+        {!open && wide ? (
           <button
             type="button"
             onClick={onHide}
