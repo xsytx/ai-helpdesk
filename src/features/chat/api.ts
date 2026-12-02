@@ -283,6 +283,7 @@ export async function askChatStream(
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffered = "";
+  let toldConversation = false;
   for (;;) {
     const { done, value } = await reader.read();
     if (value) buffered += decoder.decode(value, { stream: true });
@@ -292,10 +293,19 @@ export async function askChatStream(
       buffered = buffered.slice(newline + 1);
       if (!line) continue;
       const event = JSON.parse(line) as StreamEvent;
-      if (event.type === "conversation") handlers.onConversation(toConversation(event.conversation));
+      if (event.type === "conversation") {
+        toldConversation = true;
+        handlers.onConversation(toConversation(event.conversation));
+      }
       else if (event.type === "delta") handlers.onDelta(event.text);
       else if (event.type === "reset") handlers.onReset();
-      else if (event.type === "done") return event;
+      else if (event.type === "done") {
+        // An FAQ answer comes as "done" alone: its conversation is in it. Without
+        // this the corner chat forgot the chat, and the next question ("why?")
+        // reached the AI without the conversation.
+        if (!toldConversation && event.conversation) handlers.onConversation(toConversation(event.conversation));
+        return event;
+      }
       else if (event.type === "error") throw new HttpStatusError(event.status ?? 502);
     }
     if (done) throw new HttpStatusError(502, "the answer stream ended early");

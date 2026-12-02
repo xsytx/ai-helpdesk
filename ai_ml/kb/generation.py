@@ -166,6 +166,16 @@ def course_block(course, language):
     return '\n'.join(lines)
 
 
+# Вопрос вроде «why do we need that?» без истории: поиск находил что-то со схожими
+# словами (однажды — ужины в общежитии), и модель на это отвечала.
+NO_HISTORY_NOTE = ('NO EARLIER CONVERSATION: this is the first question of the chat. If the STUDENT QUESTION only '
+                   'makes sense with something said before (it points to a thing it never names: "why do we need '
+                   'that?", "where is it?", "how much is it?"), do not guess the topic and ignore the candidates: '
+                   'set match = 0, write one short sentence asking what the student means (for example "What would '
+                   'you like to know more about? Please write the full question."), and no followups. A short '
+                   'question that names its topic ("where is the library?", "GPA?") is complete: answer it normally.')
+
+
 def build_user_message(question, language, candidates, context, history=(), courses=()):
     parts = [f'LANGUAGE: {LANGUAGE_NAMES[language]}']
     if context.strip():
@@ -183,6 +193,9 @@ def build_user_message(question, language, candidates, context, history=(), cour
         previous = next((h['text'] for h in reversed(history) if h['role'] == 'user'), None)
         if previous:
             parts.append('PREVIOUS STUDENT QUESTION:\n' + previous)
+    else:
+        # Только без истории: в системной подсказке модель путала обычные уточнения с «непонятными».
+        parts.append(NO_HISTORY_NOTE)
     parts.append('STUDENT QUESTION:\n' + question)
     return '\n\n'.join(parts)
 

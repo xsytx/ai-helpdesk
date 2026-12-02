@@ -210,6 +210,12 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   knowledge base with the question alone and with the previous question
   attached, and the prompt gets CONVERSATION SO FAR + PREVIOUS STUDENT
   QUESTION ("А сколько это стоит?" after a dorm question → the dorm price).
+  The first question of a chat gets `NO_HISTORY_NOTE` instead: a question that
+  points back to something never named ("why do we need that?") is answered
+  with "what do you mean?", not guessed (only there: in the system prompt the
+  model also refused real follow-ups). A streamed FAQ answer sends only
+  `done`, which carries the conversation: `askChatStream` reports it then, or
+  the corner chat forgot the chat and its next question lost the context.
 - **👍/👎 and AI insights (`006_chat_feedback.sql`).** Answers carry
   `message_id`; `PUT /api/chat/messages/{id}/rating` (1/-1/0). Under each
   answer: 👍/👎 and "ask on the forum" (prominent when the AI had no answer
