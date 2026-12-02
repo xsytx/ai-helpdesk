@@ -26,10 +26,11 @@ export function CoursesAdminSection() {
     <div className="space-y-6">
       <SavedPagesImport />
       <ImportBox />
-      <ImportedList />
       <DescriptionEditor />
-      <MissingDescriptions />
       <DescriptionsImport />
+      <MissingDescriptions />
+      {/* Last: hundreds of curricula would push the tools above out of reach. */}
+      <ImportedList />
     </div>
   );
 }
@@ -357,17 +358,45 @@ function SavedPagesImport() {
   );
 }
 
+/** Rows shown before "Show all": the full list can be hundreds of curricula. */
+const LIST_PREVIEW = 10;
+
 function ImportedList() {
   const { t, locale } = useLocale();
   const { data, isPending } = useCurricula();
   const remove = useDeleteCurriculum();
+  const [filter, setFilter] = useState("");
+  const [all, setAll] = useState(false);
+  const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+  const matching = (data ?? []).filter((c) => {
+    const text = `${c.program_title} ${c.program_code} ${c.lang} ${c.year} ${c.track}`.toLowerCase();
+    return words.every((w) => text.includes(w));
+  });
+  const shown = all || words.length ? matching : matching.slice(0, LIST_PREVIEW);
   return (
     <section>
-      <h2 className="mb-2 text-sm font-semibold text-primary">{t("coursesAdminList")}</h2>
+      <h2 className="mb-2 text-sm font-semibold text-primary">
+        {t("coursesAdminList")}
+        {data?.length ? <span className="ml-1 font-normal text-label">({data.length})</span> : null}
+      </h2>
       {isPending ? <p className="text-sm text-label">{t("loading")}</p> : null}
       {data && data.length === 0 ? <p className="text-sm text-label">{t("coursesAdminNone")}</p> : null}
-      <ul className="divide-y divide-border/60 rounded-2xl border border-border/60">
-        {data?.map((c) => (
+      {data && data.length > LIST_PREVIEW ? (
+        <div className="relative mb-2">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-label" aria-hidden />
+          <input
+            type="search"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            placeholder={t("coursesAdminListFilter")}
+            aria-label={t("coursesAdminListFilter")}
+            className={cn(field, "pl-9 placeholder:text-placeholder")}
+          />
+        </div>
+      ) : null}
+      {words.length && matching.length === 0 ? <p className="text-sm text-label">{t("coursesAdminListNoMatch")}</p> : null}
+      <ul className="divide-y divide-border/60 rounded-2xl border border-border/60 empty:hidden">
+        {shown.map((c) => (
           <li key={c.id} className="flex items-center gap-3 px-3 py-2 text-sm">
             <Link to={`/courses?program=${c.program_code}&year=${c.year}&track=${encodeURIComponent(c.track)}`} className="min-w-0 flex-1 text-primary hover:underline">
               <b>{c.program_title}</b> · {c.lang} · {c.year} · {c.track}
@@ -389,6 +418,11 @@ function ImportedList() {
           </li>
         ))}
       </ul>
+      {!all && !words.length && matching.length > LIST_PREVIEW ? (
+        <Button size="sm" variant="ghost" className="mt-2" onClick={() => setAll(true)}>
+          {fill(t("dashShowAllRows"), { n: matching.length })}
+        </Button>
+      ) : null}
     </section>
   );
 }
