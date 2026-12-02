@@ -1,0 +1,76 @@
+package middleware
+
+import (
+	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func call(h http.Handler, r *http.Request) int {
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	return w.Code
+}
+
+func login(email, ip string) *http.Request {
+	r := httptest.NewRequest(http.MethodPost, "/api/login", strings.NewReader(`{"email":"`+email+`","password":"x"}`))
+	r.RemoteAddr = ip + ":1234"
+	return r
+}
+
+// A room of students on one campus address logs in at once: each e-mail has
+// its own bucket, so nobody is refused because of the others.
+func TestByEmailSeparatesStudentsOnOneAddress(t *testing.T) {
+	h := RateLimitBy(0.2, 2, ByEmail)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	for i := 0; i < 30; i++ {
+		email := "s" + string(rune('a'+i%26)) + string(rune('a'+i/26)) + "@sdu.edu.kz"
+		if code := call(h, login(email, "10.1.1.1")); code != http.StatusOK {
+			t.Fatalf("student %d refused: %d", i, code)
+		}
+	}
+}
+
+// Guessing one account's password is slowed down from any address.
+func TestByEmailLimitsOneAccount(t *testing.T) {
+	h := RateLimitBy(0.2, 2, ByEmail)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	codes := []int{
+		call(h, login("Victim@sdu.edu.kz", "1.1.1.1")),
+		call(h, login("victim@sdu.edu.kz", "2.2.2.2")),
+		call(h, login(" victim@SDU.edu.kz ", "3.3.3.3")),
+	}
+	if codes[0] != 200 || codes[1] != 200 || codes[2] != http.StatusTooManyRequests {
+		t.Fatalf("codes = %v, want 200 200 429", codes)
+	}
+}
+
+// The handler still reads the whole body after the limiter looked at it.
+func TestByEmailKeepsBody(t *testing.T) {
+	var got string
+	h := RateLimitBy(1, 1, ByEmail)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		got = string(b)
+	}))
+	call(h, login("a@sdu.edu.kz", "1.1.1.1"))
+	if !strings.Contains(got, `"password":"x"`) {
+		t.Fatalf("body after limiter = %q", got)
+	}
+}
+
+// Signed-in writes count per account, not per shared address.
+func TestByUserOrIP(t *testing.T) {
+	h := RateLimitBy(0.1, 1, ByUserOrIP)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	req := func(uid int64) *http.Request {
+		r := httptest.NewRequest(http.MethodPost, "/api/threads", nil)
+		r.RemoteAddr = "10.1.1.1:1"
+		return r.WithContext(context.WithValue(r.Context(), userIDKey, uid))
+	}
+	if call(h, req(1)) != 200 || call(h, req(2)) != 200 {
+		t.Fatal("two students on one address should both pass")
+	}
+	if call(h, req(1)) != http.StatusTooManyRequests {
+		t.Fatal("the same student again should be limited")
+	}
+}

@@ -115,6 +115,9 @@ Everyone signs in again once (the server has its own login key).
   `0 3 * * * cd /home/azureuser/sdu-helpdesk && bash scripts/backup.sh /home/azureuser/backups`
   and now and then copy one to the laptop with `scp`.
 - **Logs**: `docker compose logs -f app` (or `web`, `caddy`).
+- **Faster AI start**: once the AI service has started once (the search model is
+  in `ai_ml/.cache`), add `HF_HUB_OFFLINE=1` to `.env` and run the `up -d` command:
+  it then never waits on huggingface.co.
 - **The AI** without a GPU: Google's Gemini API (free tier). Get a key at
   aistudio.google.com, add to the server's `.env`:
   `LLM_PROVIDER=gemini`, `LLM_MODEL=gemini-3.5-flash-lite`,

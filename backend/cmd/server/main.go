@@ -222,13 +222,19 @@ func main() {
 	mux := http.NewServeMux()
 	authMw := middleware.Auth(secret)
 	optionalAuthMw := middleware.OptionalAuth(secret)
-	// A tight limit on auth endpoints slows down credential-stuffing /
-	// registration-spam attempts; a looser one covers general write
-	// traffic. Both are per-IP (see middleware.RateLimit) and reset
-	// gradually rather than as a hard window, so a burst of normal use
-	// doesn't get punished the way a fixed-window counter would.
-	authLimiter := middleware.RateLimit(0.2, 5) // ~1 attempt/5s, bursts of 5
-	writeLimiter := middleware.RateLimit(2, 20) // ~2/s sustained, bursts of 20
+	// Limits refill gradually (token buckets, see middleware.RateLimitBy).
+	// The whole campus reaches the server from one public address, so
+	// per-address limits only stop floods; the tight limits are per account:
+	//   - login, registration, password reset: ~1 attempt/5s per e-mail
+	//     (bursts of 5) slows down password guessing, plus a loose per-address
+	//     flood guard (a room of students logging in at once stays fine);
+	//   - e-mail verification: per signed-in account;
+	//   - writes (posts, uploads, reports...): ~2/s per account, bursts of 20.
+	authFlood := middleware.RateLimit(2, 60)
+	authPerEmail := middleware.RateLimitBy(0.2, 5, middleware.ByEmail)
+	authLimiter := func(next http.Handler) http.Handler { return authFlood(authPerEmail(next)) }
+	accountLimiter := middleware.RateLimitBy(0.2, 5, middleware.ByUserOrIP)
+	writeLimiter := middleware.RateLimitBy(2, 20, middleware.ByUserOrIP)
 	chatLimiter := middleware.NewChatRateLimit()
 
 	// --- Public API ---
@@ -270,8 +276,8 @@ func main() {
 	// Rate-limited like the other auth endpoints: verifying is "type in a
 	// secret" (a brute-forceable 6-digit code) and resending emails, so
 	// both need the same per-IP throttle as login/register.
-	mux.Handle("POST /api/verify-email", authMw(authLimiter(http.HandlerFunc(h.VerifyEmail))))
-	mux.Handle("POST /api/resend-verification", authMw(authLimiter(http.HandlerFunc(h.ResendVerification))))
+	mux.Handle("POST /api/verify-email", authMw(accountLimiter(http.HandlerFunc(h.VerifyEmail))))
+	mux.Handle("POST /api/resend-verification", authMw(accountLimiter(http.HandlerFunc(h.ResendVerification))))
 	mux.Handle("POST /api/threads", authMw(writeLimiter(http.HandlerFunc(h.CreateThread))))
 	mux.Handle("PATCH /api/threads/{id}", authMw(http.HandlerFunc(h.UpdateThread)))
 	mux.Handle("DELETE /api/threads/{id}", authMw(http.HandlerFunc(h.DeleteThread)))

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -22,6 +23,8 @@ var schemaSQL string
 const (
 	pgUniqueViolation     = "23505"
 	pgForeignKeyViolation = "23503"
+	// defaultMaxConns: database connections the API may hold (see NewPostgresStore).
+	defaultMaxConns = 20
 )
 
 // PostgresStore is a PostgreSQL-backed Store implementation, using pgx's
@@ -35,7 +38,17 @@ type PostgresStore struct {
 // connection with a ping. Call Migrate to apply the schema, and Close
 // when done.
 func NewPostgresStore(ctx context.Context, databaseURL string) (*PostgresStore, error) {
-	pool, err := pgxpool.New(ctx, databaseURL)
+	cfg, err := pgxpool.ParseConfig(databaseURL)
+	if err != nil {
+		return nil, err
+	}
+	// pgx's default is the number of CPUs (at least 4): on the 2-CPU server
+	// that left 3 connections for every request once the notification
+	// listener holds one. Postgres allows 100; pool_max_conns in the URL wins.
+	if !strings.Contains(databaseURL, "pool_max_conns") {
+		cfg.MaxConns = defaultMaxConns
+	}
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, err
 	}

@@ -859,6 +859,19 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   within about an hour); `index.html` is always
   re-checked so a deploy's new bundles load.
 
+- **Capacity (before the load test, 2026-12-02).** The whole campus reaches
+  the server from one public address, so rate limits are per account
+  (`middleware/ratelimit.go`): login, registration and password reset ~1/5 s
+  per e-mail in the body (`ByEmail`, bursts of 5) plus a loose per-address
+  flood guard (2/s, bursts of 60); e-mail verification per account; writes
+  2/s per account (`ByUserOrIP`, needs `authMw` first); idle buckets are
+  dropped after 10 min. The DB pool holds up to 20 connections
+  (`defaultMaxConns`; pgx's default was 4 on the 2-CPU server, one taken by
+  the notification listener). ai_ml works on `KB_MAX_CONCURRENCY` (4) AI
+  answers at once, the rest queue up to 120 s. `HF_HUB_OFFLINE=1` (in `.env`
+  once the search model is in `ai_ml/.cache`) stops the startup calls to
+  huggingface.co.
+
 - **Security headers (sprint 7).** nginx sends them on every response from
   `nginx-security-headers.conf` (copied into the image as
   `/etc/nginx/snippets/security-headers.conf`): included at the top AND in

@@ -1,0 +1,111 @@
+package middleware
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"golang.org/x/time/rate"
+)
+
+// KeyFunc picks whose bucket a request uses.
+type KeyFunc func(r *http.Request) string
+
+// ByIP: one bucket per client address. On campus every student shares the
+// university's public address, so per-IP limits must stay loose: they only
+// stop floods, not a room of students logging in at once.
+func ByIP(r *http.Request) string { return "ip:" + clientIP(r) }
+
+// ByUserOrIP: one bucket per signed-in account (Auth must run first), else
+// per address. Writes are limited per student, not per campus Wi-Fi.
+func ByUserOrIP(r *http.Request) string {
+	if uid, ok := UserID(r); ok {
+		return "u:" + strconv.FormatInt(uid, 10)
+	}
+	return ByIP(r)
+}
+
+// maxAuthBody: login/registration bodies are tiny; more is not read for the key.
+const maxAuthBody = 64 << 10
+
+// ByEmail: one bucket per e-mail address in a JSON body ({"email": ...}),
+// for login, registration and password reset: guessing one account's
+// password is slowed down wherever the attempts come from, while students
+// sharing an address don't block each other. The body is put back for the
+// handler. No e-mail (or not JSON): per address.
+func ByEmail(r *http.Request) string {
+	if r.Body == nil {
+		return ByIP(r)
+	}
+	body, err := io.ReadAll(io.LimitReader(r.Body, maxAuthBody))
+	r.Body = io.NopCloser(bytes.NewReader(body))
+	if err != nil {
+		return ByIP(r)
+	}
+	var v struct {
+		Email string `json:"email"`
+	}
+	if json.Unmarshal(body, &v) != nil || strings.TrimSpace(v.Email) == "" {
+		return ByIP(r)
+	}
+	return "email:" + strings.ToLower(strings.TrimSpace(v.Email))
+}
+
+type bucket struct {
+	lim  *rate.Limiter
+	seen time.Time
+}
+
+// idleAfter: a bucket unused this long is dropped (it has long refilled, so a
+// new one behaves the same), so keys never pile up in memory.
+const idleAfter = 10 * time.Minute
+
+// RateLimit allows rps requests a second per client address, with bursts of
+// up to burst (see RateLimitBy).
+func RateLimit(rps float64, burst int) func(http.Handler) http.Handler {
+	return RateLimitBy(rps, burst, ByIP)
+}
+
+// RateLimitBy allows rps requests a second per key, with bursts of up to
+// burst; over it the answer is 429. Each call has its own buckets, so route
+// groups get separate limits. Limits refill gradually (token bucket), so a
+// burst of normal use isn't punished like a fixed window would.
+func RateLimitBy(rps float64, burst int, key KeyFunc) func(http.Handler) http.Handler {
+	var mu sync.Mutex
+	buckets := map[string]*bucket{}
+	lastSweep := time.Now()
+
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			k := key(r)
+			now := time.Now()
+			mu.Lock()
+			if now.Sub(lastSweep) > idleAfter/2 {
+				for id, b := range buckets {
+					if now.Sub(b.seen) > idleAfter {
+						delete(buckets, id)
+					}
+				}
+				lastSweep = now
+			}
+			b, ok := buckets[k]
+			if !ok {
+				b = &bucket{lim: rate.NewLimiter(rate.Limit(rps), burst)}
+				buckets[k] = b
+			}
+			b.seen = now
+			allowed := b.lim.AllowN(now, 1)
+			mu.Unlock()
+			if !allowed {
+				http.Error(w, `{"error":"too many requests — slow down and try again shortly"}`, http.StatusTooManyRequests)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}

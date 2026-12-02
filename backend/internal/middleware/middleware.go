@@ -5,9 +5,6 @@ import (
 	"net"
 	"net/http"
 	"strings"
-	"sync"
-
-	"golang.org/x/time/rate"
 
 	"campus-forum/internal/auth"
 )
@@ -85,36 +82,6 @@ func Logging(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		next.ServeHTTP(w, r)
 	})
-}
-
-// RateLimit caps each client IP to rps requests/second (bursting up to
-// burst) before reaching next. Each call to RateLimit creates an
-// independent set of per-IP buckets, so wrap different route groups
-// separately for different limits (e.g. a tight one on /login, a looser
-// one on posting). Buckets are never evicted, which is fine at the scale
-// this app runs at (a single long-lived process) but would want a
-// cleanup goroutine before this saw real production traffic.
-func RateLimit(rps float64, burst int) func(http.Handler) http.Handler {
-	var mu sync.Mutex
-	limiters := map[string]*rate.Limiter{}
-
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			ip := clientIP(r)
-			mu.Lock()
-			lim, ok := limiters[ip]
-			if !ok {
-				lim = rate.NewLimiter(rate.Limit(rps), burst)
-				limiters[ip] = lim
-			}
-			mu.Unlock()
-			if !lim.Allow() {
-				http.Error(w, `{"error":"too many requests — slow down and try again shortly"}`, http.StatusTooManyRequests)
-				return
-			}
-			next.ServeHTTP(w, r)
-		})
-	}
 }
 
 func clientIP(r *http.Request) string {
