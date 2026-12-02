@@ -26,6 +26,8 @@ import { AssistantContent } from "./AssistantContent";
 import { StreamingBubble } from "./StreamingBubble";
 
 const HIDDEN_KEY = "ai_helpdesk_assistant_hidden";
+/** After this long without scrolling, a Barys tucked away by scrolling down comes back. */
+const STILL_MS = 700;
 
 /** Questions to start with, by the page you are on (the first matching path prefix). */
 const PAGE_SUGGESTIONS: { path: string; keys: TranslationKey[] }[] = [
@@ -96,19 +98,26 @@ function Widget({ pathname, onHide }: { pathname: string; onHide: () => void }) 
   // A link in an answer ("Show on map") opened another page: get out of its way.
   useEffect(() => setOpen(false), [pathname]);
   // He slides away while you scroll down (so he never covers what you read)
-  // and comes back when you scroll up or stop at the bottom.
+  // and comes back as soon as you stop scrolling, scroll up or reach the bottom.
   const [tucked, setTucked] = useState(false);
   useEffect(() => {
     let lastY = window.scrollY;
+    let settle: number | undefined;
     const onScroll = () => {
       const y = window.scrollY;
       const atBottom = window.innerHeight + y >= document.documentElement.scrollHeight - 4;
+      window.clearTimeout(settle);
+      // Back shortly after the scrolling stops (also after a flick that keeps gliding).
+      settle = window.setTimeout(() => setTucked(false), STILL_MS);
       if (Math.abs(y - lastY) < 6) return;
       setTucked(y > lastY && y > 80 && !atBottom);
       lastY = y;
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.clearTimeout(settle);
+    };
   }, []);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<UiChatMessage[]>([]);

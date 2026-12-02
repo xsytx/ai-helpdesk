@@ -858,7 +858,8 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
 - **Phones (2026-12-02 check).** Barys floats in the corner on every page but
   the chat (`MascotAssistant`): 76px on laptops with × on hover; on phones a
   48px circle with no × (it stayed up after a tap and was hit by mistake;
-  Settings hides him), sliding away while you scroll down. Phone pages end
+  Settings hides him), sliding away while you scroll down and back 0.7 s
+  after you stop (`STILL_MS`), on scrolling up or at the bottom. Phone pages end
   with extra room (`pb-40` in `AppShell`, not on /chat) so their last lines
   scroll above him. (Tried and dropped: a half-hidden edge peek looked broken;
   Barys as the bottom bar button looked bad.) The chat scrolls
