@@ -5,8 +5,12 @@ import type { TranslationKey } from "@/i18n/translations";
 import { formatRelativeTime } from "@/shared/lib/format";
 import { highlight, snippetAround } from "@/shared/lib/highlight";
 import { UserAvatar } from "@/features/profile/components/UserAvatar";
-import { CheckCircle2, ChevronUp, MessageCircle } from "lucide-react";
+import { useAuth } from "@/app/AuthContext";
+import { isQuestionLiked, useLikeQuestion } from "@/features/forum/api";
+import { CheckCircle2, MessageCircle } from "lucide-react";
 import { Link } from "react-router-dom";
+import { LikeButton } from "./LikeButton";
+import { ShareButton } from "./ShareButton";
 import { TagChip } from "./TagInput";
 
 // Search results found outside the title and text say where.
@@ -22,14 +26,17 @@ export function ThreadCard({ thread, highlightWords = [] }: { thread: Thread; hi
   const matchLabel = thread.searchMatch ? MATCH_LABEL[thread.searchMatch] : undefined;
   const text = plainText(thread.body);
   const body = highlightWords.length > 0 ? snippetAround(text, highlightWords) : text;
+  const { user } = useAuth();
+  const like = useLikeQuestion(thread.id);
+  const liked = user ? isQuestionLiked(user.id, thread.id, thread.score) : false;
+  const published = thread.moderationStatus === "ok" || thread.moderationStatus === undefined;
 
+  // The whole card opens the question (the title's link covers it, ::after),
+  // while like and share work right in the list, as in Threads or Reddit
+  // (they sit above that layer; buttons can't be inside a link).
   return (
     <li>
-      <Link
-        viewTransition
-        to={`/forum/${thread.id}`}
-        className="flex gap-3 rounded-xl p-2 transition-colors hover:bg-background-2/80"
-      >
+      <div className="relative flex gap-3 rounded-xl p-2 transition-colors hover:bg-background-2/80">
         <UserAvatar userId={thread.authorId} name={thread.authorName} avatar={thread.authorAvatar} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -39,7 +46,11 @@ export function ThreadCard({ thread, highlightWords = [] }: { thread: Thread; hi
               <span className="rounded-full bg-background-2 px-2 py-0.5 text-[11px] font-medium text-label">{t(matchLabel)}</span>
             ) : null}
           </div>
-          <p className="mt-0.5 text-sm font-medium text-primary">{highlight(thread.title, highlightWords)}</p>
+          <p className="mt-0.5 text-sm font-medium text-primary">
+            <Link viewTransition to={`/forum/${thread.id}`} className="after:absolute after:inset-0 after:rounded-xl after:content-['']">
+              {highlight(thread.title, highlightWords)}
+            </Link>
+          </p>
           <p className="mt-1 line-clamp-2 text-sm text-primary/85">{highlight(body, highlightWords)}</p>
           <PhotoPreview photos={thread.previewPhotos ?? []} total={thread.photoCount ?? 0} />
           {thread.tags && thread.tags.length > 0 ? (
@@ -49,11 +60,19 @@ export function ThreadCard({ thread, highlightWords = [] }: { thread: Thread; hi
               ))}
             </div>
           ) : null}
-          <div className="mt-2 flex items-center gap-3 text-xs text-label">
-            <span className="inline-flex items-center gap-1">
-              <ChevronUp className="h-3.5 w-3.5" />
-              {thread.score}
-            </span>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-label">
+            {published ? (
+              <span className="relative z-[1] -ml-2">
+                <LikeButton
+                  likes={thread.score}
+                  active={liked}
+                  disabled={!user}
+                  busy={like.isPending}
+                  label={liked ? t("unlikeAnswer") : t("likeQuestion")}
+                  onClick={() => user && like.mutate({ userId: user.id, scoreBefore: thread.score, liked })}
+                />
+              </span>
+            ) : null}
             <span className="inline-flex items-center gap-1">
               <MessageCircle className="h-3.5 w-3.5" />
               {plural(thread.answerCount, "replies")}
@@ -64,9 +83,10 @@ export function ThreadCard({ thread, highlightWords = [] }: { thread: Thread; hi
                 {t("solved")}
               </span>
             ) : null}
+            {published ? <ShareButton path={`/forum/${thread.id}`} title={thread.title} className="relative z-[1] ml-auto" /> : null}
           </div>
         </div>
-      </Link>
+      </div>
     </li>
   );
 }

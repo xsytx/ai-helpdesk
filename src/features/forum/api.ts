@@ -396,6 +396,61 @@ export function useCreateAnswer(threadId: string) {
   });
 }
 
+/** Kept with the answer likes (readLikes), under its own prefix so ids never clash. */
+const questionLikeKey = (threadId: string) => `q:${threadId}`;
+
+/** Does this browser remember liking the question (and is the like still counted)? */
+export function isQuestionLiked(userId: string, threadId: string, score: number): boolean {
+  return score > 0 && readLikes(userId).has(questionLikeKey(threadId));
+}
+
+/**
+ * Likes or un-likes the question itself (POST /threads/{id}/vote toggles it).
+ * Its score orders the forum's "Top" and shows in the lists; before this the
+ * site had no way to like a question, so both were frozen at old votes.
+ */
+export function useLikeQuestion(threadId: string) {
+  const qc = useQueryClient();
+  // The question's score lives in its page and in every list showing it: change them together.
+  const setScore = (score: number) => {
+    qc.setQueryData<ThreadDetail>(forumKeys.thread(threadId), (current) =>
+      current && { ...current, thread: { ...current.thread, score } },
+    );
+    qc.setQueriesData<Thread[]>({ queryKey: [...forumKeys.all, "threads"] }, (list) =>
+      list?.map((t) => (t.id === threadId ? { ...t, score } : t)),
+    );
+  };
+  return useMutation({
+    mutationKey: likeMutationKey(threadId),
+    mutationFn: async ({ userId, scoreBefore }: { userId: string; scoreBefore: number; liked: boolean }) => {
+      const { data } = await apiClient.post<{ score: number }>(`/threads/${threadId}/vote`, { value: 1 });
+      // As with answers: the score going up means our like was added.
+      const liked = data.score > scoreBefore;
+      const likes = readLikes(userId);
+      if (liked) likes.add(questionLikeKey(threadId));
+      else likes.delete(questionLikeKey(threadId));
+      writeLikes(userId, likes);
+      return { score: data.score };
+    },
+    onMutate: async ({ scoreBefore, liked }) => {
+      await qc.cancelQueries({ queryKey: forumKeys.thread(threadId) });
+      const detail = qc.getQueryData<ThreadDetail>(forumKeys.thread(threadId));
+      const lists = qc.getQueriesData<Thread[]>({ queryKey: [...forumKeys.all, "threads"] });
+      setScore(liked ? Math.max(0, scoreBefore - 1) : scoreBefore + 1);
+      return { detail, lists };
+    },
+    // Replace the optimistic guess with what the server actually did.
+    onSuccess: (result) => setScore(result.score),
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.detail) qc.setQueryData(forumKeys.thread(threadId), ctx.detail);
+      for (const [key, data] of ctx?.lists ?? []) qc.setQueryData(key, data);
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: [...forumKeys.all, "threads"] });
+    },
+  });
+}
+
 export function useLikeAnswer(threadId: string) {
   const qc = useQueryClient();
   return useMutation({

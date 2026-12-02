@@ -245,6 +245,17 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   checked with the dataviz validator). Grouping questions by meaning with E5
   was measured and rejected: it rates different questions on one topic
   higher than one question in two languages.
+- **Liking a question** (`useLikeQuestion`, `POST /api/threads/{id}/vote`,
+  toggles): a like button under a published question, like answers have. Its
+  score orders the forum's "Top" and is the "^ N" in the lists (before
+  2026-12-03 there was no button, so both were frozen at old votes). Which
+  questions you liked is kept in the browser with the answer likes (`q:<id>`).
+  The forum list cards (`ThreadCard`) have an action row as in Threads or
+  Reddit: like and share right in the list (the title's link `::after` covers
+  the card, the buttons sit above it at `z-[1]`: no buttons inside a link).
+  `ShareButton`: on phones (`pointer: coarse`) the system share sheet, else
+  the link is copied; questions, answers and replies (`#answer-<id>`, which
+  scrolls there and blinks) have it.
 - **Saved questions (`015_saved_restrict.sql`, `saved_threads`).** The
   bookmark next to "Следить" (`PUT/DELETE /api/threads/{id}/save`; the
   question page gets `saved`); your own profile has a "Сохранённые" tab

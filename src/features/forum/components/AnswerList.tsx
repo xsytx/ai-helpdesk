@@ -1,5 +1,5 @@
 import { PostEditor } from "./PostEditor";
-import { RichText } from "@/shared/ui/RichText";
+import { plainText, RichText } from "@/shared/ui/RichText";
 import type { Answer } from "@/entities/forum";
 import { useAuth } from "@/app/AuthContext";
 import { useAcceptAnswer, useLikeAnswer } from "@/features/forum/api";
@@ -17,6 +17,7 @@ import { postActionError, useDeleteAnswer, useUpdateAnswer, type PostActionError
 import { DeleteConfirm, PostActionErrorText, PostMenu, usePostPermissions } from "./PostMenu";
 import { UserAvatar } from "@/features/profile/components/UserAvatar";
 import { LikeButton } from "./LikeButton";
+import { ShareButton } from "./ShareButton";
 import { ReportDialog } from "./ReportDialog";
 import { PhotoEditor, PhotoGallery } from "./Photos";
 import { forumKeys, MAX_ANSWER_PHOTOS, uploadAnswerPhoto } from "../api";
@@ -346,6 +347,14 @@ function AnswerContent({
                   <Reply className="h-3.5 w-3.5" aria-hidden />
                   {t("reply")}
                 </button>
+              ) : null}
+              {/* A link straight to this answer: it opens the question, scrolls here and blinks. */}
+              {answer.moderationStatus === "ok" || answer.moderationStatus === undefined ? (
+                <ShareButton
+                  path={`/forum/${threadId}#answer-${answer.id}`}
+                  title={plainText(answer.body).slice(0, 80)}
+                  label={t("shareAnswer")}
+                />
               ) : null}
             </div>
           ) : null}

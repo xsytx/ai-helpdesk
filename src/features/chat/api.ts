@@ -137,7 +137,6 @@ export function useSharedChat(token: string) {
   });
 }
 
-const CHAT_TIMEOUT_MS = 190_000;
 
 export const chatKeys = {
   conversations: ["chat", "conversations"] as const,
@@ -236,16 +235,6 @@ export function useDeleteConversation() {
   });
 }
 
-/** Asks the assistant; without conversationId the question starts a new chat. */
-export async function askChat(question: string, conversationId?: string, signal?: AbortSignal): Promise<ChatAskResponse> {
-  const { data } = await apiClient.post<ChatAskResponse>(
-    "/chat/ask",
-    { question, ...(conversationId ? { conversation_id: Number(conversationId) } : {}) },
-    { timeout: CHAT_TIMEOUT_MS, signal },
-  );
-  return data;
-}
-
 type StreamEvent =
   | { type: "conversation"; conversation: ApiConversation }
   | { type: "delta"; text: string }
@@ -264,8 +253,8 @@ export interface AskStreamHandlers {
 
 /**
  * Asks the assistant and receives the answer while the model writes it
- * (POST /chat/ask/stream, one JSON object per line). Resolves with the same
- * response as askChat; aborting the signal stops the answer (the server
+ * (POST /chat/ask/stream, one JSON object per line). Resolves with the
+ * final answer (like POST /chat/ask); aborting the signal stops it (the server
  * keeps what was written so far).
  */
 export async function askChatStream(

@@ -3,7 +3,9 @@ import { LoadError } from "@/shared/ui/LoadError";
 import { AnswerList } from "@/features/forum/components/AnswerList";
 import { HiddenPostNotice } from "@/features/moderation/components/HiddenPostNotice";
 import { ReplyForm } from "@/features/forum/components/ReplyForm";
-import { useAnswers, useFollowThread, useSaveThread, useThread, useThreadSaved, useThreadSubscribed } from "@/features/forum/api";
+import { isQuestionLiked, useAnswers, useFollowThread, useLikeQuestion, useSaveThread, useThread, useThreadSaved, useThreadSubscribed } from "@/features/forum/api";
+import { LikeButton } from "@/features/forum/components/LikeButton";
+import { ShareButton } from "@/features/forum/components/ShareButton";
 import { useAuth } from "@/app/AuthContext";
 import { Bell, BellOff, Bookmark } from "lucide-react";
 import { DeleteConfirm, PostActionErrorText, PostMenu, usePostPermissions } from "@/features/forum/components/PostMenu";
@@ -129,6 +131,9 @@ function ThreadCardFull({ thread }: { thread: Thread }) {
   const [draft, setDraft] = useState({ title: "", body: "", tags: [] as string[] });
   const [error, setError] = useState<PostActionError>();
   const tags = thread.tags ?? [];
+  const { user } = useAuth();
+  const likeQuestion = useLikeQuestion(thread.id);
+  const questionLiked = user ? isQuestionLiked(user.id, thread.id, thread.score) : false;
 
   function startEdit() {
     // Old free-typed tags can't be chosen any more: start from the listed ones.
@@ -232,12 +237,26 @@ function ThreadCardFull({ thread }: { thread: Thread }) {
               <RichText text={thread.body} className="mt-2 text-sm text-primary/90" />
               <PhotoGallery photos={thread.attachments ?? []} />
               {tags.length > 0 ? (
-                <div className="mt-3 flex flex-wrap gap-1.5">
+                <div className="mt-3 flex flex-wrap items-center gap-1.5">
                   {tags.map((tag) => (
                     <Link key={tag} viewTransition to={`/forum?tags=${encodeURIComponent(tag)}`} className="tap relative hover:opacity-80">
                       <TagChip tag={tag} />
                     </Link>
                   ))}
+                </div>
+              ) : null}
+              {/* Liking the question orders the forum's "Top" (the lists show the count). */}
+              {thread.moderationStatus === "ok" || thread.moderationStatus === undefined ? (
+                <div className="-ml-2 mt-3 flex items-center gap-1">
+                  <LikeButton
+                    likes={thread.score}
+                    active={questionLiked}
+                    disabled={!user}
+                    busy={likeQuestion.isPending}
+                    label={questionLiked ? t("unlikeAnswer") : t("likeQuestion")}
+                    onClick={() => user && likeQuestion.mutate({ userId: user.id, scoreBefore: thread.score, liked: questionLiked })}
+                  />
+                  <ShareButton path={`/forum/${thread.id}`} title={thread.title} />
                 </div>
               ) : null}
               {mode === "confirmDelete" ? (

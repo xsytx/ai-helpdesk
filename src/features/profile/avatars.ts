@@ -30,11 +30,3 @@ export function resolveAvatarSrc(avatar: string | null | undefined): string | un
   return PRESET_AVATARS.find((a) => a.id === avatar)?.src;
 }
 
-export function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error ?? new Error("read-failed"));
-    reader.readAsDataURL(file);
-  });
-}
