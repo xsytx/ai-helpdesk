@@ -1,4 +1,5 @@
-"""The AI's knowledge from SDU's official rules (my.sdu.edu.kz -> Rules; the PDFs collected 2026-12-02).
+"""The AI's knowledge from SDU's official sources: the Rules PDFs on my.sdu.edu.kz (collected 2026-12-02),
+the portal's Transcript grading notes and Online Services page (seen 2026-12-02) and the Student Handbook (2021).
 
 Writes RULE_* rows (en/ru/kk) into data/raw/faq.csv; running it again replaces them. Each topic:
 (id, source document, {language: (question, answer)}); answers <= 700 letters (the model sees no more),
@@ -224,6 +225,171 @@ T = [
 }),
 ]
 
+# From the MYSDU portal (pages seen 2026-12-02) and the SDU Student Handbook (2021). Handbook facts that
+# may have changed say so; staff names, COVID-era tools and prices are left out on purpose.
+GRADES = "my.sdu.edu.kz → Transcript (grading notes)"
+GRADES_RU = "my.sdu.edu.kz → Transcript (пояснения к оценкам)"
+GRADES_KK = "my.sdu.edu.kz → Transcript (бағалар туралы түсініктеме)"
+SERV = "my.sdu.edu.kz → Online Services"
+HB = "SDU Student Handbook (2021)"
+HB_RU = "Справочник студента СДУ (2021)"
+HB_KK = "СДУ студент анықтамалығы (2021)"
+
+T += [
+("GRADE_SCALE", GRADES, {
+ "en": ("What is the grading scale at SDU (letters, percent, points)?",
+        "A 95–100% = 4; A- 90–94 = 3.67; B+ 85–89 = 3.33; B 80–84 = 3; B- 75–79 = 2.67; C+ 70–74 = 2.33; C 65–69 = 2; C- 60–64 = 1.67; D+ 55–59 = 1.33; D 50–54 = 1; FX 25–49 = 0; F 0–24 = 0. A/A- is excellent, B+ to C+ good, C to D satisfactory, FX and F unsatisfactory, so 50% is the lowest pass. Source: " + GRADES + "."),
+ "ru": ("Какая шкала оценок в СДУ (буквы, проценты, баллы)?",
+        "A 95–100% = 4; A- 90–94 = 3.67; B+ 85–89 = 3.33; B 80–84 = 3; B- 75–79 = 2.67; C+ 70–74 = 2.33; C 65–69 = 2; C- 60–64 = 1.67; D+ 55–59 = 1.33; D 50–54 = 1; FX 25–49 = 0; F 0–24 = 0. A/A- — отлично, от B+ до C+ — хорошо, от C до D — удовлетворительно, FX и F — неудовлетворительно, то есть минимальный проходной — 50%. Источник: " + GRADES_RU + "."),
+ "kk": ("СДУ-дағы бағалау шкаласы қандай (әріп, пайыз, балл)?",
+        "A 95–100% = 4; A- 90–94 = 3.67; B+ 85–89 = 3.33; B 80–84 = 3; B- 75–79 = 2.67; C+ 70–74 = 2.33; C 65–69 = 2; C- 60–64 = 1.67; D+ 55–59 = 1.33; D 50–54 = 1; FX 25–49 = 0; F 0–24 = 0. A/A- — үздік, B+-тен C+-ке дейін — жақсы, C-дан D-ға дейін — қанағаттанарлық, FX пен F — қанағаттанарлықсыз, яғни ең төменгі өту шегі — 50%. Дереккөз: " + GRADES_KK + "."),
+}),
+("GPA_FORMULA", GRADES, {
+ "en": ("How is GPA calculated at SDU?",
+        "GPA = sum of (grade points × credits) / sum of credits, on a 4.0 scale; SPA is the same for one semester. GA and SA are the same averages in percent (grade % × credits / credits). Example: A (4) in a 5-credit course and B (3) in a 3-credit course give (4×5 + 3×3) / 8 = 3.63. P/NP, I, IP and W are not included in the GPA; AW counts as 0. Source: " + GRADES + "."),
+ "ru": ("Как считается GPA в СДУ?",
+        "GPA = сумма (балл × кредиты) / сумма кредитов, по шкале 4.0; SPA — то же самое за один семестр. GA и SA — такие же средние в процентах (оценка в % × кредиты / кредиты). Пример: A (4) по предмету на 5 кредитов и B (3) по предмету на 3 кредита дают (4×5 + 3×3) / 8 = 3.63. Оценки P/NP, I, IP и W в GPA не входят; AW считается как 0. Источник: " + GRADES_RU + "."),
+ "kk": ("СДУ-да GPA қалай есептеледі?",
+        "GPA = (балл × кредит) қосындысы / кредиттер қосындысы, 4.0 шкаласы бойынша; SPA — бір семестрге арналған дәл сондай көрсеткіш. GA мен SA — пайызбен есептелген сондай орташа мәндер (баға % × кредит / кредит). Мысал: 5 кредиттік пәннен A (4) және 3 кредиттік пәннен B (3) болса: (4×5 + 3×3) / 8 = 3.63. P/NP, I, IP және W бағалары GPA-ға кірмейді; AW 0 ретінде есептеледі. Дереккөз: " + GRADES_KK + "."),
+}),
+("GRADE_SPECIAL", GRADES, {
+ "en": ("What do the grades P, NP, I, IP and W mean on my transcript?",
+        "P = Pass (50–100%) and NP = Not pass (0–49%) are for courses outside the GPA. I = Incomplete, IP = In progress and W = Withdraw are also not included in the GPA. AW = Academic Withdraw, worth 0. On the transcript, * marks a repeated course and ** a transferred course. Source: " + GRADES + "."),
+ "ru": ("Что означают оценки P, NP, I, IP и W в транскрипте?",
+        "P = Pass (50–100%) и NP = Not pass (0–49%) — для предметов, которые не входят в GPA. I = Incomplete (не завершено), IP = In progress (в процессе) и W = Withdraw (отказ от курса) тоже не входят в GPA. AW = Academic Withdraw, равна 0. В транскрипте * отмечает повторно пройденный предмет, ** — перезачтённый. Источник: " + GRADES_RU + "."),
+ "kk": ("Транскрипттегі P, NP, I, IP және W бағалары нені білдіреді?",
+        "P = Pass (50–100%) және NP = Not pass (0–49%) — GPA-ға кірмейтін пәндерге қойылады. I = Incomplete (аяқталмаған), IP = In progress (жүріп жатыр) және W = Withdraw (курстан бас тарту) да GPA-ға кірмейді. AW = Academic Withdraw, 0-ге тең. Транскриптте * қайта оқылған пәнді, ** — қайта есептелген (ауыстырылған) пәнді білдіреді. Дереккөз: " + GRADES_KK + "."),
+}),
+("CERT_ORDER", SERV, {
+ "en": ("How do I order a certificate or transcript from SDU?",
+        "On my.sdu.edu.kz open Online Services → Send Order: choose the order type, the language and the delivery method (Advising Desk or Online), then press Send; track it under Orders. Types: Transcript, Military Service (Certificate №3), Information about studying place (University), Анықтама №29, Certificate of tuition fees, Student Card, Анықтама №4, Certificate №6, Certificate №2-1. You can order each certificate only once a week. Source: " + SERV + "."),
+ "ru": ("Как заказать справку или транскрипт в СДУ?",
+        "На my.sdu.edu.kz откройте Online Services → Send Order: выберите тип документа, язык и способ получения (Advising Desk или Online) и нажмите Send; статус — во вкладке Orders. Типы: Transcript, справка для военкомата (Certificate №3), справка с места учёбы (Information about studying place), Анықтама №29, справка об оплате обучения, Student Card, Анықтама №4, Certificate №6, Certificate №2-1. Каждую справку можно заказать только раз в неделю. Источник: " + SERV + "."),
+ "kk": ("СДУ-дан анықтама немесе транскриптті қалай тапсырыс беремін?",
+        "my.sdu.edu.kz сайтында Online Services → Send Order бөлімін ашып, құжат түрін, тілін және алу тәсілін (Advising Desk немесе Online) таңдап, Send басыңыз; күйі Orders қойындысында. Түрлері: Transcript, әскери есепке арналған анықтама (Certificate №3), оқу орнынан анықтама (Information about studying place), Анықтама №29, оқу ақысы туралы анықтама, Student Card, Анықтама №4, Certificate №6, Certificate №2-1. Әр анықтаманы аптасына бір рет қана тапсырыс беруге болады. Дереккөз: " + SERV + "."),
+}),
+("CERT_TIME", SERV, {
+ "en": ("How long does it take to get a certificate (spravka)?",
+        "A certificate with an electronic signature (EDS, QR code) takes 3–5 working days. A certificate with a stamp and signature is ready right after you order it, but you pick it up at the university on working days between 13:30 and 15:30 (not on weekends). Relatives or friends can pick it up for you. Order on my.sdu.edu.kz → Online Services. Source: " + SERV + "."),
+ "ru": ("Сколько времени делается справка?",
+        "Справка с ЭЦП (QR-код) готовится 3–5 рабочих дней. Справка с печатью и подписью готова сразу после заказа, но забрать её можно в университете в рабочие дни с 13:30 до 15:30 (в выходные не работают). Забрать за вас могут родственники или друзья. Заказ — на my.sdu.edu.kz → Online Services. Источник: " + SERV + "."),
+ "kk": ("Анықтама қанша уақытта дайын болады?",
+        "Электрондық қолтаңбасы (ЭЦҚ, QR-код) бар анықтама 3–5 жұмыс күнінде дайындалады. Мөрі мен қолы бар анықтама тапсырыс берген бойда дайын, бірақ оны университеттен жұмыс күндері 13:30–15:30 аралығында алуға болады (демалыс күндері жұмыс істемейді). Сіздің орныңызға туыстарыңыз немесе достарыңыз алып кете алады. Тапсырыс — my.sdu.edu.kz → Online Services. Дереккөз: " + SERV + "."),
+}),
+("ATTENDANCE", HB, {
+ "en": ("What happens if I miss too many classes?",
+        "Missing 30% of all contact hours of a course means failing that course. Keep track of your attendance yourself in the MYSDU portal (Electronic Attendance). Source: " + HB + "."),
+ "ru": ("Что будет, если пропустить много занятий?",
+        "Пропуск 30% всех контактных часов по предмету означает, что предмет не сдан (fail). Следите за своей посещаемостью сами в портале MYSDU (Electronic Attendance). Источник: " + HB_RU + "."),
+ "kk": ("Сабақты көп жіберіп алсам не болады?",
+        "Пәннің барлық контактілі сағаттарының 30%-ын жіберіп алу сол пәннен құлауды (fail) білдіреді. Қатысуыңызды MYSDU порталында (Electronic Attendance) өзіңіз қадағалаңыз. Дереккөз: " + HB_KK + "."),
+}),
+("CREDIT_LOAD", HB, {
+ "en": ("How many credits can I take in a semester?",
+        "Each semester a student takes 20–40 ECTS credits; 30 ECTS is recommended. You register for courses on the MYSDU portal by the deadlines in the academic calendar (sdu.edu.kz/academic-calendar). No credit is given for a course without an enrolment record in the portal. Prerequisite courses are paid and may not exceed 20 ECTS. Source: " + HB + "."),
+ "ru": ("Сколько кредитов можно взять за семестр?",
+        "За семестр студент берёт от 20 до 40 кредитов ECTS, рекомендуется 30. Регистрация на курсы — в портале MYSDU в сроки академического календаря (sdu.edu.kz/academic-calendar). Без записи о регистрации в портале кредиты за курс не засчитываются. Пререквизиты платные, и их объём не может превышать 20 ECTS. Источник: " + HB_RU + "."),
+ "kk": ("Бір семестрде қанша кредит алуға болады?",
+        "Студент бір семестрде 20–40 ECTS кредит алады, 30 ECTS ұсынылады. Курстарға тіркелу MYSDU порталында академиялық күнтізбедегі мерзімде өтеді (sdu.edu.kz/academic-calendar). Порталда тіркелу жазбасы болмаса, курс үшін кредит берілмейді. Пререквизиттер ақылы және олардың көлемі 20 ECTS-тен аспауы керек. Дереккөз: " + HB_KK + "."),
+}),
+("MEDICAL_EXCUSE", HB, {
+ "en": ("I missed classes because I was sick. Where do I send my medical certificate?",
+        "Send your excuse (medical) certificate to the SDU medical service within 5 working days, or it is not accepted. The 2021 handbook says to email medpunkt@sdu.edu.kz and, after the medical service verifies it, send it to ssc@sdu.edu.kz with the subject 'medical certificate'; students now say the medical point uses a Google form, so check its current instructions. Source: " + HB + "."),
+ "ru": ("Я пропустил занятия из-за болезни. Куда сдавать медицинскую справку?",
+        "Справку о болезни нужно отправить в медпункт СДУ в течение 5 рабочих дней, иначе её не примут. По справочнику 2021 года — на medpunkt@sdu.edu.kz, а после проверки медпунктом — на ssc@sdu.edu.kz с темой 'medical certificate'; студенты пишут, что сейчас медпункт принимает справки через Google-форму, поэтому уточните актуальный порядок в медпункте. Источник: " + HB_RU + "."),
+ "kk": ("Ауырып сабақ жіберіп алдым. Медициналық анықтаманы қайда жіберемін?",
+        "Ауру туралы анықтаманы 5 жұмыс күні ішінде СДУ медпунктіне жіберу керек, әйтпесе ол қабылданбайды. 2021 жылғы анықтамалық бойынша — medpunkt@sdu.edu.kz поштасына, медпункт тексергеннен кейін — ssc@sdu.edu.kz поштасына 'medical certificate' тақырыбымен; студенттердің айтуынша, қазір медпункт анықтамаларды Google-форма арқылы қабылдайды, сондықтан қазіргі тәртібін медпункттен нақтылаңыз. Дереккөз: " + HB_KK + "."),
+}),
+("PORTAL_PASSWORD", HB, {
+ "en": ("My MYSDU portal or student email password is blocked. What do I do?",
+        "Your portal login and password are sent to your student email. If the portal password is blocked, email a scan of your student ID card to SSC@sdu.edu.kz with the subject 'MYSDU portal password', or send a request at helpdesk.sdu.edu.kz (Student account menu). If your student email password is blocked, email the scan of your student ID to SSC@sdu.edu.kz with the subject 'resetting email'. Source: " + HB + "."),
+ "ru": ("Заблокировался пароль от портала MYSDU или студенческой почты. Что делать?",
+        "Логин и пароль от портала приходят на студенческую почту. Если пароль портала заблокирован, отправьте скан студенческого билета на SSC@sdu.edu.kz с темой 'MYSDU portal password' или оставьте заявку на helpdesk.sdu.edu.kz (меню Student account). Если заблокирован пароль от студенческой почты, отправьте скан студенческого на SSC@sdu.edu.kz с темой 'resetting email'. Источник: " + HB_RU + "."),
+ "kk": ("MYSDU порталының немесе студенттік поштаның құпиясөзі бұғатталды. Не істеймін?",
+        "Порталдың логині мен құпиясөзі студенттік поштаңызға келеді. Портал құпиясөзі бұғатталса, студенттік билеттің сканын SSC@sdu.edu.kz поштасына 'MYSDU portal password' тақырыбымен жіберіңіз немесе helpdesk.sdu.edu.kz сайтында (Student account мәзірі) өтінім қалдырыңыз. Студенттік пошта құпиясөзі бұғатталса, студенттік билет сканын SSC@sdu.edu.kz поштасына 'resetting email' тақырыбымен жіберіңіз. Дереккөз: " + HB_KK + "."),
+}),
+("STUDENT_ID", HB, {
+ "en": ("How do I get a student ID card, and what if I lose it?",
+        "First-year students get the student ID card free of charge; it is issued by the Student Service Center (SSC). If you lose it, a new one costs 2000 KZT. You can also order a Student Card on my.sdu.edu.kz → Online Services. Source: " + HB + "; " + SERV + "."),
+ "ru": ("Как получить студенческий билет и что делать, если я его потерял?",
+        "Первокурсники получают студенческий билет (ID-карту) бесплатно, его выдаёт Центр обслуживания студентов (SSC). При утере новый стоит 2000 тенге. Student Card также можно заказать на my.sdu.edu.kz → Online Services. Источник: " + HB_RU + "; " + SERV + "."),
+ "kk": ("Студенттік билетті қалай аламын және жоғалтып алсам не істеймін?",
+        "Бірінші курс студенттері студенттік билетті (ID-карта) тегін алады, оны Студенттерге қызмет көрсету орталығы (SSC) береді. Жоғалтсаңыз, жаңасы 2000 теңге тұрады. Student Card-ты my.sdu.edu.kz → Online Services арқылы да тапсырыс беруге болады. Дереккөз: " + HB_KK + "; " + SERV + "."),
+}),
+("ADVISOR", HB, {
+ "en": ("Who is my academic advisor and how can I change them?",
+        "Every student gets an academic advisor once, at enrolment. The advisor gives academic guidance and help; you should meet at least before the start of each term to discuss your courses. Changes to your profile in the portal need the advisor's approval. To change your advisor, go through your dean's office. Source: " + HB + "."),
+ "ru": ("Кто мой эдвайзер и как его сменить?",
+        "Каждому студенту при зачислении один раз назначается академический эдвайзер. Он помогает с учёбой и консультирует; встречаться нужно как минимум перед началом каждого семестра, чтобы обсудить курсы. Изменения профиля в портале утверждает эдвайзер. Сменить эдвайзера можно через деканат. Источник: " + HB_RU + "."),
+ "kk": ("Менің эдвайзерім кім және оны қалай ауыстыруға болады?",
+        "Әр студентке оқуға түскенде бір рет академиялық эдвайзер тағайындалады. Ол оқу бойынша кеңес береді және көмектеседі; курстарды талқылау үшін кемінде әр семестр басталар алдында кездесу керек. Порталдағы профиль өзгерістерін эдвайзер мақұлдайды. Эдвайзерді ауыстыру үшін деканатқа жүгініңіз. Дереккөз: " + HB_KK + "."),
+}),
+("NAME_CHANGE", HB, {
+ "en": ("How do I change my name or surname in the SDU portal?",
+        "Send a written application and a copy of the original document (for example the new ID) to SSC@sdu.edu.kz. The SSC reviews it and issues an order within 5 working days; then the portal is updated automatically and you get an email. Other profile data you update in the portal yourself at the start of each semester (changes need your advisor's approval). Source: " + HB + "."),
+ "ru": ("Как изменить имя или фамилию в портале СДУ?",
+        "Отправьте письменное заявление и копию оригинала документа (например, нового удостоверения) на SSC@sdu.edu.kz. ЦОП рассматривает его и издаёт приказ в течение 5 рабочих дней; затем данные в портале обновятся автоматически, и вам придёт письмо. Остальные данные профиля вы обновляете в портале сами в начале каждого семестра (изменения утверждает эдвайзер). Источник: " + HB_RU + "."),
+ "kk": ("СДУ порталында атымды немесе тегімді қалай өзгертемін?",
+        "Жазбаша өтініш пен құжат түпнұсқасының көшірмесін (мысалы, жаңа жеке куәлік) SSC@sdu.edu.kz поштасына жіберіңіз. SSC оны қарап, 5 жұмыс күні ішінде бұйрық шығарады; содан кейін портал автоматты түрде жаңарады және поштаңызға хабарлама келеді. Профильдің басқа деректерін әр семестрдің басында порталда өзіңіз жаңартасыз (өзгерістерді эдвайзер мақұлдайды). Дереккөз: " + HB_KK + "."),
+}),
+("TUITION_PAYMENT", HB, {
+ "en": ("How do I pay tuition at SDU and when does the payment show up?",
+        "Payments are only by bank or online without cash: bank transfer, Homebank or Kaspi.kz, or online on the website; fees depend on the bank. Kazakhstani students pay in KZT, international students in USD by the amount in the portal. The payment date is when the money reaches the university, usually the next business day (longer from abroad), and it appears in the MYSDU portal about two days after payment. Discounts apply only to the main tuition, not to retakes, upgrades, language courses or the dorm. Questions: accounting@sdu.edu.kz, ext. 108. Source: " + HB + "."),
+ "ru": ("Как оплатить обучение в СДУ и когда оплата отобразится?",
+        "Оплата только через банк или онлайн безналично: банковский перевод, Homebank или Kaspi.kz, либо онлайн на сайте; комиссия зависит от банка. Казахстанские студенты платят в тенге, иностранные — в долларах по сумме в портале. Датой оплаты считается день поступления денег на счёт университета, обычно следующий рабочий день (из-за рубежа дольше), в портале MYSDU оплата появляется примерно через два дня. Скидки действуют только на основную оплату, не на ретейки, апгрейды, языковые курсы и общежитие. Вопросы: accounting@sdu.edu.kz, внутр. 108. Источник: " + HB_RU + "."),
+ "kk": ("СДУ-да оқу ақысын қалай төлеймін және төлем қашан көрінеді?",
+        "Төлем тек банк арқылы немесе онлайн қолма-қолсыз: банк аударымы, Homebank немесе Kaspi.kz, не сайттағы онлайн төлем; комиссия банкке байланысты. Қазақстандық студенттер теңгемен, шетелдік студенттер порталдағы сома бойынша долларбен төлейді. Төлем күні — ақша университет шотына түскен күн, әдетте келесі жұмыс күні (шетелден ұзағырақ), MYSDU порталында шамамен екі күннен кейін көрінеді. Жеңілдіктер тек негізгі оқу ақысына беріледі: ретейк, апгрейд, тіл курстары мен жатақханаға емес. Сұрақтар: accounting@sdu.edu.kz, ішкі нөмір 108. Дереккөз: " + HB_KK + "."),
+}),
+("PSYCHOLOGIST", HB, {
+ "en": ("Is there a free psychologist at SDU?",
+        "Yes. The Psychological Counselling Centre gives free consultations to students: individual counselling online or offline and group counselling offline. Choose a psychologist and sign up on sdu.edu.kz/psychological-counseling-centre/. They help with stress and anxiety, academic difficulties, motivation and career doubts, relationships, family problems, self-esteem, loss and more. Phone ext. 610. Source: " + HB + "."),
+ "ru": ("Есть ли в СДУ бесплатный психолог?",
+        "Да. Центр психологического консультирования проводит для студентов бесплатные консультации: индивидуальные онлайн или офлайн и групповые офлайн. Выберите психолога и запишитесь на sdu.edu.kz/psychological-counseling-centre/. Помогают со стрессом и тревогой, трудностями в учёбе, мотивацией и сомнениями в выборе профессии, отношениями, семейными проблемами, самооценкой, утратой и другим. Внутр. 610. Источник: " + HB_RU + "."),
+ "kk": ("СДУ-да тегін психолог бар ма?",
+        "Иә. Психологиялық кеңес беру орталығы студенттерге тегін кеңес береді: жеке кеңес онлайн немесе офлайн, топтық кеңес офлайн. Психологты таңдап, sdu.edu.kz/psychological-counseling-centre/ сайтында жазылыңыз. Стресс пен мазасыздық, оқудағы қиындықтар, мотивация мен мамандық таңдаудағы күмән, қарым-қатынас, отбасылық мәселелер, өзін-өзі бағалау, жоғалту т.б. бойынша көмектеседі. Ішкі нөмір 610. Дереккөз: " + HB_KK + "."),
+}),
+("DORM_RULES", HB, {
+ "en": ("What are the dormitory (Student House) rules and what is included?",
+        "By the 2021 handbook: curfew is 6:00–22:00 and lights go off at 23:00; administration works Mon–Sat 9:00–18:00 (ext. 700, 704). Rooms have 4 beds (bedding changed every 2 weeks), 2 desks and 3 cupboards. The price includes three meals every day, room cleaning 3 times a week, laundry, the canteen, a first-aid room, gym, billiards, table tennis, mini-cinema and PlayStations; Wi-Fi is free and security works 24 hours. The Student House is 30 m from the main building. Ask the Student House for the current rules. Source: " + HB + "."),
+ "ru": ("Какие правила в общежитии (Student House) и что входит в стоимость?",
+        "По справочнику 2021 года: комендантский час — вход с 6:00 до 22:00, свет выключают в 23:00; администрация работает пн–сб 9:00–18:00 (внутр. 700, 704). В комнате 4 кровати (бельё меняют раз в 2 недели), 2 стола, 3 шкафа. В стоимость входят трёхразовое питание каждый день, уборка комнаты 3 раза в неделю, прачечная, столовая, медкабинет, спортзал, бильярд, настольный теннис, мини-кинотеатр и PlayStation; Wi-Fi бесплатный, охрана круглосуточно. Общежитие в 30 м от главного корпуса. Актуальные правила уточняйте в Student House. Источник: " + HB_RU + "."),
+ "kk": ("Жатақхананың (Student House) ережелері қандай және бағасына не кіреді?",
+        "2021 жылғы анықтамалық бойынша: коменданттық сағат — кіру 6:00–22:00, жарық 23:00-де сөнеді; әкімшілік дс–сб 9:00–18:00 жұмыс істейді (ішкі нөмір 700, 704). Бөлмеде 4 төсек (төсек жаймасы 2 аптада бір ауыстырылады), 2 үстел, 3 шкаф. Бағасына күнделікті үш мезгіл тамақ, бөлмені аптасына 3 рет тазалау, кір жуу, асхана, медкабинет, спортзал, бильярд, үстел теннисі, мини-кинотеатр және PlayStation кіреді; Wi-Fi тегін, күзет тәулік бойы. Жатақхана бас ғимараттан 30 м жерде. Қазіргі ережелерді Student House-тан нақтылаңыз. Дереккөз: " + HB_KK + "."),
+}),
+("LIBRARY_BORROW", HB, {
+ "en": ("How many library books can I borrow and for how long?",
+        "By the 2021 handbook, undergraduates can borrow 5 books and graduate students 10 books, for 21 days. The library also gives remote access to EBSCOhost, Elsevier, SpringerLink and Web of Science: log in on library.sdu.edu.kz with your SDU ID. Contacts: library@sdu.edu.kz, t.me/sdu_library, Instagram @sdu_library. Rules may have changed, so check with the library. Source: " + HB + "."),
+ "ru": ("Сколько книг можно взять в библиотеке и на какой срок?",
+        "По справочнику 2021 года бакалавры могут взять 5 книг, магистранты и докторанты — 10, на 21 день. Библиотека также даёт удалённый доступ к EBSCOhost, Elsevier, SpringerLink и Web of Science: вход на library.sdu.edu.kz по SDU ID. Контакты: library@sdu.edu.kz, t.me/sdu_library, Instagram @sdu_library. Правила могли измениться, уточните в библиотеке. Источник: " + HB_RU + "."),
+ "kk": ("Кітапханадан қанша кітап және қанша уақытқа алуға болады?",
+        "2021 жылғы анықтамалық бойынша бакалаврлар 5 кітап, магистранттар мен докторанттар 10 кітап алады, мерзімі 21 күн. Кітапхана EBSCOhost, Elsevier, SpringerLink және Web of Science базаларына қашықтан қолжетімділік береді: library.sdu.edu.kz сайтына SDU ID арқылы кіріңіз. Байланыс: library@sdu.edu.kz, t.me/sdu_library, Instagram @sdu_library. Ережелер өзгеруі мүмкін, кітапханадан нақтылаңыз. Дереккөз: " + HB_KK + "."),
+}),
+("TRANSPORT", HB, {
+ "en": ("How do I get from Almaty to the SDU campus?",
+        "The campus is in Kaskelen, 17 km from Almaty (Sayran). The 2021 handbook lists intercity minibuses №459, №457 and №451 running from 6:00 to 21:00, or a taxi from Sayran or Raiymbek Avenue. Routes and times may have changed, so check before you travel. Source: " + HB + "."),
+ "ru": ("Как доехать из Алматы до кампуса СДУ?",
+        "Кампус находится в Каскелене, в 17 км от Алматы (Сайран). По справочнику 2021 года ходят междугородние маршрутки №459, №457 и №451 с 6:00 до 21:00, или можно взять такси от Сайрана или проспекта Райымбека. Маршруты и время могли измениться, уточните перед поездкой. Источник: " + HB_RU + "."),
+ "kk": ("Алматыдан СДУ кампусына қалай жетуге болады?",
+        "Кампус Қаскелеңде, Алматыдан (Сайран) 17 км жерде. 2021 жылғы анықтамалық бойынша №459, №457 және №451 қалааралық маршруттық таксилер 6:00-ден 21:00-ге дейін жүреді, не Сайраннан немесе Райымбек даңғылынан такси алуға болады. Бағыттар мен уақыт өзгеруі мүмкін, жолға шықпас бұрын нақтылаңыз. Дереккөз: " + HB_KK + "."),
+}),
+("CAMPUS_SECURITY", HB, {
+ "en": ("What do I need to enter the campus, and what are the emergency numbers?",
+        "Security works 24 hours. At the campus entrance show your ID card, student ID card or the MYSDU portal home page. Coming by car needs a parking permit from the Security Department (ext. 198). Emergency: SDU Security ext. 198, fire 101, police 102, ambulance 103, National Security 110. If the fire alarm keeps going for 20 seconds, leave the building at the nearest exit by the evacuation plan. Source: " + HB + "."),
+ "ru": ("Что нужно для входа на кампус и какие экстренные номера?",
+        "Охрана работает круглосуточно. На входе в кампус покажите удостоверение личности, студенческий билет или главную страницу портала MYSDU. Для въезда на машине нужен пропуск на парковку от службы безопасности (внутр. 198). Экстренные номера: охрана СДУ внутр. 198, пожарные 101, полиция 102, скорая 103, КНБ 110. Если пожарная тревога не прекращается 20 секунд, выходите из здания через ближайший выход по плану эвакуации. Источник: " + HB_RU + "."),
+ "kk": ("Кампусқа кіру үшін не керек және шұғыл нөмірлер қандай?",
+        "Күзет тәулік бойы жұмыс істейді. Кампус кіреберісінде жеке куәлікті, студенттік билетті немесе MYSDU порталының басты бетін көрсетіңіз. Көлікпен кіру үшін қауіпсіздік қызметінен тұрақ рұқсаты керек (ішкі нөмір 198). Шұғыл нөмірлер: СДУ күзеті ішкі 198, өрт 101, полиция 102, жедел жәрдем 103, ҰҚК 110. Өрт дабылы 20 секундтан кейін де тоқтамаса, эвакуация жоспары бойынша ең жақын есіктен шығыңыз. Дереккөз: " + HB_KK + "."),
+}),
+("HELPDESK", HB, {
+ "en": ("Where do I report a problem with Moodle, the portal or my SDU email?",
+        "Leave a request at helpdesk.sdu.edu.kz: it covers Moodle, Webex, corporate email, the MYSDU portal, the Student Service Center and accounting. Moodle video tutorials are in the 'Introduction to Moodle' course on moodle.sdu.edu.kz. Source: " + HB + "."),
+ "ru": ("Куда писать о проблеме с Moodle, порталом или почтой SDU?",
+        "Оставьте заявку на helpdesk.sdu.edu.kz: там принимают вопросы по Moodle, Webex, корпоративной почте, порталу MYSDU, Центру обслуживания студентов и бухгалтерии. Видеоинструкции по Moodle — в курсе 'Introduction to Moodle' на moodle.sdu.edu.kz. Источник: " + HB_RU + "."),
+ "kk": ("Moodle, портал немесе SDU поштасы бойынша мәселе туралы қайда жазамын?",
+        "helpdesk.sdu.edu.kz сайтында өтінім қалдырыңыз: онда Moodle, Webex, корпоративтік пошта, MYSDU порталы, Студенттерге қызмет көрсету орталығы және бухгалтерия бойынша сұрақтар қабылданады. Moodle бойынша бейнежазбалар moodle.sdu.edu.kz сайтындағы 'Introduction to Moodle' курсында. Дереккөз: " + HB_KK + "."),
+}),
+]
+
 # Other common wordings of the same questions (the model uses a row only when it asks the same thing).
 SICK = {
  "en": ("I am sick and need to pause my studies. What should I do?",
@@ -255,9 +421,30 @@ VARIANTS = [
   "ru": ("Как перейти с платного обучения на грант?", None),
   "kk": ("Ақылы оқудан грантқа қалай ауысуға болады?", None),
  }),
+ ("CERT_TIME_V2", SERV, {
+  "en": ("How long do documents take?", None),
+  "ru": ("Сколько ждать документы из ЦОПа?", None),
+  "kk": ("Құжаттар қанша уақытта дайын болады?", None),
+ }),
+ ("CERT_ORDER_V2", SERV, {
+  "en": ("Where can I get a transcript or a certificate of study?", None),
+  "ru": ("Где взять транскрипт или справку с места учёбы?", None),
+  "kk": ("Транскриптті немесе оқу орнынан анықтаманы қайдан аламын?", None),
+ }),
+ ("DORM_CURFEW", HB, {
+  "en": ("When is the curfew in the dorm?", None),
+  "ru": ("Во сколько комендантский час в общежитии?", None),
+  "kk": ("Жатақханада коменданттық сағат қашан?", None),
+ }),
+ ("GRADE_SCALE_V2", GRADES, {
+  "en": ("What is the passing grade at SDU?", None),
+  "ru": ("Какой проходной балл по предмету в СДУ?", None),
+  "kk": ("СДУ-да пәннен өту үшін қанша балл керек?", None),
+ }),
 ]
 # A None answer reuses this topic's answer in the same language.
-SAME_AS = {"FOREIGN_REGISTRATION_V2": "FOREIGN_REGISTRATION", "DISABILITY_EXAM_TIME": "DISABILITY_SUPPORT",
+SAME_AS = {"DORM_CURFEW": "DORM_RULES", "CERT_TIME_V2": "CERT_TIME", "CERT_ORDER_V2": "CERT_ORDER", "GRADE_SCALE_V2": "GRADE_SCALE",
+           "FOREIGN_REGISTRATION_V2": "FOREIGN_REGISTRATION", "DISABILITY_EXAM_TIME": "DISABILITY_SUPPORT",
            "MOBILITY_GPA": "MOBILITY_REQUIREMENTS", "GRANT_VACANT_V2": "GRANT_VACANT"}
 BY_KEY = {key: langs for key, _, langs in T}
 for key, doc, langs in VARIANTS:

@@ -599,7 +599,11 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
 - **The AI knows SDU rules.** `RULE_*` rows in `ai_ml/data/raw/faq.csv` (en/ru/kk,
   status verified, each answer ending with its source document, e.g. ДП-SDU-34)
   are written by `ai_ml/scripts/sdu_rules.py` from the official PDFs on
-  my.sdu.edu.kz → Rules: academic leave and breaks, Turnitin/plagiarism and the
+  my.sdu.edu.kz → Rules, the portal's Transcript grading notes and Online
+  Services page, and the Student Handbook (2021; facts that may have changed
+  say so, no staff names): grading scale and GPA formula, ordering
+  certificates and their times, attendance, credits, dorm, payments, the
+  psychologist, campus security, transport; academic leave and breaks, Turnitin/plagiarism and the
   AW grade, Moodle, academic mobility, disability adjustments, discrimination
   complaints, vacant grants, foreign students (registration, visa, IIN,
   nostrification). Facts only from the PDFs; common other wordings are extra
