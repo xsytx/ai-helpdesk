@@ -386,7 +386,17 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   write deadline). `useLiveNotifications` (fetch with the token; visible
   tabs only, browsers allow few connections per site) reloads the bell and
   that question within ~0.5 s; polling stays as a fallback (30 s, 120 s
-  while live). The header bell (`NotificationBell`) lists
+  while live). **The same stream carries site changes** (`033_content_events.sql`:
+  triggers on threads, comments (incl. likes via `score`), course_reviews,
+  moderation_queue, reports, review_reports, location_reports, faqs, and a
+  user's mute/ban → `pg_notify('content_events', {kind, id})`, no text). The
+  hub gathers them for 0.5 s and sends `{type:"changes", changes:[…]}` to
+  every open page (a mute/ban only to that user, who re-checks `/api/me`);
+  `keysFor` in `features/notifications/api.ts` maps each kind to the queries
+  to reload (only ones on screen refetch). Measured: another user's new
+  question, answer, like, FAQ edit or queue entry shows in ~0.9 s. The timed
+  refreshes stay as a fallback. A new table students see live: add a trigger
+  and a kind there. The header bell (`NotificationBell`) lists
   `/api/notifications` when opened; a click marks it read and opens
   `/forum/<id>#answer-<comment>` (or `#question`), where
   `HighlightFromAddress` scrolls to that post and `flash()` makes it blink 3 times. Notifications about posts the moderation hid are not shown
@@ -797,7 +807,7 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
 - **Every public SQL read must hide held posts**: use `threadVisible` /
   `commentVisible` in `backend/internal/store/postgres.go`.
 - **Schema changes** are idempotent SQL applied on every start
-  (`001_init.sql` + `003_chat.sql` + `004_faq.sql` + `005_search.sql` + `006_chat_feedback.sql` + `007_forum_extras.sql` + `008_reputation.sql` + `009_profiles.sql` + `010_tags.sql` + `011_forum_answers.sql` + `012_chat_followups.sql` + `013_chat_trust_share.sql` + `014_edits.sql` + `015_saved_restrict.sql` + `016_notification_events.sql` + `017_chat_source_comment.sql` + `018_location_reports.sql` + `019_map_points.sql` + `020_map_extras.sql` + `021_location_photos.sql` + `022_courses.sql` + `023_course_reviews.sql` + `024_floor4.sql` + `025_floor3.sql` + `026_map_tours.sql` + `027_review_axes.sql` + `028_review_ai_summaries.sql` + `029_chat_courses.sql` + `030_ai_usage.sql` + `031_ai_calls.sql` + `032_chat_unavailable.sql` in `Migrate`, `002_moderation.sql` in
+  (`001_init.sql` + `003_chat.sql` + `004_faq.sql` + `005_search.sql` + `006_chat_feedback.sql` + `007_forum_extras.sql` + `008_reputation.sql` + `009_profiles.sql` + `010_tags.sql` + `011_forum_answers.sql` + `012_chat_followups.sql` + `013_chat_trust_share.sql` + `014_edits.sql` + `015_saved_restrict.sql` + `016_notification_events.sql` + `017_chat_source_comment.sql` + `018_location_reports.sql` + `019_map_points.sql` + `020_map_extras.sql` + `021_location_photos.sql` + `022_courses.sql` + `023_course_reviews.sql` + `024_floor4.sql` + `025_floor3.sql` + `026_map_tours.sql` + `027_review_axes.sql` + `028_review_ai_summaries.sql` + `029_chat_courses.sql` + `030_ai_usage.sql` + `031_ai_calls.sql` + `032_chat_unavailable.sql` + `033_content_events.sql` in `Migrate`, `002_moderation.sql` in
   `MigrateModeration`): `CREATE ... IF NOT EXISTS` /
   `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`.
 - **Store interface**: adding a method to `store.Store` also needs a stub on
@@ -862,10 +872,13 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
 - **Capacity (before the load test, 2026-12-02).** The whole campus reaches
   the server from one public address, so rate limits are per account
   (`middleware/ratelimit.go`): login, registration and password reset ~1/5 s
-  per e-mail in the body (`ByEmail`, bursts of 5) plus a loose per-address
-  flood guard (2/s, bursts of 60); e-mail verification per account; writes
-  2/s per account (`ByUserOrIP`, needs `authMw` first); idle buckets are
-  dropped after 10 min. The DB pool holds up to 20 connections
+  per e-mail in the body (`ByEmail`: the first JSON value, like `decodeJSON`;
+  longer than 254 = per address; bursts of 5) plus a loose per-address flood
+  guard (5/s, bursts of 100); e-mail verification and password change per
+  account; every student write (posts, edits, deletes, likes, follows,
+  accept) 2/s per account (`ByUserOrIP`, needs `authMw` first); idle buckets
+  are dropped after 10 min, at most 50,000 per limiter (new keys then share
+  one). The DB pool holds up to 20 connections
   (`defaultMaxConns`; pgx's default was 4 on the 2-CPU server, one taken by
   the notification listener). ai_ml works on `KB_MAX_CONCURRENCY` (4) AI
   answers at once, the rest queue up to 120 s. `HF_HUB_OFFLINE=1` (in `.env`
@@ -895,7 +908,8 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   changing it run `docker compose up -d`, then log out/in.
 - **AI outages.** An answer the AI couldn't give because it was down
   (ai_ml reason `llm_overloaded`/`llm_unavailable`/`llm_timeout`/…) is saved
-  with basis `unavailable` (`answerBasis` in `chat_stream.go`; older ones
+  with basis `unavailable`, a stored answer shown as it is meanwhile with
+  `source_only` (shown like `retrieved`, not counted as an AI answer) (`answerBasis` in `chat_stream.go`; older ones
   moved by `032_chat_unavailable.sql`), not `none`, so the admin's "couldn't
   answer" lists show real gaps only; the latest such answer offers "Ask
   again". While the AI is down, a close knowledge-base answer in another

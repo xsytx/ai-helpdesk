@@ -33,6 +33,10 @@ func ByUserOrIP(r *http.Request) string {
 // maxAuthBody: login/registration bodies are tiny; more is not read for the key.
 const maxAuthBody = 64 << 10
 
+// maxEmailKey: a longer "e-mail" is not a real one (RFC 5321 allows 254); it is
+// limited per address instead, so junk can't make huge keys.
+const maxEmailKey = 254
+
 // ByEmail: one bucket per e-mail address in a JSON body ({"email": ...}),
 // for login, registration and password reset: guessing one account's
 // password is slowed down wherever the attempts come from, while students
@@ -43,17 +47,27 @@ func ByEmail(r *http.Request) string {
 		return ByIP(r)
 	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, maxAuthBody))
-	r.Body = io.NopCloser(bytes.NewReader(body))
+	// The handler reads what was looked at, then the rest of a longer body.
+	r.Body = struct {
+		io.Reader
+		io.Closer
+	}{io.MultiReader(bytes.NewReader(body), r.Body), r.Body}
 	if err != nil {
 		return ByIP(r)
 	}
+	// Read like the handlers do (decodeJSON: the first JSON value), so extra
+	// data after it ({...}{}) can't move the request to another bucket.
 	var v struct {
 		Email string `json:"email"`
 	}
-	if json.Unmarshal(body, &v) != nil || strings.TrimSpace(v.Email) == "" {
+	email := ""
+	if json.NewDecoder(bytes.NewReader(body)).Decode(&v) == nil {
+		email = strings.ToLower(strings.TrimSpace(v.Email))
+	}
+	if email == "" || len(email) > maxEmailKey {
 		return ByIP(r)
 	}
-	return "email:" + strings.ToLower(strings.TrimSpace(v.Email))
+	return "email:" + email
 }
 
 type bucket struct {
@@ -64,6 +78,11 @@ type bucket struct {
 // idleAfter: a bucket unused this long is dropped (it has long refilled, so a
 // new one behaves the same), so keys never pile up in memory.
 const idleAfter = 10 * time.Minute
+
+// maxKeys: at most this many buckets per limiter. When an attack fills them
+// with new keys, further new keys share one bucket (strict, so it can't be
+// used to get around the limit) until idle ones are dropped.
+const maxKeys = 50_000
 
 // RateLimit allows rps requests a second per client address, with bursts of
 // up to burst (see RateLimitBy).
@@ -94,6 +113,10 @@ func RateLimitBy(rps float64, burst int, key KeyFunc) func(http.Handler) http.Ha
 				lastSweep = now
 			}
 			b, ok := buckets[k]
+			if !ok && len(buckets) >= maxKeys {
+				k = "overflow"
+				b, ok = buckets[k]
+			}
 			if !ok {
 				b = &bucket{lim: rate.NewLimiter(rate.Limit(rps), burst)}
 				buckets[k] = b

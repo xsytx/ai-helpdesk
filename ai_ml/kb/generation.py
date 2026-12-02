@@ -436,7 +436,10 @@ class AnswerService:
         if best and best['score'] >= self.source_only_min:
             # Ответ базы на другом языке не выдаём за ответ: пояснение на языке студента,
             # оригинал сайт показывает свёрнутым.
-            other = detect_language(best['answer']) != language and not looks_like(language, best['answer'])
+            # Язык записи базы (en/ru/kk) надёжнее букв: в английском ответе бывают
+            # казахские названия справок («Анықтама №4»). У ответов форума языка нет — по буквам.
+            source_lang = best.get('language') if best.get('language') in LANGUAGES else detect_language(best['answer'])
+            other = source_lang != language
             return dict(base, status='answered', answer=best['answer'],
                         ai_explanation=SOURCE_OTHER_LANGUAGE[language] if other else '',
                         forum_answer=best['answer'], basis='retrieved', reason='source_only_' + code,

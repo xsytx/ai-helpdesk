@@ -381,7 +381,8 @@ function ImportedList() {
       </h2>
       {isPending ? <p className="text-sm text-label">{t("loading")}</p> : null}
       {data && data.length === 0 ? <p className="text-sm text-label">{t("coursesAdminNone")}</p> : null}
-      {data && data.length > LIST_PREVIEW ? (
+      {/* Also while a filter is typed, so it can always be cleared (e.g. after deleting down to 10). */}
+      {data && (data.length > LIST_PREVIEW || filter) ? (
         <div className="relative mb-2">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-label" aria-hidden />
           <input

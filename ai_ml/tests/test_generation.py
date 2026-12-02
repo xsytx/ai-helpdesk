@@ -100,6 +100,13 @@ class GenerationTests(unittest.TestCase):
         self.assertEqual(r['ai_explanation'], SOURCE_OTHER_LANGUAGE['en'])
         self.assertEqual(r['forum_answer'], ru[0]['answer'])
 
+    def test_llm_down_uses_the_rows_language_not_its_letters(self):
+        # An English row naming Kazakh certificates ("Анықтама №4") is still English.
+        en = [dict(CAND[0], answer='Types: Transcript, Анықтама №29, Анықтама №4, Certificate №6.', language='en')]
+        s, _ = make(candidates=en, reply=LLMError('busy', 'llm_overloaded'))
+        r = s.answer('Анықтаманы қалай аламын?', 'kk')
+        self.assertEqual(r['ai_explanation'], SOURCE_OTHER_LANGUAGE['kk'])
+
     def test_llm_down_source_in_same_language_has_no_notice(self):
         s, _ = make(reply=LLMError('busy', 'llm_overloaded'))
         r = s.answer('How long can I keep a book?', 'en')

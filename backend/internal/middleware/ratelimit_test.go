@@ -74,3 +74,32 @@ func TestByUserOrIP(t *testing.T) {
 		t.Fatal("the same student again should be limited")
 	}
 }
+
+// Extra JSON after the object (the handlers read only the first value) can't
+// move guesses at one account into another bucket.
+func TestByEmailTrailingJSONSameBucket(t *testing.T) {
+	plain := httptest.NewRequest(http.MethodPost, "/api/login", strings.NewReader(`{"email":"victim@sdu.edu.kz","password":"x"}`))
+	trailing := httptest.NewRequest(http.MethodPost, "/api/login", strings.NewReader(`{"email":"victim@sdu.edu.kz","password":"x"}{}`))
+	if a, b := ByEmail(plain), ByEmail(trailing); a != b {
+		t.Fatalf("keys differ: %q vs %q", a, b)
+	}
+}
+
+// A huge fake "e-mail" is limited per address, never kept as a key.
+func TestByEmailLongIsPerAddress(t *testing.T) {
+	r := login(strings.Repeat("a", 300)+"@x.kz", "9.9.9.9")
+	if k := ByEmail(r); k != "ip:9.9.9.9" {
+		t.Fatalf("key %q, want the address", k)
+	}
+}
+
+// A body longer than what the limiter looks at reaches the handler whole.
+func TestByEmailKeepsLongBody(t *testing.T) {
+	long := `{"email":"a@sdu.edu.kz","password":"` + strings.Repeat("p", maxAuthBody) + `"}`
+	r := httptest.NewRequest(http.MethodPost, "/api/login", strings.NewReader(long))
+	ByEmail(r)
+	b, _ := io.ReadAll(r.Body)
+	if string(b) != long {
+		t.Fatalf("handler got %d bytes, want %d", len(b), len(long))
+	}
+}

@@ -207,12 +207,14 @@ func main() {
 		h.AIDailyQuota = n
 	}
 
-	// Live notifications: the database announces every change, and the
-	// open pages of that user hear it at once (GET /api/notifications/stream).
+	// Live updates: the database announces every change, and open pages hear
+	// it at once (GET /api/notifications/stream): a user's notifications go
+	// to that user, changes to posts, reviews, the queue... to every page.
 	h.Events = events.NewHub()
+	onChange := func(c store.ContentChange) { h.Events.Changed(c.Kind, c.ThreadID, c.Course, c.UserID) }
 	go func() {
 		for ctx.Err() == nil {
-			if err := pgStore.ListenNotificationEvents(ctx, h.Events.Publish); err != nil && ctx.Err() == nil {
+			if err := pgStore.ListenNotificationEvents(ctx, h.Events.Publish, onChange); err != nil && ctx.Err() == nil {
 				log.Printf("live notifications: %v (listening again in 3s)", err)
 			}
 			time.Sleep(3 * time.Second)
@@ -230,7 +232,7 @@ func main() {
 	//     flood guard (a room of students logging in at once stays fine);
 	//   - e-mail verification: per signed-in account;
 	//   - writes (posts, uploads, reports...): ~2/s per account, bursts of 20.
-	authFlood := middleware.RateLimit(2, 60)
+	authFlood := middleware.RateLimit(5, 100)
 	authPerEmail := middleware.RateLimitBy(0.2, 5, middleware.ByEmail)
 	authLimiter := func(next http.Handler) http.Handler { return authFlood(authPerEmail(next)) }
 	accountLimiter := middleware.RateLimitBy(0.2, 5, middleware.ByUserOrIP)
@@ -268,8 +270,8 @@ func main() {
 
 	// --- Authenticated API ---
 	mux.Handle("GET /api/me", authMw(http.HandlerFunc(h.Me)))
-	mux.Handle("PATCH /api/me", authMw(http.HandlerFunc(h.UpdateProfile)))
-	mux.Handle("POST /api/me/password", authMw(http.HandlerFunc(h.ChangePassword)))
+	mux.Handle("PATCH /api/me", authMw(writeLimiter(http.HandlerFunc(h.UpdateProfile))))
+	mux.Handle("POST /api/me/password", authMw(accountLimiter(http.HandlerFunc(h.ChangePassword))))
 	mux.Handle("GET /api/me/reputation", authMw(http.HandlerFunc(h.MyReputation)))
 	mux.Handle("PUT /api/me/avatar", authMw(writeLimiter(http.HandlerFunc(h.SetAvatar))))
 	mux.Handle("POST /api/me/avatar", authMw(writeLimiter(http.HandlerFunc(h.UploadAvatar))))
@@ -279,18 +281,18 @@ func main() {
 	mux.Handle("POST /api/verify-email", authMw(accountLimiter(http.HandlerFunc(h.VerifyEmail))))
 	mux.Handle("POST /api/resend-verification", authMw(accountLimiter(http.HandlerFunc(h.ResendVerification))))
 	mux.Handle("POST /api/threads", authMw(writeLimiter(http.HandlerFunc(h.CreateThread))))
-	mux.Handle("PATCH /api/threads/{id}", authMw(http.HandlerFunc(h.UpdateThread)))
-	mux.Handle("DELETE /api/threads/{id}", authMw(http.HandlerFunc(h.DeleteThread)))
+	mux.Handle("PATCH /api/threads/{id}", authMw(writeLimiter(http.HandlerFunc(h.UpdateThread))))
+	mux.Handle("DELETE /api/threads/{id}", authMw(writeLimiter(http.HandlerFunc(h.DeleteThread))))
 	mux.Handle("POST /api/threads/{id}/attachments", authMw(writeLimiter(http.HandlerFunc(h.UploadAttachment))))
-	mux.Handle("DELETE /api/attachments/{id}", authMw(http.HandlerFunc(h.DeleteAttachment)))
+	mux.Handle("DELETE /api/attachments/{id}", authMw(writeLimiter(http.HandlerFunc(h.DeleteAttachment))))
 	mux.Handle("POST /api/comments/{id}/attachments", authMw(writeLimiter(http.HandlerFunc(h.UploadAnswerAttachment))))
-	mux.Handle("POST /api/threads/{id}/subscribe", authMw(http.HandlerFunc(h.SubscribeThread)))
-	mux.Handle("DELETE /api/threads/{id}/subscribe", authMw(http.HandlerFunc(h.UnsubscribeThread)))
+	mux.Handle("POST /api/threads/{id}/subscribe", authMw(writeLimiter(http.HandlerFunc(h.SubscribeThread))))
+	mux.Handle("DELETE /api/threads/{id}/subscribe", authMw(writeLimiter(http.HandlerFunc(h.UnsubscribeThread))))
 	mux.Handle("POST /api/threads/{id}/comments", authMw(writeLimiter(http.HandlerFunc(h.CreateComment))))
-	mux.Handle("PATCH /api/comments/{id}", authMw(http.HandlerFunc(h.UpdateComment)))
-	mux.Handle("DELETE /api/comments/{id}", authMw(http.HandlerFunc(h.DeleteComment)))
-	mux.Handle("POST /api/threads/{id}/vote", authMw(http.HandlerFunc(h.VoteThread)))
-	mux.Handle("POST /api/comments/{id}/vote", authMw(http.HandlerFunc(h.VoteComment)))
+	mux.Handle("PATCH /api/comments/{id}", authMw(writeLimiter(http.HandlerFunc(h.UpdateComment))))
+	mux.Handle("DELETE /api/comments/{id}", authMw(writeLimiter(http.HandlerFunc(h.DeleteComment))))
+	mux.Handle("POST /api/threads/{id}/vote", authMw(writeLimiter(http.HandlerFunc(h.VoteThread))))
+	mux.Handle("POST /api/comments/{id}/vote", authMw(writeLimiter(http.HandlerFunc(h.VoteComment))))
 	mux.Handle("GET /api/notifications", authMw(http.HandlerFunc(h.ListNotifications)))
 	mux.Handle("GET /api/notifications/unread-count", authMw(http.HandlerFunc(h.UnreadNotificationCount)))
 	mux.Handle("GET /api/notifications/stream", authMw(http.HandlerFunc(h.NotificationStream)))
@@ -298,7 +300,7 @@ func main() {
 	mux.Handle("POST /api/notifications/{id}/read", authMw(http.HandlerFunc(h.MarkNotificationRead)))
 	mux.Handle("POST /api/threads/{id}/report", authMw(writeLimiter(http.HandlerFunc(h.ReportThread))))
 	mux.Handle("POST /api/comments/{id}/report", authMw(writeLimiter(http.HandlerFunc(h.ReportComment))))
-	mux.Handle("POST /api/threads/{id}/accept", authMw(http.HandlerFunc(h.AcceptAnswer)))
+	mux.Handle("POST /api/threads/{id}/accept", authMw(writeLimiter(http.HandlerFunc(h.AcceptAnswer))))
 
 	mux.Handle("GET /api/chat/status", authMw(http.HandlerFunc(h.ChatStatus)))
 	mux.Handle("GET /api/chat/conversations", authMw(http.HandlerFunc(h.ListChatConversations)))

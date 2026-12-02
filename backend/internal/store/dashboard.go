@@ -14,6 +14,8 @@ const openThread = threadVisible + ` AND NOT EXISTS (SELECT 1 FROM comments c
 
 // The chat's answers by kind (chat_messages.basis): answered by the AI
 // ("retrieved", "context", "general", "stopped"), from the FAQ, or none.
+// "source_only" (a stored answer shown while the AI was down) and
+// "unavailable" (the AI was down) are neither.
 const (
 	basisFAQ  = `a.basis = 'faq'`
 	basisNone = `a.basis = 'none'`

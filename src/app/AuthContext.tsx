@@ -24,6 +24,8 @@ interface AuthContextValue {
   logout: () => void;
   /** The same account with new details (e.g. a new avatar). */
   updateUser: (user: User) => void;
+  /** Ask the server about this account again (a mute or ban just changed). */
+  refreshMe: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -120,8 +122,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       logout,
       updateUser,
+      refreshMe,
     }),
-    [user, login, logout, updateUser],
+    [user, login, logout, updateUser, refreshMe],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

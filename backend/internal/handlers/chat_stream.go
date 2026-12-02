@@ -28,11 +28,16 @@ var aiOutage = map[string]bool{"llm_unavailable": true, "llm_timeout": true, "ll
 	"llm_model_missing": true, "llm_auth": true}
 
 // answerBasis is res.Basis, except that an answer the AI could not give
-// because it was down is "unavailable", not "none": the admin's "couldn't
-// answer" lists are for gaps in the knowledge, not outages.
+// because it was down is "unavailable", not "none" (the admin's "couldn't
+// answer" lists are for gaps in the knowledge, not outages), and a stored
+// answer shown as it is while the AI was down is "source_only" (not counted
+// as an AI answer on the dashboard).
 func answerBasis(res mlclient.GenerateResult) string {
 	if res.Status != "answered" && res.Reason != nil && aiOutage[*res.Reason] {
 		return "unavailable"
+	}
+	if res.Status == "answered" && !usedAI(res) {
+		return "source_only"
 	}
 	return res.Basis
 }

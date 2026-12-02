@@ -12,9 +12,11 @@ import (
 
 	"campus-forum/internal/events"
 	"campus-forum/internal/middleware"
+	"campus-forum/internal/store"
 )
 
-// Live notifications: a new answer reaches the asker's open page at once.
+// Live updates: a new answer reaches the asker's open page at once as a
+// notification, and every open page as a change to that question.
 // Real database, skipped without TEST_DATABASE_URL.
 
 func TestNotificationStream(t *testing.T) {
@@ -25,7 +27,8 @@ func TestNotificationStream(t *testing.T) {
 	e.h.Events = events.NewHub()
 	ctx, stop := context.WithCancel(context.Background())
 	t.Cleanup(stop)
-	go func() { _ = e.pg.ListenNotificationEvents(ctx, e.h.Events.Publish) }()
+	onChange := func(c store.ContentChange) { e.h.Events.Changed(c.Kind, c.ThreadID, c.Course, c.UserID) }
+	go func() { _ = e.pg.ListenNotificationEvents(ctx, e.h.Events.Publish, onChange) }()
 	time.Sleep(300 * time.Millisecond) // LISTEN is in place
 
 	// The stream route on a server of its own (the forum env's mux is fixed).
@@ -52,19 +55,20 @@ func TestNotificationStream(t *testing.T) {
 		}
 	}()
 	e.newAnswer(helper, tid, "Block G, ground floor.")
-	want := fmt.Sprintf(`data: {"thread_id":%d}`, tid)
+	notification := fmt.Sprintf(`data: {"thread_id":%d}`, tid)
+	change := fmt.Sprintf(`{"kind":"thread","thread_id":%d}`, tid)
+	gotNotification, gotChange := false, false
 	deadline := time.After(5 * time.Second)
-	for {
+	for !gotNotification || !gotChange {
 		select {
 		case l := <-lines:
-			if strings.HasPrefix(l, "data:") {
-				if l != want {
-					t.Fatalf("event %q, want %q", l, want)
-				}
-				return
+			if l == notification {
+				gotNotification = true
+			} else if strings.HasPrefix(l, `data: {"type":"changes"`) && strings.Contains(l, change) {
+				gotChange = true
 			}
 		case <-deadline:
-			t.Fatal("no live event for the new answer")
+			t.Fatalf("live events for the new answer: notification %v, change %v", gotNotification, gotChange)
 		}
 	}
 }

@@ -13,7 +13,8 @@ const fill = (s: string, vars: Record<string, string>) => s.replace(/\{(\w+)\}/g
 function showsKnowledgeBase(msg: UiChatMessage): boolean {
   if (msg.status === "fallback") return false;
   const basis = msg.basis ?? "";
-  return (basis === "retrieved" || basis === "context") && Boolean(msg.forumAnswer);
+  // source_only: the stored answer shown as it is while the AI was down.
+  return (basis === "retrieved" || basis === "context" || basis === "source_only") && Boolean(msg.forumAnswer);
 }
 
 function Badge({ icon, children, tone }: { icon: ReactNode; children: ReactNode; tone: "green" | "violet" | "plain" }) {

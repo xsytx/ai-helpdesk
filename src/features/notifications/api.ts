@@ -102,16 +102,58 @@ export function useMarkAllNotificationsRead() {
   return useMarkRead(() => apiClient.post("/notifications/read-all"));
 }
 
+/** A change on the site, as the stream sends it (backend internal/events). */
+interface LiveChange {
+  kind: string;
+  thread_id?: number;
+  course?: string;
+}
+
 /**
- * Live notifications: while this tab is visible, a connection to the backend
+ * What to reload for each kind of change. Only queries a page is showing
+ * refetch, so this costs nothing for the rest.
+ */
+function keysFor(c: LiveChange): (readonly unknown[])[] {
+  switch (c.kind) {
+    case "thread":
+      // A question, its answers or likes: the lists, that question, profiles, points.
+      return [
+        [...forumKeys.all, "threads"],
+        c.thread_id ? forumKeys.thread(String(c.thread_id)) : forumKeys.all,
+        ["users"],
+        ["me", "saved"],
+        ["reputation"],
+      ];
+    case "review":
+      return [["reviews"], ["courses", "curriculum"]];
+    case "moderation":
+      return [["moderation"]];
+    case "report":
+      return [["reports"], ["reviews", "admin"]];
+    case "map_report":
+      return [["location-reports"]];
+    case "faq":
+      return [["faq"]];
+    case "account":
+      return [["restrictions"]];
+    default:
+      return [];
+  }
+}
+
+/**
+ * Live updates: while this tab is visible, a connection to the backend
  * (GET /api/notifications/stream, Server-Sent Events) says the moment one of
- * the user's notifications changes; the bell and that question reload at
- * once. Hidden tabs close it (browsers allow few connections per site) and
- * reconnect when shown; a broken connection retries, slower each time.
- * Returns whether it is connected.
+ * the user's notifications changes (the bell and that question reload), and
+ * when anything on the site changes that pages show: questions, answers and
+ * likes, reviews, the moderation queue, reports, the FAQ, your mute or ban.
+ * The pages showing it reload at once instead of waiting for their timed
+ * refresh (which stays as a fallback). Hidden tabs close it (browsers allow
+ * few connections per site) and reconnect when shown; a broken connection
+ * retries, slower each time. Returns whether it is connected.
  */
 export function useLiveNotifications(): boolean {
-  const { user } = useAuth();
+  const { user, refreshMe } = useAuth();
   const qc = useQueryClient();
   const [live, setLive] = useState(false);
   const userId = user?.id;
@@ -124,16 +166,38 @@ export function useLiveNotifications(): boolean {
     let delay = 2_000;
     let refresh: number | undefined;
     const threads = new Set<string>();
+    let bell = false;
+    let account = false;
+    const changed = new Map<string, readonly unknown[]>();
 
     // Events come in bursts (e.g. "mark all read"): reload once, a moment later.
-    const onEvent = (threadId?: string) => {
-      if (threadId) threads.add(threadId);
+    const flushSoon = () => {
       window.clearTimeout(refresh);
       refresh = window.setTimeout(() => {
-        void qc.invalidateQueries({ queryKey: keys.all });
+        if (bell) void qc.invalidateQueries({ queryKey: keys.all });
         for (const id of threads) void qc.invalidateQueries({ queryKey: forumKeys.thread(id) });
+        for (const key of changed.values()) {
+          // A question whose like is still saving reloads when the like is done (no flash of the old count).
+          if (key[1] === "thread" && qc.isMutating({ mutationKey: [...forumKeys.all, "like", key[2]] }) > 0) continue;
+          void qc.invalidateQueries({ queryKey: key });
+        }
+        if (account) refreshMe();
+        bell = account = false;
         threads.clear();
+        changed.clear();
       }, 300);
+    };
+    const onEvent = (threadId?: string) => {
+      bell = true;
+      if (threadId) threads.add(threadId);
+      flushSoon();
+    };
+    const onChanges = (list: LiveChange[]) => {
+      for (const c of list) {
+        if (c.kind === "account") account = true;
+        for (const key of keysFor(c)) changed.set(JSON.stringify(key), key);
+      }
+      flushSoon();
     };
 
     const connect = async () => {
@@ -163,8 +227,9 @@ export function useLiveNotifications(): boolean {
             for (const line of chunk.split("\n")) {
               if (!line.startsWith("data:")) continue;
               try {
-                const ev = JSON.parse(line.slice(5)) as { thread_id?: number };
-                onEvent(ev.thread_id ? String(ev.thread_id) : undefined);
+                const ev = JSON.parse(line.slice(5)) as { type?: string; thread_id?: number; changes?: LiveChange[] };
+                if (ev.type === "changes") onChanges(ev.changes ?? []);
+                else onEvent(ev.thread_id ? String(ev.thread_id) : undefined);
               } catch {
                 onEvent();
               }
@@ -197,7 +262,7 @@ export function useLiveNotifications(): boolean {
       window.clearTimeout(refresh);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [userId, qc]);
+  }, [userId, qc, refreshMe]);
 
   return live;
 }
