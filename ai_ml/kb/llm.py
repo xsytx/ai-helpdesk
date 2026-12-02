@@ -264,13 +264,68 @@ class OpenAICompatClient(_BaseClient):
                 'reachable': True, 'model_available': True}
 
 
+class BackupClient:
+    """Основной провайдер (Gemini), а если он упал целиком (перегрузка, лимит, нет сети) —
+    локальная модель Ollama (LLM_BACKUP_MODEL). Ошибки ключа и неверного ответа не
+    переключают: это не «провайдер недоступен»."""
+    SWITCH_ON = {'llm_overloaded', 'llm_model_missing', 'llm_unavailable', 'llm_timeout'}
+
+    def __init__(self, primary, backup):
+        self.primary, self.backup = primary, backup
+        self.provider, self.model = primary.provider, primary.model
+
+    def chat_json(self, messages, schema=None, max_tokens=None):
+        try:
+            return self.primary.chat_json(messages, schema, max_tokens)
+        except LLMError as exc:
+            if exc.code not in self.SWITCH_ON:
+                raise
+            LOGGER.warning('LLM %s failed (%s): using the local backup %s', self.primary.model, exc.code, self.backup.model)
+            return self.backup.chat_json(messages, schema, max_tokens)
+
+    def chat_json_stream(self, messages, schema=None, max_tokens=None):
+        sent = False
+        try:
+            for piece in self.primary.chat_json_stream(messages, schema, max_tokens):
+                sent = True
+                yield piece
+            return
+        except LLMError as exc:
+            # Часть текста уже ушла студенту: переключаться посреди ответа нельзя.
+            if sent or exc.code not in self.SWITCH_ON:
+                raise
+            LOGGER.warning('LLM %s failed (%s): using the local backup %s', self.primary.model, exc.code, self.backup.model)
+        yield from self.backup.chat_json_stream(messages, schema, max_tokens)
+
+    def ping(self):
+        info = self.primary.ping()
+        info['backup'] = self.backup.ping()
+        return info
+
+    def warmup(self):
+        # Loading the local model takes about a minute: done at startup, so the
+        # first question during an outage doesn't wait for it.
+        try:
+            self.backup.warmup()
+        except LLMError as exc:
+            LOGGER.warning('Local backup %s not warmed up: %s', self.backup.model, exc)
+        return self.primary.warmup()
+
+
 def make_client(settings):
     if settings.llm_provider == 'ollama':
         return OllamaClient(settings.llm_model, settings.llm_base_url or 'http://127.0.0.1:11434',
                             settings.llm_timeout, settings.llm_num_ctx, settings.llm_num_predict,
                             settings.llm_keep_alive, fallback_model=settings.llm_fallback_model)
     if settings.llm_provider in OpenAICompatClient.URLS:
-        return OpenAICompatClient(settings.llm_provider, settings.llm_model, settings.llm_api_key,
-                                  settings.llm_base_url, settings.llm_timeout,
-                                  fallback_model=settings.llm_fallback_model)
+        client = OpenAICompatClient(settings.llm_provider, settings.llm_model, settings.llm_api_key,
+                                    settings.llm_base_url, settings.llm_timeout,
+                                    fallback_model=settings.llm_fallback_model)
+        if settings.llm_backup_model:
+            # Kept in memory for 6 hours (not LLM_KEEP_ALIVE's 30 minutes): an outage
+            # usually comes after a quiet spell, and loading takes about a minute.
+            backup = OllamaClient(settings.llm_backup_model, settings.llm_backup_url or 'http://127.0.0.1:11434',
+                                  settings.llm_timeout, settings.llm_num_ctx, settings.llm_num_predict, '6h')
+            return BackupClient(client, backup)
+        return client
     raise ValueError('LLM_PROVIDER must be ollama, openai or gemini.')

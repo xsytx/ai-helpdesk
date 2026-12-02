@@ -91,6 +91,24 @@ export function FloorPlan({
   const lastTap = useRef<{ t: number; x: number; y: number } | null>(null);
   const [loadedImage, setLoadedImage] = useState<string>();
 
+  // An SVG <image> from the browser cache can finish before React listens to
+  // its load event (opening Maps a second time from the menu), which left
+  // "Loading the map…" on for good. An HTML image of the same file says
+  // whether it is already there, and its events are reliable.
+  useEffect(() => {
+    const src = plan.image;
+    const img = new Image();
+    const done = () => setLoadedImage(src);
+    img.onload = done;
+    img.onerror = done;
+    img.src = src;
+    if (img.complete) done();
+    return () => {
+      img.onload = null;
+      img.onerror = null;
+    };
+  }, [plan.image]);
+
   const aspect = size.h / size.w;
   const vh = view.w * aspect;
   /** Plan pixels per screen pixel: keeps pins and labels the same size on screen. */

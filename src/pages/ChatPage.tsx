@@ -448,7 +448,7 @@ export function ChatPage() {
 
   return (
     <div className="mx-auto flex h-[calc(100dvh-8rem)] max-w-5xl gap-4 md:h-[calc(100dvh-6rem)]">
-      <Card className="hidden w-60 shrink-0 flex-col p-3 md:p-3 lg:flex">
+      <Card className="hidden w-60 shrink-0 flex-col p-3 md:p-3 lg:flex xl:w-72">
         <h2 className="mb-2 px-2 text-sm font-bold text-primary">{t("chats")}</h2>
         <ConversationList activeId={conversationId} />
       </Card>
@@ -534,6 +534,12 @@ export function ChatPage() {
                           const question = messages[index - 1]?.role === "user" ? messages[index - 1]!.text : "";
                           setForumDraft(question.slice(0, 120));
                         }}
+                        onAskAgain={
+                          // The AI was down: the latest such answer offers to ask the same question again.
+                          index === messages.length - 1 && msg.basis === "unavailable" && messages[index - 1]?.role === "user"
+                            ? () => void sendUserMessage(messages[index - 1]!.text, { key, conversationId })
+                            : undefined
+                        }
                       />
                     )}
                     {/* Only under the latest answer: older suggestions are out of date. */}

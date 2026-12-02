@@ -22,6 +22,16 @@ UNAVAILABLE = {
     'kk': 'Жауап беру қызметі уақытша қолжетімсіз. Кейінірек қайталап көріңіз.',
     'en': 'The answer service is temporarily unavailable. Please try again later.',
 }
+# ИИ недоступен, а найденный ответ базы на другом языке: это пояснение показывается
+# как ответ, а сам ответ базы сайт сворачивает под «Источник в базе знаний (Русский)».
+SOURCE_OTHER_LANGUAGE = {
+    'ru': 'ИИ-помощник сейчас перегружен, поэтому не может объяснить ответ на русском. '
+          'Ниже — подходящий ответ из базы знаний на языке оригинала. Спросите позже, чтобы получить объяснение.',
+    'kk': 'ЖИ-көмекші қазір бос емес, сондықтан жауапты қазақша түсіндіре алмайды. '
+          'Төменде — білім базасындағы сәйкес жауап, түпнұсқа тілінде. Түсіндірме алу үшін кейінірек сұраңыз.',
+    'en': "The AI assistant is busy right now, so it can't explain the answer in English. "
+          'Below is the matching answer from the knowledge base in its original language. Ask again later for an explanation.',
+}
 CANNOT_ANSWER = {
     'ru': 'Не удалось сформировать ответ. Попробуйте переформулировать вопрос или обратитесь в деканат.',
     'kk': 'Жауап дайындау мүмкін болмады. Сұрақты басқаша қойып көріңіз немесе деканатқа хабарласыңыз.',
@@ -411,7 +421,11 @@ class AnswerService:
         """LLM не помогла: очень похожий ответ базы или форума лучше, чем ничего."""
         best = max(candidates, key=lambda c: c['score']) if candidates else None
         if best and best['score'] >= self.source_only_min:
-            return dict(base, status='answered', answer=best['answer'], ai_explanation='',
+            # Ответ базы на другом языке не выдаём за ответ: пояснение на языке студента,
+            # оригинал сайт показывает свёрнутым.
+            other = detect_language(best['answer']) != language and not looks_like(language, best['answer'])
+            return dict(base, status='answered', answer=best['answer'],
+                        ai_explanation=SOURCE_OTHER_LANGUAGE[language] if other else '',
                         forum_answer=best['answer'], basis='retrieved', reason='source_only_' + code,
                         **source_of(best), retrieval_score=best['score'])
         text = UNAVAILABLE[language] if code in {'llm_unavailable', 'llm_timeout', 'llm_overloaded', 'llm_model_missing', 'llm_auth'} \

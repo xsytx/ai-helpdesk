@@ -362,7 +362,7 @@ export function historyToUiMessages(rows: ChatHistoryMessage[]): UiChatMessage[]
     sourceAccepted: m.source_accepted,
     sourceLikes: m.source_likes,
     sourceStaff: m.source_staff,
-    status: m.role === "assistant" && m.basis === "none" ? "fallback" : "answered",
+    status: m.role === "assistant" && (m.basis === "none" || m.basis === "unavailable") ? "fallback" : "answered",
     serverId: m.role === "assistant" ? String(m.id) : undefined,
     rating: m.rating ?? undefined,
   }));

@@ -143,7 +143,8 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   Almaty date (UTC+5): the AI's free quota is shared by everyone. Counted in
   `ai_usage` (user, day, questions), apart from the chat history, so deleting
   chats doesn't reset it: answered questions and stopped answers count; FAQ
-  answers and failed questions don't. Staff are never limited but are counted
+  answers, failed questions and stored-text-only answers while the AI was
+  down (reason `source_only_…`, `usedAI`) don't. Staff are never limited but are counted
   too (the admin dashboard sums the day). Over the limit `ChatAsk` /
   `ChatAskStream` answer 429 `{code: "daily_limit", limit, used, resets_at}`
   (the per-minute limiter's 429 has no code); `/api/chat/status` and every
@@ -219,8 +220,9 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   `store/dashboard.go`, `features/admin/`).** The admin panel opens on it
   (`/admin`, tab "Dashboard"; the sidebar link goes to `?section=moderation`
   while posts wait). `GET /api/admin/dashboard?days=7|30|90` (staff): totals
-  for the period (chat questions, AI answers from `ai_usage` incl. today, FAQ
-  answers, no answer, 👍/👎, active/new/all students, new forum questions and
+  for the period (chat questions, AI answers counted from `chat_messages`
+  like the chart, incl. today, FAQ answers, no answer (outages are basis
+  `unavailable`, not counted), 👍/👎, active/new/all students, new forum questions and
   answers, open forum questions all time, new reviews), the chat per Almaty
   day (answered by AI / FAQ / none, zeros included), top questions (same
   wording: `normalizedQuestion`; FAQ-answered left out), the latest
@@ -768,7 +770,7 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
 - **Every public SQL read must hide held posts**: use `threadVisible` /
   `commentVisible` in `backend/internal/store/postgres.go`.
 - **Schema changes** are idempotent SQL applied on every start
-  (`001_init.sql` + `003_chat.sql` + `004_faq.sql` + `005_search.sql` + `006_chat_feedback.sql` + `007_forum_extras.sql` + `008_reputation.sql` + `009_profiles.sql` + `010_tags.sql` + `011_forum_answers.sql` + `012_chat_followups.sql` + `013_chat_trust_share.sql` + `014_edits.sql` + `015_saved_restrict.sql` + `016_notification_events.sql` + `017_chat_source_comment.sql` + `018_location_reports.sql` + `019_map_points.sql` + `020_map_extras.sql` + `021_location_photos.sql` + `022_courses.sql` + `023_course_reviews.sql` + `024_floor4.sql` + `025_floor3.sql` + `026_map_tours.sql` + `027_review_axes.sql` + `028_review_ai_summaries.sql` + `029_chat_courses.sql` + `030_ai_usage.sql` + `031_ai_calls.sql` in `Migrate`, `002_moderation.sql` in
+  (`001_init.sql` + `003_chat.sql` + `004_faq.sql` + `005_search.sql` + `006_chat_feedback.sql` + `007_forum_extras.sql` + `008_reputation.sql` + `009_profiles.sql` + `010_tags.sql` + `011_forum_answers.sql` + `012_chat_followups.sql` + `013_chat_trust_share.sql` + `014_edits.sql` + `015_saved_restrict.sql` + `016_notification_events.sql` + `017_chat_source_comment.sql` + `018_location_reports.sql` + `019_map_points.sql` + `020_map_extras.sql` + `021_location_photos.sql` + `022_courses.sql` + `023_course_reviews.sql` + `024_floor4.sql` + `025_floor3.sql` + `026_map_tours.sql` + `027_review_axes.sql` + `028_review_ai_summaries.sql` + `029_chat_courses.sql` + `030_ai_usage.sql` + `031_ai_calls.sql` + `032_chat_unavailable.sql` in `Migrate`, `002_moderation.sql` in
   `MigrateModeration`): `CREATE ... IF NOT EXISTS` /
   `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`.
 - **Store interface**: adding a method to `store.Store` also needs a stub on
@@ -798,6 +800,12 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   is `ai_helpdesk_theme` in `shared/lib/theme.ts`;
   `index.html` sets it before the first paint. Animations go through
   `shared/lib/motion.ts` and must respect `prefers-reduced-motion`.
+- **Page code** is split per page (`lazyPage` in `app/router.tsx`); after
+  the first page shows, `prefetchPages` (`app/prefetch.ts`, started by
+  `AppShell`) downloads the others one by one while the browser is idle
+  (not on Save-Data/2G; the admin panel for staff only), and a page already
+  downloaded renders without the loading placeholder. A new page passes
+  `{ prefetch: "all" }` (or `"staff"`).
 - **Links** use React Router `viewTransition` (page fade; the `main` area is
   `view-transition-name: page`, which makes it its own stacking context —
   full-screen overlays must be portalled to `document.body`). `ScrollRestoration`
@@ -819,7 +827,9 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
 - `nginx.conf` compresses text (JS, CSS, JSON, SVG) but must never compress
   the live streams (`text/event-stream`, `application/x-ndjson`): don't add
   those to `gzip_types`. Uploads are cached for a month (every changed file
-  gets a new random name: keep it that way); `index.html` is always
+  gets a new random name: keep it that way); floor plans (`/maps/`)
+  for an hour, then refreshed in the background (a redrawn plan shows up
+  within about an hour); `index.html` is always
   re-checked so a deploy's new bundles load.
 
 - **Security headers (sprint 7).** nginx sends them on every response from
@@ -843,6 +853,18 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   `gofmt -l` lists every Go file for the same reason — not a real problem.
 - `ADMIN_EMAILS` is applied at backend startup (and at registration); after
   changing it run `docker compose up -d`, then log out/in.
+- **AI outages.** An answer the AI couldn't give because it was down
+  (ai_ml reason `llm_overloaded`/`llm_unavailable`/`llm_timeout`/…) is saved
+  with basis `unavailable` (`answerBasis` in `chat_stream.go`; older ones
+  moved by `032_chat_unavailable.sql`), not `none`, so the admin's "couldn't
+  answer" lists show real gaps only; the latest such answer offers "Ask
+  again". While the AI is down, a close knowledge-base answer in another
+  language than the question comes with a notice in the student's language
+  (`SOURCE_OTHER_LANGUAGE` in `kb/generation.py`; the site folds the
+  original). On the laptop, `LLM_BACKUP_MODEL` (e.g. qwen3.5:4b, Ollama at
+  `LLM_BACKUP_URL`) answers when Gemini fails (`BackupClient` in
+  `kb/llm.py`: overload, limit, no network; never mid-answer, never on a
+  bad key); it is loaded at startup and kept for 6 h. Not on the server.
 - The live server (no GPU) uses Gemini (`LLM_PROVIDER=gemini` in its `.env`):
   `LLM_MODEL` + `LLM_FALLBACK_MODEL` (`kb/llm.py`: on 503/429/404 one retry, then
   the fallback; each model has its own free limit). Google retires model names

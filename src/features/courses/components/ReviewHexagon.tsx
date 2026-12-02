@@ -36,6 +36,15 @@ const point = (cx: number, cy: number, r: number, i: number) => {
 const ring = (cx: number, cy: number, r: number) =>
   Array.from({ length: 6 }, (_, i) => point(cx, cy, r, i).join(",")).join(" ");
 
+/**
+ * Formats scores the same way within one set: one student's whole numbers stay
+ * "3", but averages all get one decimal ("3.0" next to "3.7"); none = "–".
+ */
+function scoreFormat(values: number[]): (v: number) => string {
+  const decimals = values.some((v) => v > 0 && !Number.isInteger(v));
+  return (v) => (v > 0 ? (decimals ? v.toFixed(1) : String(v)) : "–");
+}
+
 export function ReviewHexagon({ scores, size = "lg", labels = true, className }: {
   scores: ReviewScores;
   /** lg: axis names and values around it; sm: a small shape (a review in the list). */
@@ -57,7 +66,7 @@ export function ReviewHexagon({ scores, size = "lg", labels = true, className }:
   const R = lg ? 92 : 28;
   const values = HEX_AXES.map((a) => Math.max(0, Math.min(5, a.value(scores))));
   const shape = values.map((v, i) => point(cx, cy, (R * v) / 5, i).join(",")).join(" ");
-  const fmt = (v: number) => (v > 0 ? (Number.isInteger(v) ? String(v) : v.toFixed(1)) : "–");
+  const fmt = scoreFormat(values);
   const summary = HEX_AXES.map((a, i) => `${t(a.key)}: ${fmt(values[i]!)}/5`).join(", ");
 
   return (
@@ -121,11 +130,12 @@ export function ReviewHexagon({ scores, size = "lg", labels = true, className }:
  */
 export function ScoreList({ scores, className }: { scores: ReviewScores; className?: string }) {
   const { t } = useLocale();
+  const fmt = scoreFormat(HEX_AXES.map((a) => Math.max(0, Math.min(5, a.value(scores)))));
   return (
     <dl className={cn("grid grid-cols-2 gap-x-4 gap-y-2", className)}>
       {HEX_AXES.map((a) => {
         const v = Math.max(0, Math.min(5, a.value(scores)));
-        const shown = v > 0 ? (Number.isInteger(v) ? String(v) : v.toFixed(1)) : "–";
+        const shown = fmt(v);
         return (
           <div key={a.key} className="min-w-0">
             <div className="flex items-baseline justify-between gap-2">

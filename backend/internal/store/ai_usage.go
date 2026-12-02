@@ -12,6 +12,9 @@ var aiUsageSQL string
 //go:embed migrations/031_ai_calls.sql
 var aiCallsSQL string
 
+//go:embed migrations/032_chat_unavailable.sql
+var chatUnavailableSQL string
+
 // AICallKinds are what the site asks the AI for (031_ai_calls.sql).
 var AICallKinds = []string{"chat", "moderation", "summary"}
 

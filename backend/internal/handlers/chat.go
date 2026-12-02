@@ -226,7 +226,7 @@ func (h *Handlers) ChatAsk(w http.ResponseWriter, r *http.Request) {
 	resp.Courses = assistant.Courses
 	resp.Conversation = conv
 	resp.MessageID = messageID
-	if mlResp.Status == "answered" {
+	if usedAI(mlResp) {
 		resp.DailyLeft = h.countAIQuestion(context.WithoutCancel(r.Context()), uid)
 	}
 	writeJSON(w, http.StatusOK, resp)
@@ -362,7 +362,7 @@ func buildChatAskResp(mlResp mlclient.GenerateResult) chatAskResp {
 		ForumAnswer:   mlResp.ForumAnswer,
 		AIExplanation: mlResp.AIExplanation,
 		Language:      mlResp.Language,
-		Basis:         mlResp.Basis,
+		Basis:         answerBasis(mlResp),
 		Followups:     mlResp.Followups,
 	}
 	if mlResp.SourceType != nil {

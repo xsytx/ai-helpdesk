@@ -6,7 +6,7 @@ import { cn } from "@/shared/lib/cn";
 import { Card } from "@/shared/ui/Card";
 import { Trophy } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LevelBadge } from "./LevelBadge";
 
 const PERIODS: { id: HelpersPeriod; key: "helpersWeek" | "helpersMonth" | "helpersAll" }[] = [
@@ -21,8 +21,16 @@ const MEDAL = ["text-amber-500", "text-slate-400", "text-orange-400"];
 export function TopHelpers() {
   const { t, plural } = useLocale();
   const [period, setPeriod] = useState<HelpersPeriod>("week");
+  // Until the student picks a period: an empty week shows the month, then all time,
+  // so the card is never "Nobody yet" while there are helpers.
+  const [picked, setPicked] = useState(false);
   const query = useTopHelpers(period);
   const { data: helpers = [], isPending } = query;
+  const empty = !isPending && !query.isError && helpers.length === 0;
+  useEffect(() => {
+    if (picked || !empty || period === "all") return;
+    setPeriod(period === "week" ? "month" : "all");
+  }, [picked, empty, period]);
 
   return (
     <Card>
@@ -38,7 +46,10 @@ export function TopHelpers() {
             key={p.id}
             type="button"
             aria-pressed={period === p.id}
-            onClick={() => setPeriod(p.id)}
+            onClick={() => {
+              setPicked(true);
+              setPeriod(p.id);
+            }}
             className={cn(
               "tap relative flex-1 rounded-md px-2 py-1.5",
               period === p.id ? "bg-surface text-primary shadow-sm" : "text-label hover:text-primary",

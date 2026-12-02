@@ -14,6 +14,8 @@ export function Avatar({ name, src, className }: AvatarProps) {
       <img
         src={src}
         alt=""
+        loading="lazy"
+        decoding="async"
         className={cn("h-9 w-9 shrink-0 rounded-full bg-background-2 object-cover", className)}
         aria-hidden
       />

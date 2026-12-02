@@ -2,7 +2,7 @@ import json
 import unittest
 from unittest.mock import patch
 import httpx
-from kb.llm import LLMError, OllamaClient, OpenAICompatClient, parse_json_object
+from kb.llm import BackupClient, LLMError, OllamaClient, OpenAICompatClient, parse_json_object
 
 
 def client_with(handler, **kw):
@@ -175,3 +175,50 @@ class ParseTests(unittest.TestCase):
         for bad in ['', 'нет json', '[1]']:
             with self.assertRaises(ValueError):
                 parse_json_object(bad)
+
+
+class FakeLLM:
+    def __init__(self, model, result):
+        self.model, self.provider, self.result, self.calls = model, 'fake', result, 0
+
+    def chat_json(self, messages, schema=None, max_tokens=None):
+        self.calls += 1
+        if isinstance(self.result, Exception):
+            raise self.result
+        return self.result
+
+    def chat_json_stream(self, messages, schema=None, max_tokens=None):
+        self.calls += 1
+        if isinstance(self.result, Exception):
+            raise self.result
+        yield from self.result.split(' ')
+
+
+class BackupClientTests(unittest.TestCase):
+    def test_overloaded_primary_uses_the_backup(self):
+        backup = FakeLLM('qwen', '{"a":1}')
+        c = BackupClient(FakeLLM('gemini', LLMError('503', 'llm_overloaded')), backup)
+        self.assertEqual(c.chat_json([]), '{"a":1}')
+        self.assertEqual(backup.calls, 1)
+
+    def test_bad_key_does_not_switch(self):
+        backup = FakeLLM('qwen', '{"a":1}')
+        c = BackupClient(FakeLLM('gemini', LLMError('key', 'llm_auth')), backup)
+        with self.assertRaises(LLMError):
+            c.chat_json([])
+        self.assertEqual(backup.calls, 0)
+
+    def test_stream_switches_before_any_text(self):
+        c = BackupClient(FakeLLM('gemini', LLMError('503', 'llm_overloaded')), FakeLLM('qwen', 'x y'))
+        self.assertEqual(list(c.chat_json_stream([])), ['x', 'y'])
+
+    def test_stream_never_switches_mid_answer(self):
+        class Half(FakeLLM):
+            def chat_json_stream(self, messages, schema=None, max_tokens=None):
+                yield 'part'
+                raise LLMError('503', 'llm_overloaded')
+        backup = FakeLLM('qwen', 'x y')
+        c = BackupClient(Half('gemini', ''), backup)
+        with self.assertRaises(LLMError):
+            list(c.chat_json_stream([]))
+        self.assertEqual(backup.calls, 0)

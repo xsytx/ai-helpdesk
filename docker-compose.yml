@@ -96,6 +96,10 @@ services:
       LLM_BASE_URL: "${LLM_BASE_URL:-${OLLAMA_URL:-http://host.docker.internal:11434}}"
       LLM_TIMEOUT_SECONDS: "${LLM_TIMEOUT_SECONDS:-120}"
       LLM_NUM_PREDICT: "${LLM_NUM_PREDICT:-450}"
+      # With gemini/openai: a local Ollama model used when the hosted one is down
+      # or over its limit (empty = none). Laptop only: the server has no Ollama.
+      LLM_BACKUP_MODEL: "${LLM_BACKUP_MODEL:-}"
+      LLM_BACKUP_URL: "${LLM_BACKUP_URL:-http://host.docker.internal:11434}"
     # Makes host.docker.internal work on Linux too (Docker Desktop has it already).
     extra_hosts:
       - "host.docker.internal:host-gateway"

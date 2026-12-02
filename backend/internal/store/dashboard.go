@@ -21,16 +21,19 @@ const (
 )
 
 // dashboardTotals counts what happened from `from` up to (not including)
-// `to`; firstDay..lastDay are the same range as Almaty dates (for ai_usage).
+// `to` (today = the Almaty date of "today"). AI answers
+// are counted from chat_messages, like the daily chart, so the two always
+// agree (ai_usage only started on 2026-11-26 and is for the daily limit).
 // The all-time counts (total students, open forum questions) and "today"
 // are the same whatever the range.
-func (s *PostgresStore) dashboardTotals(ctx context.Context, from, to time.Time, firstDay, lastDay, today string) (models.DashboardTotals, error) {
+func (s *PostgresStore) dashboardTotals(ctx context.Context, from, to time.Time, today string) (models.DashboardTotals, error) {
 	var t models.DashboardTotals
 	err := s.pool.QueryRow(ctx, `
 		SELECT
 		  (SELECT count(*) FROM chat_messages u WHERE u.role = 'user' AND u.created_at >= $1 AND u.created_at < $2)::int,
-		  (SELECT COALESCE(sum(questions), 0) FROM ai_usage WHERE day BETWEEN $3::date AND $4::date)::int,
-		  (SELECT COALESCE(sum(questions), 0) FROM ai_usage WHERE day = $5::date)::int,
+		  (SELECT count(*) FROM chat_messages a WHERE a.role = 'assistant' AND `+basisAI+` AND a.created_at >= $1 AND a.created_at < $2)::int,
+		  (SELECT count(*) FROM chat_messages a WHERE a.role = 'assistant' AND `+basisAI+`
+		     AND (a.created_at AT TIME ZONE 'Asia/Almaty')::date = $3::date)::int,
 		  (SELECT count(*) FROM chat_messages a WHERE a.role = 'assistant' AND `+basisFAQ+` AND a.created_at >= $1 AND a.created_at < $2)::int,
 		  (SELECT count(*) FROM chat_messages a WHERE a.role = 'assistant' AND `+basisNone+` AND a.created_at >= $1 AND a.created_at < $2)::int,
 		  (SELECT count(*) FROM chat_messages a WHERE a.rating = 1 AND a.rated_at >= $1 AND a.rated_at < $2)::int,
@@ -43,7 +46,7 @@ func (s *PostgresStore) dashboardTotals(ctx context.Context, from, to time.Time,
 		  (SELECT count(*) FROM comments c WHERE `+commentVisible+` AND c.created_at >= $1 AND c.created_at < $2)::int,
 		  (SELECT count(*) FROM threads t WHERE `+openThread+`)::int,
 		  (SELECT count(*) FROM course_reviews r WHERE `+reviewVisible+` AND r.created_at >= $1 AND r.created_at < $2)::int`,
-		from, to, firstDay, lastDay, today).Scan(&t.ChatQuestions, &t.AIAnswers, &t.AIAnswersToday, &t.FAQAnswers, &t.Unanswered,
+		from, to, today).Scan(&t.ChatQuestions, &t.AIAnswers, &t.AIAnswersToday, &t.FAQAnswers, &t.Unanswered,
 		&t.Liked, &t.Disliked, &t.ActiveStudents, &t.NewStudents, &t.TotalStudents,
 		&t.ForumQuestions, &t.ForumAnswers, &t.ForumOpenTotal, &t.Reviews)
 	return t, err
@@ -60,11 +63,11 @@ func (s *PostgresStore) AdminDashboard(ctx context.Context, since time.Time, day
 	end := since.AddDate(0, 0, days)
 	firstDay, today := date(since), date(end.AddDate(0, 0, -1))
 	var err error
-	if d.Totals, err = s.dashboardTotals(ctx, since, end, firstDay, today, today); err != nil {
+	if d.Totals, err = s.dashboardTotals(ctx, since, end, today); err != nil {
 		return d, err
 	}
 	prev := since.AddDate(0, 0, -days)
-	if d.Previous, err = s.dashboardTotals(ctx, prev, since, date(prev), date(since.AddDate(0, 0, -1)), today); err != nil {
+	if d.Previous, err = s.dashboardTotals(ctx, prev, since, today); err != nil {
 		return d, err
 	}
 	for _, k := range AICallKinds {

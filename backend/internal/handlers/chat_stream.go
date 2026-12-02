@@ -22,8 +22,30 @@ type chatStreamDone struct {
 }
 
 // assistantMessage is the saved form of a model answer.
+// aiOutage: reasons ai_ml gives when the AI itself failed (down, overloaded,
+// over its limit, wrong key), not when it had nothing to say.
+var aiOutage = map[string]bool{"llm_unavailable": true, "llm_timeout": true, "llm_overloaded": true,
+	"llm_model_missing": true, "llm_auth": true}
+
+// answerBasis is res.Basis, except that an answer the AI could not give
+// because it was down is "unavailable", not "none": the admin's "couldn't
+// answer" lists are for gaps in the knowledge, not outages.
+func answerBasis(res mlclient.GenerateResult) string {
+	if res.Status != "answered" && res.Reason != nil && aiOutage[*res.Reason] {
+		return "unavailable"
+	}
+	return res.Basis
+}
+
+// usedAI: the AI wrote this answer (not the stored text alone while the AI
+// was down, reason "source_only_…"), so it counts towards the daily limit.
+func usedAI(res mlclient.GenerateResult) bool {
+	return res.Status == "answered" && (res.Reason == nil || !strings.HasPrefix(*res.Reason, "source_only"))
+}
+
 func assistantMessage(res mlclient.GenerateResult) models.ChatMessage {
-	m := models.ChatMessage{Role: "assistant", Text: res.Answer, Basis: &res.Basis, Language: &res.Language}
+	basis := answerBasis(res)
+	m := models.ChatMessage{Role: "assistant", Text: res.Answer, Basis: &basis, Language: &res.Language}
 	if res.ForumAnswer != nil && *res.ForumAnswer != "" {
 		m.ForumAnswer = res.ForumAnswer
 	}
@@ -193,7 +215,7 @@ func (h *Handlers) ChatAskStream(w http.ResponseWriter, r *http.Request) {
 	assistant := assistantMessage(result)
 	assistant.Courses = chatCourseRefs(background.Courses)
 	resp.Courses = assistant.Courses
-	if result.Status == "answered" {
+	if usedAI(result) {
 		resp.DailyLeft = h.countAIQuestion(saveCtx, uid)
 	}
 	assistant.ConversationID = conv.ID

@@ -1,7 +1,7 @@
 import json
 import unittest
 from unittest.mock import Mock
-from kb.generation import AnswerService, CANNOT_ANSWER, UNAVAILABLE, build_schema, build_user_message
+from kb.generation import AnswerService, CANNOT_ANSWER, SOURCE_OTHER_LANGUAGE, UNAVAILABLE, build_schema, build_user_message
 from kb.llm import LLMError
 
 CAND = [{'id': 'a', 'question': 'How long can I keep a book?', 'answer': 'Only 2 weeks.', 'category': '', 'language': 'en',
@@ -91,6 +91,19 @@ class GenerationTests(unittest.TestCase):
         s, _ = make(reply=LLMError('down', 'llm_unavailable'))
         r = s.answer('How long can I keep a book?', 'en')
         self.assertEqual((r['status'], r['forum_answer'], r['reason']), ('answered', 'Only 2 weeks.', 'source_only_llm_unavailable'))
+
+    def test_llm_down_source_in_other_language_is_explained_not_passed_off(self):
+        ru = [dict(CAND[0], answer='ECTS — кредитная система, которой измеряется учебная нагрузка предмета.', language='ru')]
+        s, _ = make(candidates=ru, reply=LLMError('busy', 'llm_overloaded'))
+        r = s.answer('What is ECTS?', 'en')
+        self.assertEqual((r['status'], r['reason']), ('answered', 'source_only_llm_overloaded'))
+        self.assertEqual(r['ai_explanation'], SOURCE_OTHER_LANGUAGE['en'])
+        self.assertEqual(r['forum_answer'], ru[0]['answer'])
+
+    def test_llm_down_source_in_same_language_has_no_notice(self):
+        s, _ = make(reply=LLMError('busy', 'llm_overloaded'))
+        r = s.answer('How long can I keep a book?', 'en')
+        self.assertEqual(r['ai_explanation'], '')
 
     def test_llm_down_weak_match_is_honest_fallback(self):
         s, _ = make(candidates=[dict(CAND[1], score=0.85)], top=0.85, reply=LLMError('timeout', 'llm_timeout'))

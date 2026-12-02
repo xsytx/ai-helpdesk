@@ -4,7 +4,7 @@ import { useLocale } from "@/i18n/LocaleContext";
 import { cn } from "@/shared/lib/cn";
 import { copyText } from "@/shared/lib/clipboard";
 import { plainText } from "@/shared/ui/RichText";
-import { Check, Copy, MessageSquarePlus, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Check, Copy, MessageSquarePlus, RotateCcw, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useEffect, useState } from "react";
 
 /** The answer as text: the knowledge-base/community answer and the AI explanation, or the reply. */
@@ -22,20 +22,23 @@ function answerText(msg: UiChatMessage): string {
 /**
  * Under an AI answer: 👍/👎, and "ask on the forum" (with the student's
  * question). When the answer didn't help (the AI had none, or 👎) the
- * forum button says so and stands out.
+ * forum button says so and stands out. When the AI was down
+ * (onAskAgain), "Ask again" stands out instead: the forum won't fix an outage.
  */
 export function AnswerActions({
   msg,
   conversationId,
   onAskForum,
+  onAskAgain,
 }: {
   msg: UiChatMessage;
   conversationId?: string;
   onAskForum: () => void;
+  onAskAgain?: () => void;
 }) {
   const { t } = useLocale();
   const rate = useRateAnswer(conversationId);
-  const didNotHelp = msg.status === "fallback" || msg.rating === -1;
+  const didNotHelp = !onAskAgain && (msg.status === "fallback" || msg.rating === -1);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -89,6 +92,16 @@ export function AnswerActions({
       >
         {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
       </button>
+      {onAskAgain ? (
+        <button
+          type="button"
+          onClick={onAskAgain}
+          className="tap relative inline-flex items-center gap-1 rounded-lg bg-brand px-2 py-1 text-xs font-semibold text-white transition-colors hover:bg-brand-hover"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          {t("chatAskAgain")}
+        </button>
+      ) : null}
       {didNotHelp ? <span className="ml-1 text-xs text-label">{t("chatDidNotHelp")}</span> : null}
       <button
         type="button"

@@ -54,7 +54,7 @@ export function PhotoThumb({ src, onRemove, label }: { src: string; onRemove?: (
   const { t } = useLocale();
   return (
     <div className="relative aspect-square w-20 overflow-hidden rounded-xl border border-border/60 bg-background-2">
-      <img src={src} alt={label} className="h-full w-full object-cover" />
+      <img src={src} alt={label} loading="lazy" decoding="async" className="h-full w-full object-cover" />
       {onRemove ? (
         <button
           type="button"

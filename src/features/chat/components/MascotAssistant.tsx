@@ -95,8 +95,8 @@ function Widget({ pathname, onHide }: { pathname: string; onHide: () => void }) 
   const wide = useWideScreen();
   // A link in an answer ("Show on map") opened another page: get out of its way.
   useEffect(() => setOpen(false), [pathname]);
-  // Phones: he slides away while you scroll down (so he never hides the end of
-  // a page) and comes back when you scroll up or stop at the bottom.
+  // He slides away while you scroll down (so he never covers what you read)
+  // and comes back when you scroll up or stop at the bottom.
   const [tucked, setTucked] = useState(false);
   useEffect(() => {
     let lastY = window.scrollY;
@@ -237,7 +237,7 @@ function Widget({ pathname, onHide }: { pathname: string; onHide: () => void }) 
     <div
       className={cn(
         "sdu-assistant fixed bottom-[5.5rem] right-3 z-40 flex flex-col items-end gap-2 transition-[transform,opacity] duration-300 md:bottom-5 md:right-5",
-        tucked && !open && "max-md:pointer-events-none max-md:translate-x-[120%] max-md:opacity-0",
+        tucked && !open && "pointer-events-none translate-x-[120%] opacity-0",
       )}
     >
       {open ? (
@@ -427,7 +427,7 @@ function Widget({ pathname, onHide }: { pathname: string; onHide: () => void }) 
           className={cn(
             "flex items-center justify-center rounded-full border border-border/60 bg-surface shadow-lg transition-transform motion-safe:hover:scale-105",
             // Laptops: a big round button. Phones: a small one.
-            wide ? "h-[5.5rem] w-[5.5rem]" : "h-16 w-16",
+            wide ? "h-[4.75rem] w-[4.75rem]" : "h-16 w-16",
             open && "ring-2 ring-brand/40",
           )}
         >

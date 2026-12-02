@@ -1,4 +1,5 @@
 import { useAuth } from "@/app/AuthContext";
+import { prefetchPages } from "@/app/prefetch";
 import { useLocale } from "@/i18n/LocaleContext";
 import { UserAvatar } from "@/features/profile/components/UserAvatar";
 import { isStaffRole, usePendingModerationCount } from "@/features/moderation/api";
@@ -7,6 +8,7 @@ import { MascotAssistant } from "@/features/chat/components/MascotAssistant";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
 import { Logo } from "./Logo";
+import { useEffect } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useNavigate } from "react-router-dom";
 import { useMoveLegacyAvatar } from "@/features/profile/api";
 import {
@@ -41,6 +43,8 @@ export function AppShell() {
   const pending = usePendingModerationCount().data ?? 0;
   // Avatars used to live only in the browser: move one to the account once.
   useMoveLegacyAvatar();
+  // The other pages download in the background, so opening them never waits.
+  useEffect(() => prefetchPages(isStaff), [isStaff]);
   // Moderators and admins get the moderation queue just above "Settings".
   const nav = isStaff ? [...desktopNav.slice(0, -1), adminNav, ...desktopNav.slice(-1)] : desktopNav;
 
