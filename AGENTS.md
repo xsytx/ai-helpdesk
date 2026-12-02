@@ -596,6 +596,18 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   rebuild the index with the real folder mounted
   (`docker compose run --rm -v "<repo>/ai_ml/data:/app/data" ai_ml python -m kb.cli index`;
   the image carries its own copy of `data/`) and `docker compose up -d --build ai_ml`.
+- **The AI knows SDU rules.** `RULE_*` rows in `ai_ml/data/raw/faq.csv` (en/ru/kk,
+  status verified, each answer ending with its source document, e.g. ДП-SDU-34)
+  are written by `ai_ml/scripts/sdu_rules.py` from the official PDFs on
+  my.sdu.edu.kz → Rules: academic leave and breaks, Turnitin/plagiarism and the
+  AW grade, Moodle, academic mobility, disability adjustments, discrimination
+  complaints, vacant grants, foreign students (registration, visa, IIN,
+  nostrification). Facts only from the PDFs; common other wordings are extra
+  rows (`VARIANTS`). After editing: run the script, rebuild the index (as
+  above) and the ai_ml image. Many PDFs (academic integrity, assessment, exam
+  rules, scholarships, tuition) failed to download from files.sdu.edu.kz
+  (timeouts) and are not in yet. An older student row (R144_Q05) says
+  "usually GPA 3.0+" for exchange; the official minimum is 2.75.
 - **"Show on map" in the AI chat (`features/locations/mapLinks.ts`, `MapLinks`).**
   Under an answer, buttons for room codes in the question (F205, "F 205")
   and, when the question asks where something is ("where", "где", "қайда"…),
