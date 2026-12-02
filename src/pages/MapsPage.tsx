@@ -168,9 +168,23 @@ export function MapsPage() {
     requestAnimationFrame(() => document.getElementById("maps-search")?.focus({ preventScroll: true }));
   };
 
+  // Phones: the search card fills the screen and the map is below it, so a
+  // search used to leave the route out of sight. Bring the map up under the
+  // header once the new place is drawn (laptops already see both).
+  const revealMap = () => {
+    if (window.matchMedia("(min-width: 768px)").matches) return;
+    window.setTimeout(() => {
+      const map = document.getElementById("campus-map");
+      if (!map) return;
+      const top = map.getBoundingClientRect().top + window.scrollY - 64;
+      window.scrollTo({ top, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    }, 80);
+  };
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     update({ q: draft.trim() || null, place: null });
+    if (draft.trim()) revealMap();
   };
 
   return (
@@ -194,8 +208,12 @@ export function MapsPage() {
           onPickPlace={(p) => {
             setDraft("");
             update({ q: null, cat: null, place: p.code });
+            revealMap();
           }}
-          onPickRoom={(code) => update({ q: code, cat: null, place: null })}
+          onPickRoom={(code) => {
+            update({ q: code, cat: null, place: null });
+            revealMap();
+          }}
         />
         <StartField
           from={from}
@@ -263,7 +281,14 @@ export function MapsPage() {
         <Card id="place-details" className="scroll-mt-20 space-y-5">
           {/* A block's floor (BLOCK_F_2) keeps its block marked in the list. */}
           {(q.trim() || kind !== "all") && !room && (
-            <PlaceList places={results} selected={target?.code.replace(/^(BLOCK_[A-I])_\d$/, "$1")} onPick={(p) => update({ place: p.code })} />
+            <PlaceList
+              places={results}
+              selected={target?.code.replace(/^(BLOCK_[A-I])_\d$/, "$1")}
+              onPick={(p) => {
+                update({ place: p.code });
+                revealMap();
+              }}
+            />
           )}
           {target ? (
             <PlaceDetails

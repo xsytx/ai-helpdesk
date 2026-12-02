@@ -184,7 +184,6 @@ export function ChatPage() {
   const [assistantStatus, setAssistantStatus] = useState<"ok" | "degraded" | "unknown">("unknown");
   // AI questions left today (null = no daily limit for this account).
   const [daily, setDaily] = useState<{ limit: number; left: number } | null>(null);
-  const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const initialHandled = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
@@ -422,18 +421,21 @@ export function ChatPage() {
   const busyElsewhere = pendingKey !== null && !loading;
   const title = conversationId ? saved.data?.conversation.title || (saved.data ? t("chatUntitled") : "") : t("newChat");
 
-  // Jump to the end when a chat opens; scroll smoothly as new messages arrive.
-  const lastKey = useRef(key);
-  useEffect(() => {
-    const switched = lastKey.current !== key;
-    lastKey.current = key;
-    endRef.current?.scrollIntoView({ behavior: switched ? "auto" : "smooth" });
-  }, [key, messages.length, loading]);
-
   // While an answer is being typed out, stay at the bottom without animation
   // (a new smooth scroll for every letter would shake), and only if the
   // student hasn't scrolled up to read something.
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Jump to the end when a chat opens; scroll smoothly as new messages arrive.
+  // Only the message list scrolls: scrollIntoView also scrolled the page, which
+  // on phones pushed the chat's title row under the site header.
+  const lastKey = useRef(key);
+  useEffect(() => {
+    const switched = lastKey.current !== key;
+    lastKey.current = key;
+    const el = scrollRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: switched ? "auto" : "smooth" });
+  }, [key, messages.length, loading]);
   const followAnswer = useCallback(() => {
     const el = scrollRef.current;
     if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 120) el.scrollTop = el.scrollHeight;
@@ -562,7 +564,6 @@ export function ChatPage() {
                 {slow ? t("chatSlowHint") : t("chatTyping")}
               </p>
             ) : null}
-            <div ref={endRef} />
           </div>
           <div className="relative mt-3 border-t border-border/50 pt-3">
             {/* In a chat that already has messages, the FAQ buttons fold out above the input. */}

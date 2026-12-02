@@ -300,7 +300,7 @@ export function CampusMap({ target, marked, from, start, showFloor, onFloorChang
               type="button"
               onClick={() => setFull(false)}
               aria-label={t("close")}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface text-primary hover:bg-background-2"
+              className="tap relative inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface text-primary hover:bg-background-2"
             >
               <X className="h-4 w-4" />
             </button>
@@ -312,7 +312,7 @@ export function CampusMap({ target, marked, from, start, showFloor, onFloorChang
               aria-pressed={helper === h.id}
               onClick={() => setHelper(helper === h.id ? undefined : h.id)}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+                "tap relative inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
                 helper === h.id ? "border-brand bg-brand text-white" : "border-border bg-surface text-primary hover:bg-background-2",
               )}
             >
@@ -443,7 +443,7 @@ export function CampusMap({ target, marked, from, start, showFloor, onFloorChang
                   setFloor(otherFloor);
                   setTapped(undefined);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-2.5 py-1.5 text-xs font-semibold text-white shadow-md hover:bg-brand-hover"
+                className="tap relative inline-flex items-center gap-1.5 rounded-lg bg-brand px-2.5 py-1.5 text-xs font-semibold text-white shadow-md hover:bg-brand-hover"
               >
                 {t("mapsShowFloor").replace("{floor}", otherFloor === targetFloor && level ? level : otherFloor)}
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -483,18 +483,18 @@ export function CampusMap({ target, marked, from, start, showFloor, onFloorChang
           <div className="absolute bottom-2 left-2 z-10 w-64 max-w-[calc(100%-1rem)] rounded-xl border border-border bg-surface p-3 text-left shadow-lg" role="dialog" aria-label={popup.title}>
             <div className="flex items-start justify-between gap-2">
               <p className="font-semibold text-primary">{popup.title}</p>
-              <button type="button" onClick={onClosePopup} aria-label={t("close")} className="-mr-1 -mt-1 rounded-lg p-1 text-label hover:bg-background-2">
+              <button type="button" onClick={onClosePopup} aria-label={t("close")} className="tap relative -mr-1 -mt-1 rounded-lg p-1 text-label hover:bg-background-2">
                 <X className="h-4 w-4" />
               </button>
             </div>
             <p className="mt-1 text-sm text-label">{popup.text}</p>
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <button type="button" onClick={onMore} className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline dark:text-primary">
+              <button type="button" onClick={onMore} className="tap relative inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline dark:text-primary">
                 <ArrowDown className="h-4 w-4" />
                 {t("mapsMore")}
               </button>
               {onStartHere ? (
-                <button type="button" onClick={onStartHere} className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline dark:text-primary">
+                <button type="button" onClick={onStartHere} className="tap relative inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline dark:text-primary">
                   <MapPin className="h-4 w-4" />
                   {t("mapsStartHere")}
                 </button>
@@ -543,7 +543,7 @@ export function CampusMap({ target, marked, from, start, showFloor, onFloorChang
                 .join(" · ")}
             </span>
           </span>
-          <button type="button" onClick={() => setTapped(undefined)} aria-label={t("close")} className="rounded-lg p-1 text-label hover:bg-surface">
+          <button type="button" onClick={() => setTapped(undefined)} aria-label={t("close")} className="tap relative rounded-lg p-1 text-label hover:bg-surface">
             <X className="h-4 w-4" />
           </button>
         </div>

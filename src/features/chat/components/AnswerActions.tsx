@@ -63,7 +63,7 @@ export function AnswerActions({
         title={value === 1 ? t("chatRateGood") : t("chatRateBad")}
         onClick={() => toggle(value)}
         className={cn(
-          "rounded-lg p-1.5 transition-colors hover:bg-background-2",
+          "tap relative rounded-lg p-1.5 transition-colors hover:bg-background-2",
           active ? (value === 1 ? "text-green-700" : "text-error") : "text-label hover:text-primary",
         )}
       >
@@ -86,7 +86,7 @@ export function AnswerActions({
         title={copied ? t("chatCopied") : t("chatCopy")}
         onClick={() => void copyText(answerText(msg)).then(setCopied)}
         className={cn(
-          "rounded-lg p-1.5 transition-colors hover:bg-background-2",
+          "tap relative rounded-lg p-1.5 transition-colors hover:bg-background-2",
           copied ? "text-green-700" : "text-label hover:text-primary",
         )}
       >

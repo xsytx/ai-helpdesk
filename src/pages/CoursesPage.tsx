@@ -156,7 +156,7 @@ export function CoursesPage() {
                       aria-selected={sem === tab.id}
                       onClick={() => set({ sem: tab.id })}
                       className={cn(
-                        "relative min-w-9 rounded-xl border px-3 py-1.5 text-sm font-semibold transition-colors",
+                        "relative min-h-10 min-w-10 rounded-xl border px-3 py-1.5 text-sm font-semibold transition-colors",
                         sem === tab.id ? "border-brand bg-brand text-white" : "border-border bg-surface text-primary hover:bg-background-2",
                       )}
                     >
@@ -295,10 +295,11 @@ function ItemRow({ item, ratings, order }: { item: CurriculumItem; ratings?: Rec
   const rating = item.course ? ratings?.[item.course.code] : undefined;
   if (item.course) {
     return (
-      <li className="flex items-center gap-3 bg-surface px-3 py-2.5 text-sm">
+      // The whole row opens the course (the link's ::after covers it), not just its name.
+      <li className="relative flex items-center gap-3 bg-surface px-3 py-2.5 text-sm hover:bg-background-2/60">
         <span className="w-[4.5rem] shrink-0 font-mono text-xs font-semibold text-label">{item.course.code}</span>
         <span className="min-w-0 flex-1">
-          <CourseLink course={item.course} className="font-medium text-primary" />
+          <CourseLink course={item.course} className="font-medium text-primary after:absolute after:inset-0 after:content-['']" />
           {rating && rating.count > 0 ? <RatingChip rating={rating} className="mt-1 flex w-fit sm:hidden" /> : null}
         </span>
         {rating && rating.count > 0 ? <RatingChip rating={rating} className="hidden sm:inline-flex" /> : null}
@@ -326,7 +327,7 @@ function ItemRow({ item, ratings, order }: { item: CurriculumItem; ratings?: Rec
                 to={`/courses/${courseSlug(o.code)}`}
                 viewTransition
                 title={o.name}
-                className="inline-flex max-w-full items-baseline rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs text-primary hover:bg-background-2"
+                className="tap relative inline-flex max-w-full items-baseline rounded-full border border-border bg-surface px-2.5 py-1.5 text-xs text-primary hover:bg-background-2"
               >
                 <span className="shrink-0 font-mono font-semibold">{o.code}</span>
                 <span className="ml-1 truncate text-label">{o.name}</span>

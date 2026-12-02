@@ -58,7 +58,7 @@ export function DashboardSection({ onMakeFaq, onOpenSection }: {
               aria-selected={days === d}
               onClick={() => setDays(d)}
               className={cn(
-                "rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors",
+                "tap relative rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors",
                 days === d ? "bg-brand text-white" : "text-primary hover:bg-background-2",
               )}
             >
@@ -289,7 +289,7 @@ function ListCard({ icon, title, hint, more, children, wide }: {
           <p className="text-xs text-label">{hint}</p>
         </div>
         {more ? (
-          <button type="button" onClick={more} className="shrink-0 text-xs font-semibold text-brand hover:underline dark:text-primary">
+          <button type="button" onClick={more} className="tap relative shrink-0 text-xs font-semibold text-brand hover:underline dark:text-primary">
             {t("dashSeeAll")}
           </button>
         ) : null}
@@ -298,7 +298,7 @@ function ListCard({ icon, title, hint, more, children, wide }: {
         <>
           <ul className="divide-y divide-border/60">{rows}</ul>
           {children.length > LIST_ROWS ? (
-            <button type="button" onClick={() => setAll(!all)} className="text-xs font-semibold text-brand hover:underline dark:text-primary">
+            <button type="button" onClick={() => setAll(!all)} className="tap relative text-xs font-semibold text-brand hover:underline dark:text-primary">
               {all ? t("dashShowLess") : fill(t("dashShowAllRows"), { n: children.length })}
             </button>
           ) : null}

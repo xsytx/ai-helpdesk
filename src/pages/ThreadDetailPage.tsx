@@ -169,7 +169,7 @@ function ThreadCardFull({ thread }: { thread: Thread }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <p className="text-xs text-label">
-              <Link viewTransition to={`/users/${thread.authorId}`} className="font-medium text-primary hover:underline">
+              <Link viewTransition to={`/users/${thread.authorId}`} className="tap relative font-medium text-primary hover:underline">
                 {thread.authorName}
               </Link>{" "}
               <LevelBadge level={thread.authorLevel} points={thread.authorPoints} hideNewcomer className="mx-0.5 align-middle" /> ·{" "}
@@ -318,7 +318,7 @@ function FollowButton({ threadId }: { threadId: string }) {
       title={subscribed ? t("unfollowThreadHint") : t("followThreadHint")}
       className={
         subscribed
-          ? "inline-flex items-center gap-1 rounded-lg bg-background-2 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-background-2-hover"
+          ? "tap relative inline-flex items-center gap-1 rounded-lg bg-background-2 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-background-2-hover"
           : "tap relative inline-flex items-center gap-1 rounded-lg border border-border/70 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-background-2"
       }
     >

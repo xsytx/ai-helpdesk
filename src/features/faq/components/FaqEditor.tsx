@@ -329,7 +329,7 @@ function IconButton({ label, ...props }: React.ButtonHTMLAttributes<HTMLButtonEl
       aria-label={label}
       title={label}
       {...props}
-      className="rounded-lg p-1.5 text-label hover:bg-background-2 hover:text-primary disabled:pointer-events-none disabled:opacity-30"
+      className="tap relative rounded-lg p-1.5 text-label hover:bg-background-2 hover:text-primary disabled:pointer-events-none disabled:opacity-30"
     />
   );
 }

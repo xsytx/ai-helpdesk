@@ -349,7 +349,7 @@ function ReviewItem({ review, code, onEdit }: { review: CourseReview; code: stri
           {review.edited_at ? ` · ${t("reviewsEdited")}` : ""}
         </span>
         {review.author_name ? (
-          <Link to={`/users/${review.author_id}`} className="font-semibold text-brand hover:underline dark:text-primary">
+          <Link to={`/users/${review.author_id}`} className="tap relative font-semibold text-brand hover:underline dark:text-primary">
             {review.author_name}
           </Link>
         ) : null}

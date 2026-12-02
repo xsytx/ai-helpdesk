@@ -40,7 +40,7 @@ export function LevelBadge({
   return (
     <span
       title={points !== undefined ? plural(points, "points") : undefined}
-      className={cn("inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none", tone, className)}
+      className={cn("inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-none", tone, className)}
     >
       <Icon className="h-3 w-3" aria-hidden />
       {t(LEVEL_KEY[level])}

@@ -90,7 +90,7 @@ export function CoursePage() {
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-semibold text-brand hover:bg-background-2 dark:text-primary"
+              className="tap relative inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-semibold text-brand hover:bg-background-2 dark:text-primary"
             >
               <PenLine className="h-3.5 w-3.5" />
               {t(description ? "courseEditDescription" : "courseAddDescription")}
@@ -119,7 +119,7 @@ export function CoursePage() {
                   <Link
                     to={`/courses?program=${p.program_code}&year=${p.year}&track=${encodeURIComponent(p.track)}&sem=${list.find((x) => x.semester > 0)?.semester ?? "all"}`}
                     viewTransition
-                    className="font-semibold text-primary hover:underline"
+                    className="tap relative font-semibold text-primary hover:underline"
                   >
                     {p.program_title} · {p.lang}
                   </Link>

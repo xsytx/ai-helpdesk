@@ -123,7 +123,7 @@ function SuggestPhoto({ placeCode, empty }: { placeCode: string; empty: boolean 
     <button
       type="button"
       onClick={() => setOpen(true)}
-      className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-semibold text-brand hover:bg-background-2 dark:text-primary"
+      className="tap relative inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-semibold text-brand hover:bg-background-2 dark:text-primary"
     >
       <ImagePlus className="h-3.5 w-3.5" />
       {t(sent > 0 ? "mapsSuggestPhotoMore" : "mapsSuggestPhoto")}

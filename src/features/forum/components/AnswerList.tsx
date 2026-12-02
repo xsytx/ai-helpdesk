@@ -147,12 +147,12 @@ export function AnswerList({
             <div className="flex flex-col items-center gap-1 pt-1">
               {likeButton(answer)}
               {isSolution ? (
-                <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wide text-green-700">
+                <span className="inline-flex items-center gap-0.5 text-[11px] font-bold uppercase tracking-wide text-green-700">
                   <CheckCircle2 className="h-3 w-3" aria-hidden />
                   {t("solution")}
                 </span>
               ) : index === 0 && !accepted ? (
-                <span className="text-[10px] font-bold uppercase tracking-wide text-accent">
+                <span className="text-[11px] font-bold uppercase tracking-wide text-accent">
                   {t("topAnswer")}
                 </span>
               ) : null}
@@ -175,7 +175,7 @@ export function AnswerList({
                       className={cn("rounded-lg", r === solution && "-ml-1 rounded-lg border border-green-300 p-2 ring-1 ring-green-200")}
                     >
                       {r === solution ? (
-                        <span className="mb-1 inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wide text-green-700">
+                        <span className="mb-1 inline-flex items-center gap-0.5 text-[11px] font-bold uppercase tracking-wide text-green-700">
                           <CheckCircle2 className="h-3 w-3" aria-hidden />
                           {t("solution")}
                         </span>
@@ -279,7 +279,7 @@ function AnswerContent({
         </Link>
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-primary">
-            <Link viewTransition to={`/users/${answer.authorId}`} className="hover:underline">
+            <Link viewTransition to={`/users/${answer.authorId}`} className="tap relative hover:underline">
               {answer.authorName}
             </Link>
             <LevelBadge level={answer.authorLevel} points={answer.authorPoints} hideNewcomer />

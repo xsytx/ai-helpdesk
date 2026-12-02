@@ -188,7 +188,7 @@ function ConversationRow({
             setMode(mode === "idle" ? "menu" : "idle");
           }}
           className={cn(
-            "mr-1 shrink-0 rounded-lg p-1.5 text-label hover:bg-surface hover:text-primary focus-visible:opacity-100",
+            "tap relative mr-1 shrink-0 rounded-lg p-1.5 text-label hover:bg-surface hover:text-primary focus-visible:opacity-100",
             // Shown on hover on a computer; always on touch screens.
             mode === "idle" && !active && "opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
           )}

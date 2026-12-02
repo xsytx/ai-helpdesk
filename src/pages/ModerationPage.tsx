@@ -294,7 +294,7 @@ function ModerationSection() {
               aria-pressed={sort === value}
               onClick={() => setSort(value)}
               className={cn(
-                "rounded-md px-3 py-1.5",
+                "tap relative rounded-md px-3 py-1.5",
                 sort === value ? "bg-surface text-primary shadow-sm" : "text-label hover:text-primary",
               )}
             >

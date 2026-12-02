@@ -218,7 +218,7 @@ export function PlaceDetails({ target, from, start, startRoutable, mapFloor, onS
               <button
                 type="button"
                 onClick={onStartHere}
-                className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-semibold text-brand hover:bg-background-2 dark:text-primary"
+                className="tap relative inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-semibold text-brand hover:bg-background-2 dark:text-primary"
               >
                 <MapPin className="h-3.5 w-3.5" />
                 {t("mapsStartHere")}
@@ -315,7 +315,7 @@ export function PlaceDetails({ target, from, start, startRoutable, mapFloor, onS
                     <button
                       type="button"
                       onClick={() => setTourAt(k + 1)}
-                      className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-primary hover:bg-background-2"
+                      className="tap relative inline-flex items-center gap-1 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-primary hover:bg-background-2"
                     >
                       <Rotate3d className="h-3 w-3 text-label" />
                       {view.label[locale]}
@@ -348,7 +348,7 @@ function CopyLink({ path }: { path: string }) {
     <button
       type="button"
       onClick={async () => setCopied(await copyText(`${window.location.origin}${path}`))}
-      className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-semibold text-brand hover:bg-background-2 dark:text-primary"
+      className="tap relative inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-semibold text-brand hover:bg-background-2 dark:text-primary"
     >
       {copied ? <Check className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5" />}
       {copied ? t("mapsLinkCopied") : t("mapsCopyLink")}
@@ -476,7 +476,7 @@ function ReportMistake({ target, placeCode, placeName, from }: { target: Place |
               className="h-[240px] md:h-[300px]"
             />
             {spot ? (
-              <button type="button" onClick={() => setSpot(undefined)} className="text-xs font-semibold text-label hover:text-primary">
+              <button type="button" onClick={() => setSpot(undefined)} className="tap relative text-xs font-semibold text-label hover:text-primary">
                 {t("mapsSpotClear")}
               </button>
             ) : null}
@@ -485,7 +485,7 @@ function ReportMistake({ target, placeCode, placeName, from }: { target: Place |
           <button
             type="button"
             onClick={() => setPicking(true)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline dark:text-primary"
+            className="tap relative inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline dark:text-primary"
           >
             <Crosshair className="h-3.5 w-3.5" />
             {t("mapsSpotOffer")}
