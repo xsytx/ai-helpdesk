@@ -865,7 +865,11 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   Barys as the bottom bar button looked bad.) The chat scrolls
   only its message list (`scrollRef`), never the page. A Maps search, a picked
   suggestion or a place in the list scrolls the map up under the header on
-  phones (`revealMap`). Course rows are clickable as a whole (the name's link
+  phones (`revealMap`). The map in the page is `cooperative` (FloorPlan): on a
+  touch screen one finger scrolls the page (a tap still picks), two fingers
+  move and zoom it (a non-passive touch listener stops the page for them), and
+  a one-finger drag shows "Use two fingers to move the map"; full screen and
+  the editor keep one-finger panning. Course rows are clickable as a whole (the name's link
   `::after` covers the row); semester tabs are 40px.
 - **Browser storage** goes through `shared/lib/storage.ts` (`safeStorage`,
   `safeSession`), which never throws.

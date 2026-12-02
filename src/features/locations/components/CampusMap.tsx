@@ -374,6 +374,8 @@ export function CampusMap({ target, marked, from, start, showFloor, onFloorChang
           <FloorPlan
             floor={floor}
             points={all}
+            // In the page: one finger scrolls it, two move the plan. Full screen: one finger moves the plan.
+            cooperative={!full}
             highlight={here.map((p) => p.id)}
             secondary={[help?.id, lift?.id, stairs?.id, startLift?.id, ...beginHere.map((p) => p.id), ...markedHere.map((p) => p.id)].filter((id): id is string => Boolean(id))}
             dimOthers={markedHere.length > 0}

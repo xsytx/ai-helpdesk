@@ -42,6 +42,12 @@ export interface FloorPlanProps {
   onPlanClick?: (x: number, y: number) => void;
   /** The plan is waiting for a spot to be picked: a crosshair cursor. */
   picking?: boolean;
+  /**
+   * Touch screens, the plan inside a page: one finger scrolls the page (taps
+   * still pick), two fingers move and zoom the plan, and a one-finger drag
+   * shows "use two fingers". Off (full screen, the editor): one finger moves it.
+   */
+  cooperative?: boolean;
   /** Dropping a dragged point (only the selected one can be dragged). */
   onPointMove?: (p: MapPoint, x: number, y: number) => void;
   /** A new, unsaved point: shown and draggable (onDraftMove). */
@@ -76,6 +82,7 @@ const DECLUTTER_K = 4.5;
 export function FloorPlan({
   floor, points, highlight = [], secondary = [], dimOthers = false, selectedId, reported = {}, block, focus, onPointClick, onPlanClick, picking,
   onPointMove, draft, onDraftMove, ghost, wheelZoom, layer, declutter = false, loading = false, controls, paths, className,
+  cooperative = false,
 }: FloorPlanProps) {
   const { t } = useLocale();
   const plan = FLOORS[floor];
@@ -84,7 +91,32 @@ export function FloorPlan({
   const [size, setSize] = useState({ w: 800, h: 300 });
   const [view, setView] = useState<View>({ x: 0, y: 0, w: plan.w });
   const [dragPos, setDragPos] = useState<{ id: string; x: number; y: number } | null>(null);
-  const gesture = useRef<{ kind: "pan" | "point"; id?: string; sx: number; sy: number; view: View; moved: boolean } | null>(null);
+  const gesture = useRef<{ kind: "pan" | "point" | "tap"; id?: string; sx: number; sy: number; view: View; moved: boolean } | null>(null);
+  // "Use two fingers to move the map": shown briefly after a one-finger drag (cooperative).
+  const [twoFingerHint, setTwoFingerHint] = useState(false);
+  const hintTimer = useRef<number | undefined>(undefined);
+  const showTwoFingerHint = useCallback(() => {
+    setTwoFingerHint(true);
+    window.clearTimeout(hintTimer.current);
+    hintTimer.current = window.setTimeout(() => setTwoFingerHint(false), 1500);
+  }, []);
+  useEffect(() => () => window.clearTimeout(hintTimer.current), []);
+
+  // Cooperative: the browser scrolls the page for one finger; with two fingers
+  // on the plan it must not (scroll or zoom the page), so the plan gets them.
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg || !cooperative) return;
+    const onTouch = (e: TouchEvent) => {
+      if (e.touches.length >= 2 && e.cancelable) e.preventDefault();
+    };
+    svg.addEventListener("touchstart", onTouch, { passive: false });
+    svg.addEventListener("touchmove", onTouch, { passive: false });
+    return () => {
+      svg.removeEventListener("touchstart", onTouch);
+      svg.removeEventListener("touchmove", onTouch);
+    };
+  }, [cooperative]);
   // Fingers on the plan (pinch zoom) and the last tap (double-tap zoom).
   const touches = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ d0: number; at: { x: number; y: number }; view0: View } | null>(null);
@@ -222,7 +254,10 @@ export function FloorPlan({
 
   const onDown = (e: ReactPointerEvent, id?: string) => {
     if (e.button !== 0 || touches.current.size > 1) return;
-    gesture.current = { kind: id && draggable(id) ? "point" : "pan", id, sx: e.clientX, sy: e.clientY, view, moved: false };
+    // One finger on a plan inside the page: a tap picks, a drag is the page's scroll.
+    const oneFinger = cooperative && e.pointerType === "touch";
+    const kind = id && draggable(id) ? "point" : oneFinger ? "tap" : "pan";
+    gesture.current = { kind, id, sx: e.clientX, sy: e.clientY, view, moved: false };
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
     e.stopPropagation();
   };
@@ -243,6 +278,14 @@ export function FloorPlan({
     const dx = e.clientX - g.sx;
     const dy = e.clientY - g.sy;
     if (!g.moved && Math.hypot(dx, dy) < 4) return;
+    if (g.kind === "tap") {
+      // Not a tap after all: the page scrolls (the browser), the plan stays.
+      if (!g.moved && Math.hypot(dx, dy) > 10) {
+        g.moved = true;
+        showTwoFingerHint();
+      }
+      return;
+    }
     g.moved = true;
     if (g.kind === "point" && g.id) {
       setDragPos({ id: g.id, ...clampToPlan(toPlan(e.clientX, e.clientY)) });
@@ -316,13 +359,21 @@ export function FloorPlan({
       <svg
         ref={svgRef}
         viewBox={`${view.x} ${view.y} ${view.w} ${vh}`}
-        className={cn("block h-full w-full touch-none select-none", picking ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing")}
+        className={cn(
+          "block h-full w-full select-none",
+          // Cooperative: the browser may scroll the page with one finger (pan-x/pan-y);
+          // never zoom the page itself (two fingers are the plan's, see the touch listener).
+          cooperative ? "touch-pan-x touch-pan-y" : "touch-none",
+          picking ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing",
+        )}
         onPointerDownCapture={onAnyDown}
         onPointerDown={(e) => onDown(e)}
         onPointerMove={onMove}
         onPointerUp={(e) => onUp(e)}
         onPointerUpCapture={onAnyUp}
         onPointerCancelCapture={(e) => {
+          // The browser took a one-finger drag to scroll the page (cooperative).
+          if (gesture.current?.kind === "tap" && touches.current.size < 2) showTwoFingerHint();
           onAnyUp(e);
           gesture.current = null;
           setDragPos(null);
@@ -424,6 +475,12 @@ export function FloorPlan({
           </g>
         )}
       </svg>
+
+      {cooperative && twoFingerHint && !waiting ? (
+        <div className="pointer-events-none absolute inset-0 z-[8] flex items-center justify-center bg-black/35 p-6" role="status">
+          <p className="rounded-xl bg-black/70 px-4 py-2 text-center text-sm font-semibold text-white">{t("mapsTwoFingers")}</p>
+        </div>
+      ) : null}
 
       {sparse && hidden > 0 && !waiting ? (
         <p className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-surface/95 px-3 py-1 text-[11px] font-semibold text-label shadow-sm">
