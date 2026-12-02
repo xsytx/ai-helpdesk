@@ -63,6 +63,8 @@ const SHORT = {
   SDU_LIFE: ["Where is the gym?", "Где спортзал?", "Спортзал қайда?"],
   DORM: ["Where is the dorm?", "Где общежитие?", "Жатақхана қайда?"],
   ADVISING: ["Where is the advising desk?", "Где эдвайзинг?", "Эдвайзинг қайда?"],
+  COPY_CENTRE: ["Where can I print documents?", "Где распечатать документы?", "Құжатты қайда басып шығаруға болады?"],
+  ACCOUNTING: ["How do I contact accounting?", "Как связаться с бухгалтерией?", "Бухгалтериямен қалай байланысамын?"],
 };
 for (const [code, questions] of Object.entries(SHORT)) {
   const p = PLACES.find((x) => x.code === code);
@@ -98,6 +100,10 @@ for (const lang of LANGS) {
 const file = path.join(root, "ai_ml/data/raw/faq.csv");
 const original = readFileSync(file, "utf8");
 const marker = original.search(/^"LOC_/m);
-const kept = marker >= 0 ? original.slice(0, marker) : original.endsWith("\n") ? original : original + "\r\n";
-writeFileSync(file, kept + rows.join("\r\n") + "\r\n", "utf8");
+const head = marker >= 0 ? original.slice(0, marker) : original.endsWith("\n") ? original : original + "\r\n";
+// Rows after the LOC_ block that are not LOC_ (e.g. RULE_* from ai_ml/scripts/sdu_rules.py) stay too.
+const tail = marker >= 0
+  ? original.slice(marker).split(/\r?\n/).filter((line) => line && !line.startsWith('"LOC_'))
+  : [];
+writeFileSync(file, head + [...rows, ...tail].join("\r\n") + "\r\n", "utf8");
 console.log(`faq.csv: ${rows.length} location rows written.`);

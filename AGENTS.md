@@ -592,7 +592,8 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   rows (a "Where is …?" Q&A per place in en/ru/kk, short everyday questions,
   the room code rule with floors 3A/3B, how to get upstairs: elevators and
   stairs) generated from `places.ts` by
-  `node scripts/location-faq.mjs`. After changing a place's location: run it,
+  `node scripts/location-faq.mjs` (it replaces only the LOC_* rows; RULE_* and
+  the rest stay). After changing a place's location: run it,
   rebuild the index with the real folder mounted
   (`docker compose run --rm -v "<repo>/ai_ml/data:/app/data" ai_ml python -m kb.cli index`;
   the image carries its own copy of `data/`) and `docker compose up -d --build ai_ml`.
@@ -787,6 +788,10 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   (Russian needs all four). So a key ending in `One`, `Few` or `Many` counts
   as a plural form and needs the other three: don't name a plain key that way. Kazakh is `kk` for `Intl`/`<html lang>`.
   Watch for mixed alphabets in texts (a Cyrillic "С" + Latin letters).
+- **No internal phone extensions** ("ext. 333", "внутр.", "ішкі нөмір") in
+  anything students see: places, FAQ entries, the AI's knowledge base. Students
+  can't dial them; give e-mails, websites, rooms, or real phone numbers
+  (the dorm's mobiles, emergency 101–103).
 - **Backend is the source of truth for who may register** — the frontend only
   checks the email format (`isValidEmail`), never the domain.
 - **Every public SQL read must hide held posts**: use `threadVisible` /

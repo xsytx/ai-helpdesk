@@ -78,7 +78,7 @@ export const PLACES: Place[] = [
     aliases: ["canteen", "столовая", "асхана", "sdu life"],
   },
   {
-    code: "LIBRARY", kind: "study", popular: true, block: "B", contact: "library@sdu.edu.kz · ext. 184–186",
+    code: "LIBRARY", kind: "study", popular: true, block: "B", contact: "library@sdu.edu.kz",
     name: { en: "Scientific Library", kz: "Ғылыми кітапхана", ru: "Научная библиотека" },
     where: {
       en: "Block B. Floors 0–2: computers (0), study rooms (1), group work (2)",
@@ -103,7 +103,7 @@ export const PLACES: Place[] = [
     ],
   },
   {
-    code: "SSC", kind: "service", popular: true, contact: "SSC@sdu.edu.kz · ext. 333, 335",
+    code: "SSC", kind: "service", popular: true, contact: "SSC@sdu.edu.kz",
     name: { en: "Student Service Center (SSC)", kz: "Студенттерге қызмет көрсету орталығы (SSC)", ru: "Центр обслуживания студентов (SSC)" },
     where: {
       en: "1st floor, by the main corridor between blocks D and E",
@@ -113,7 +113,7 @@ export const PLACES: Place[] = [
     aliases: ["ssc", "справка", "анықтама", "certificate", "documents", "документы", "құжат"],
   },
   {
-    code: "ACCOUNTING", kind: "service", contact: "accounting@sdu.edu.kz · ext. 108",
+    code: "ACCOUNTING", kind: "service", contact: "accounting@sdu.edu.kz",
     name: { en: "Accounting (financial matters)", kz: "Бухгалтерия", ru: "Бухгалтерия" },
     where: { en: "Main building", kz: "Бас ғимарат", ru: "Главный корпус" },
     aliases: ["accounting", "бухгалтерия", "payment", "оплата", "төлем"],
@@ -171,13 +171,13 @@ export const PLACES: Place[] = [
     aliases: ["digital development", "цифровое развитие", "цифрового развития", "цифрлық даму", "it department"],
   },
   {
-    code: "COUNSELLING", kind: "service", contact: "ext. 246",
+    code: "COUNSELLING", kind: "service",
     name: { en: "Psychological Counselling Centre", kz: "Психологиялық кеңес орталығы", ru: "Психологическая служба" },
     where: { en: "Main building", kz: "Бас ғимарат", ru: "Главный корпус" },
     aliases: ["psychologist", "психолог", "counselling", "консультация"],
   },
   {
-    code: "MEDICAL", kind: "service", popular: true, spot: "med", contact: "ext. 609",
+    code: "MEDICAL", kind: "service", popular: true, spot: "med",
     name: { en: "Medical point", kz: "Медпункт", ru: "Медпункт" },
     where: {
       en: "Main corridor, between blocks G and H",
@@ -219,7 +219,7 @@ export const PLACES: Place[] = [
     aliases: ["law", "право", "құқық", "social sciences"],
   },
   {
-    code: "BLOCK_E", kind: "block", block: "E", contact: "EH@sdu.edu.kz · ext. 402",
+    code: "BLOCK_E", kind: "block", block: "E", contact: "EH@sdu.edu.kz",
     name: { en: "Block E", kz: "E блогы", ru: "Блок E" },
     where: faculty("Faculty of Education & Humanities", "Педагогика және гуманитарлық ғылымдар факультеті", "Факультет педагогики и гуманитарных наук"),
     aliases: ["education", "педагогика", "humanities", "гуманитарный"],
@@ -231,7 +231,7 @@ export const PLACES: Place[] = [
     aliases: ["engineering", "инженерия", "инженерный", "natural sciences"],
   },
   {
-    code: "BLOCK_G", kind: "block", block: "G", contact: "BS@sdu.edu.kz · ext. 602",
+    code: "BLOCK_G", kind: "block", block: "G", contact: "BS@sdu.edu.kz",
     name: { en: "Block G", kz: "G блогы", ru: "Блок G" },
     where: faculty("SDU Business School", "SDU Бизнес мектебі", "Бизнес-школа SDU"),
     aliases: ["business", "бизнес", "business school", "dean of business school"],

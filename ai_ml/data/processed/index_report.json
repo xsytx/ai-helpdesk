@@ -1,17 +1,17 @@
 {
-  "total": 1296,
-  "accepted": 1232,
+  "total": 1305,
+  "accepted": 1241,
   "excluded": 64,
   "exclusion_reasons": {
     "empty_answer": 26,
     "ambiguous_alignment": 38
   },
   "accepted_languages": {
-    "en": 357,
-    "kk": 528,
-    "ru": 347
+    "en": 360,
+    "kk": 531,
+    "ru": 350
   },
   "approval_basis": "Author confirmed the answers in the conversation.",
   "category_note": "Original category text, not normalized topic labels.",
-  "source_sha256": "bf04316bd07dc09d02036a4fb53d8092f3bcefb10595bb0ca9543f62c26ebb0f"
+  "source_sha256": "66a9be5132b43a2edd8b32eaf7ea10039d55057a23295aca9283292a540517f7"
 }

@@ -2,6 +2,6 @@
   "model": "intfloat/multilingual-e5-base",
   "strategy": "question_only_e5_base_v1",
   "dimension": 768,
-  "records": 1232,
-  "source_sha256": "bf04316bd07dc09d02036a4fb53d8092f3bcefb10595bb0ca9543f62c26ebb0f"
+  "records": 1241,
+  "source_sha256": "66a9be5132b43a2edd8b32eaf7ea10039d55057a23295aca9283292a540517f7"
 }
