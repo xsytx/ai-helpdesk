@@ -1,7 +1,7 @@
 import { Mascot } from "@/shared/ui/Mascot";
 import { CampusMap } from "@/features/locations/components/CampusMap";
 import { StartField } from "@/features/locations/components/StartField";
-import { KIND_ICON, PlaceDetails, schemeBlockOf } from "@/features/locations/components/PlaceDetails";
+import { KIND_ICON, KIND_TONE, PlaceDetails, schemeBlockOf } from "@/features/locations/components/PlaceDetails";
 import { legFromHall } from "@/features/locations/campusShapes";
 import { BLOCK_FLOORS, PLACES, parseRoomCode, placeForRoom, searchPlaces, type Entrance, type Place, type PlaceKind, type RoomCode } from "@/features/locations/places";
 import { levelOf, useMapPoints, type MapFloor, type MapPoint } from "@/features/locations/mapPoints";
@@ -174,8 +174,8 @@ export function MapsPage() {
   // Phones: the search card fills the screen and the map is below it, so a
   // search used to leave the route out of sight. Bring the map up under the
   // header once the new place is drawn (laptops already see both).
-  const revealMap = () => {
-    if (window.matchMedia("(min-width: 768px)").matches) return;
+  const revealMap = (always = false) => {
+    if (!always && window.matchMedia("(min-width: 768px)").matches) return;
     window.setTimeout(() => {
       const map = document.getElementById("campus-map");
       if (!map) return;
@@ -190,19 +190,25 @@ export function MapsPage() {
     if (draft.trim()) revealMap();
   };
 
+  const askAi = () => navigate("/chat", { state: { draftQuery: q || t("mapsAskAiDraft") }, viewTransition: true });
+  // The places offered when nothing is picked: a category's places, else the popular ones.
+  const browse = kind !== "all" ? results : PLACES.filter((p) => p.popular);
+
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <Card>
-        <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="mx-auto max-w-6xl space-y-4 md:space-y-6">
+      {/* Phones: just the search, where from and the categories, so the map shows on the first screen. */}
+      <Card className="p-4 md:p-6">
+        <div className="hidden flex-wrap items-start justify-between gap-3 md:flex">
           <div>
             <h1 className="text-xl font-bold text-primary">{t("mapsTitle")}</h1>
             <p className="mt-1 text-sm text-label">{t("mapsSubtitle")}</p>
           </div>
-          <Button variant="secondary" size="sm" onClick={() => navigate("/chat", { state: { draftQuery: q || t("mapsAskAiDraft") }, viewTransition: true })}>
+          <Button variant="secondary" size="sm" onClick={askAi}>
             <Sparkles className="h-4 w-4" />
             {t("mapsAskAi")}
           </Button>
         </div>
+        <h1 className="sr-only md:hidden">{t("mapsTitle")}</h1>
         <SearchBox
           draft={draft}
           setDraft={setDraft}
@@ -229,7 +235,7 @@ export function MapsPage() {
           }}
           onStart={setStart}
         />
-        <p className="mt-2 text-xs text-label">
+        <p className="mt-2 hidden text-xs text-label md:block">
           {t("mapsTry")}{" "}
           {EXAMPLES.map((ex, i) => (
             <span key={ex}>
@@ -238,7 +244,8 @@ export function MapsPage() {
             </span>
           ))}
         </p>
-        <div className="mt-4 flex flex-wrap gap-2">
+        {/* Phones: one line that scrolls sideways instead of three rows of chips. */}
+        <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:mt-4 md:flex-wrap md:overflow-visible md:px-0 md:pb-0 [&::-webkit-scrollbar]:hidden">
           {KINDS.map(({ kind: k, key, icon: Icon }) => (
             <button
               key={k}
@@ -246,7 +253,7 @@ export function MapsPage() {
               aria-pressed={kind === k}
               onClick={() => update({ cat: k === "all" ? null : k, q: null, place: null })}
               className={cn(
-                "tap relative inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors",
+                "tap relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-sm font-medium transition-colors",
                 kind === k ? "border-brand bg-brand text-white" : "border-border bg-surface text-primary hover:bg-background-2",
               )}
             >
@@ -258,84 +265,88 @@ export function MapsPage() {
       </Card>
 
       {/* The map comes before the details: picking a place changes only what is below it, so the map stays put. */}
-      <div className="space-y-6">
-        <Card id="campus-map" className="scroll-mt-20">
-          <h2 className="mb-3 font-semibold text-primary">{t("mapsMapTitle")}</h2>
-          <CampusMap
-            target={target}
-            // A category chip marks all its places on the map (until one is picked).
-            marked={kind !== "all" ? results : undefined}
-            from={from}
-            start={startRoutable ? start : undefined}
-            showFloor={floorAsk}
-            onFloorChange={setMapFloor}
-            // Clicking the picked place again clears it.
-            onPick={(code) => update({ q: null, cat: null, place: code === target?.code ? null : code }, code !== target?.code)}
-            onPointPick={openPoint}
-            popup={popup}
-            onMore={() => document.getElementById("place-details")?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" })}
-            onStartHere={target && target.code !== startCode ? () => startHere(target.code) : undefined}
-            onClosePopup={() => setMapPick(false)}
-            onClear={() => update({ q: null, place: null })}
-            guide={guide}
-          />
-        </Card>
+      <Card id="campus-map" className="scroll-mt-20 p-3 md:p-6">
+        <h2 className="mb-3 font-semibold text-primary max-md:sr-only">{t("mapsMapTitle")}</h2>
+        <CampusMap
+          target={target}
+          // A category chip marks all its places on the map (until one is picked).
+          marked={kind !== "all" ? results : undefined}
+          from={from}
+          start={startRoutable ? start : undefined}
+          showFloor={floorAsk}
+          onFloorChange={setMapFloor}
+          // Clicking the picked place again clears it.
+          onPick={(code) => update({ q: null, cat: null, place: code === target?.code ? null : code }, code !== target?.code)}
+          onPointPick={openPoint}
+          popup={popup}
+          onMore={() => document.getElementById("place-details")?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" })}
+          onStartHere={target && target.code !== startCode ? () => startHere(target.code) : undefined}
+          onClosePopup={() => setMapPick(false)}
+          onClear={() => update({ q: null, place: null })}
+          guide={guide}
+        />
+      </Card>
 
-        <Card id="place-details" className="scroll-mt-20 space-y-5">
+      {target ? (
+        <Card id="place-details" className="scroll-mt-20 space-y-4 p-4 md:p-6">
           {/* A block's floor (BLOCK_F_2) keeps its block marked in the list. */}
           {(q.trim() || kind !== "all") && !room && (
             <PlaceList
               places={results}
-              selected={target?.code.replace(/^(BLOCK_[A-I])_\d$/, "$1")}
+              selected={target.code.replace(/^(BLOCK_[A-I])_\d$/, "$1")}
               onPick={(p) => {
                 update({ place: p.code });
                 revealMap();
               }}
             />
           )}
-          {target ? (
-            <PlaceDetails
-              target={target}
-              from={from}
-              start={start}
-              startRoutable={startRoutable}
-              mapFloor={mapFloor}
-              onShowFloor={showFloor}
-              onStartHere={target.code !== startCode ? () => startHere(target.code) : undefined}
-              onPlace={(code) => update({ q: null, place: code })}
-            />
-          ) : q.trim() ? (
-            <NotFound q={q} />
-          ) : (
-            <p className="text-sm text-label">{t("mapsEmpty")}</p>
-          )}
+          <PlaceDetails
+            target={target}
+            from={from}
+            start={start}
+            startRoutable={startRoutable}
+            mapFloor={mapFloor}
+            onShowFloor={showFloor}
+            onStartHere={target.code !== startCode ? () => startHere(target.code) : undefined}
+            onPlace={(code) => update({ q: null, place: code })}
+            onClose={() => {
+              setDraft("");
+              update({ q: null, place: null });
+            }}
+            onShowMap={() => revealMap(true)}
+          />
         </Card>
-      </div>
-
-      <Card>
-        <h2 className="mb-4 text-lg font-bold text-primary">{t("mapsPopular")}</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {PLACES.filter((p) => p.popular).map((p) => {
-            const Icon = KIND_ICON[p.kind];
-            return (
-              <button
-                key={p.code}
-                type="button"
-                onClick={() => {
-                  update({ q: null, cat: null, place: p.code });
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-                className="rounded-2xl border border-border bg-surface p-4 text-left transition-colors hover:bg-background-2"
-              >
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-background-2 text-primary"><Icon className="h-5 w-5" /></span>
-                <p className="mt-3 font-semibold text-primary">{p.name[locale]}</p>
-                <p className="mt-1 line-clamp-2 text-sm text-label">{p.where[locale]}</p>
-                {p.contact && <p className="mt-1 text-xs text-label">{p.contact}</p>}
-              </button>
-            );
-          })}
-        </div>
-      </Card>
+      ) : q.trim() ? (
+        <Card id="place-details" className="scroll-mt-20">
+          <NotFound q={q} />
+        </Card>
+      ) : (
+        <Card id="place-details" className="scroll-mt-20 p-4 md:p-6">
+          <h2 className="mb-3 text-base font-bold text-primary md:mb-4 md:text-lg">
+            {kind !== "all" ? t(KINDS.find((k) => k.kind === kind)!.key) : t("mapsPopular")}
+          </h2>
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3 lg:grid-cols-5">
+            {browse.map((p) => {
+              const Icon = KIND_ICON[p.kind];
+              return (
+                <button
+                  key={p.code}
+                  type="button"
+                  onClick={() => {
+                    update({ q: null, place: p.code });
+                    revealMap(true);
+                  }}
+                  className="flex min-w-0 flex-col items-start rounded-2xl border border-border bg-surface p-3 text-left transition-colors hover:bg-background-2 md:p-4"
+                >
+                  <span className={cn("flex h-9 w-9 items-center justify-center rounded-xl", KIND_TONE[p.kind])}><Icon className="h-5 w-5" /></span>
+                  <span className="mt-2 block w-full text-sm font-semibold leading-snug text-primary [overflow-wrap:anywhere] md:mt-3 md:text-base">{p.name[locale]}</span>
+                  <span className="mt-0.5 line-clamp-2 text-xs text-label md:text-sm">{p.where[locale]}</span>
+                </button>
+              );
+            })}
+          </div>
+        </Card>
+      )}
     </div>
   );
 }
@@ -386,7 +397,7 @@ function SearchBox({ draft, setDraft, extra, onSubmit, onPickPlace, onPickRoom }
         setOpen(false);
         onSubmit(e);
       }}
-      className="relative mt-4"
+      className="relative md:mt-4"
     >
       <div className="flex items-center gap-2 rounded-2xl border-2 border-primary/80 bg-surface py-0.5 pl-3 pr-1.5 focus-within:border-brand">
         <Search className="h-5 w-5 shrink-0 text-label" />

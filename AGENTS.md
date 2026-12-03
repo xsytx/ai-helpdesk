@@ -429,6 +429,16 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   `features/locations/places.ts` for now (blocks A–I, lecture halls "bochkas",
   canteen, medical point, services; three languages). A room code like `F205`
   is decoded (block · floor · room); `D117` etc. open the bochka they belong to.
+  Layout (2026-12-04, "map on top", chosen from mockups): a compact search
+  card (on phones no title, subtitle or "Try:" line; categories in one line
+  that scrolls sideways), the map right under it, then either the picked
+  place's card (`PlaceDetails`: icon coloured by kind `KIND_TONE`, × closes
+  it, a "Entrance C → place" bar, one row of actions Route (scrolls to the
+  map) / 3D tour / Photos / Share (`ShareButton big`), the steps, photos,
+  the other 3D views folded, a small "Something wrong here? Report a
+  mistake" link) or, with nothing picked, tiles 2 per row: popular places,
+  or a category's places. The Ask-AI button is on computers only; on phones
+  the corner Barys is the way to ask.
   One map at the top ("Campus map", `CampusMap`, see "One campus map" below)
   shows clickable places (a card on the map; × closes only the card, "Clear
   route" clears the pick) and a route from Entrance C, G or I along walkable
@@ -553,7 +563,7 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   `map_points.tours` JSONB, `026_map_tours.sql`); the server accepts only
   `https://vrmir3d.com/SDU_University_VR/…` (they open in a frame), and the
   card lists `tours.ts` views first, then those of its points; "Nearest toilet / stairs" (closest point of that type on the floor),
-  "Copy link" to a room or place, and in "Report a mistake" an optional tap
+  "Share" (copies the link on computers) to a room or place, and in "Report a mistake" an optional tap
   on the plan = the right spot (`location_reports.suggested_floor/x/y`,
   `suggested` in the API). Editor: a new point can be dragged before it is
   saved; after saving, "add next" offers the next code (F201 → F202); arrow
@@ -732,9 +742,15 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   if imported, else the newest with a note; other programs via
   `?program=`. Programs are picked in `ProgramList` (search by name, language
   or code + a short list that scrolls inside itself, "Courses added" first),
-  both on the first visit and under "Other programs": no native <select>,
+  both on the first visit and in the "Change" sheet (`ProgramSheet`, from the
+  bottom on phones; picking a program browses it, "Change my program" saves
+  your own with its entry year): no native <select>,
   which phones open as a full-screen list of ~100 programs; course search by code or name (`GET /api/courses?q=`,
-  typos via trigrams). A course card `/courses/MAT-101` (`CoursePage`, `GET
+  typos via trigrams). The top card (2026-12-04, "compact header"): search +
+  a "My reviews" icon, the program on one line with "Change", the semesters
+  1…N + "All" in one strip (scrolls sideways on phones, kept on the chosen
+  one; the current one has an amber dot); the list's heading has the
+  semester and an icon menu for the electives' order (`OrderMenu`). A course card `/courses/MAT-101` (`CoursePage`, `GET
   /api/courses/{code}`) shows hours, description and every program/semester
   it is taught in (required, elective slot, or only in an elective list).
   Under the reviews, "Also in semester N" (`SemesterCourses`) lists the

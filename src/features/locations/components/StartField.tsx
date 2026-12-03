@@ -8,7 +8,8 @@ import { ChevronDown, DoorOpen, MapPin, X } from "lucide-react";
 import { useState } from "react";
 import { ENTRANCE_KEY, ENTRANCE_ORDER, parseRoomCode, searchPlaces, type Entrance, type Place, type RoomCode } from "../places";
 
-export function StartField({ from, start, note, extra, onEntrance, onStart }: {
+export function StartField({ from, start, note, extra, onEntrance, onStart, className }: {
+  className?: string;
   from: Entrance;
   /** A room or place the route starts from instead of the entrance. */
   start?: Place | RoomCode;
@@ -37,7 +38,7 @@ export function StartField({ from, start, note, extra, onEntrance, onStart }: {
   };
 
   return (
-    <div className="mt-3">
+    <div className={cn("mt-3", className)}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-semibold uppercase tracking-wide text-label">{t("mapsFrom")}</span>
         <button

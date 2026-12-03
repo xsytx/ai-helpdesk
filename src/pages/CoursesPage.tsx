@@ -17,7 +17,8 @@ import { Button } from "@/shared/ui/Button";
 import { Card } from "@/shared/ui/Card";
 import { Mascot } from "@/shared/ui/Mascot";
 import { PageSkeleton } from "@/shared/ui/Skeleton";
-import { ArrowDownUp, BookOpen, ChevronDown, GraduationCap, MessageSquareText, Search, Shuffle, ThumbsUp, X } from "lucide-react";
+import { ArrowDownUp, ArrowLeftRight, BookOpen, Check, ChevronDown, GraduationCap, MessageSquareText, Search, ThumbsUp, X } from "lucide-react";
+import { createPortal } from "react-dom";
 import { MyReviews } from "@/features/courses/components/MyReviews";
 import { RatingChip } from "@/features/courses/components/RatingChip";
 import { prefersReducedMotion } from "@/shared/lib/motion";
@@ -34,8 +35,6 @@ export function CoursesPage() {
   const { data: programs, isError: programsFailed } = usePrograms();
   const { data: mine, isPending: minePending } = useMyProgram();
   const [choosing, setChoosing] = useState(false);
-  // "Other programs": the searchable list under the program's title.
-  const [browseOpen, setBrowseOpen] = useState(false);
   const [q, setQ] = useState("");
 
   const set = (next: Record<string, string | null>) => {
@@ -76,30 +75,132 @@ export function CoursesPage() {
         Object.values(curriculum.electives).some((l) => l.length > 1)),
   );
 
+  const [sheet, setSheet] = useState(false);
+  const toMine = () => set({ program: null, year: null, track: null, sem: null });
+  const jumpToReviews = () =>
+    document.getElementById("my-reviews")?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  // The semester tabs: 1…N, then "All".
+  const tabs = curriculum
+    ? [...curriculum.semesters.map((s) => ({ id: String(s.number), label: String(s.number) })), { id: "all", label: t("coursesAllSemesters") }]
+    : [];
+  const single = shown.length === 1 ? shown[0] : undefined;
+  // Phones: the strip scrolls sideways; keep the chosen semester in view (semester 7 opens off-screen).
+  const stripRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const strip = stripRef.current;
+    const tab = strip?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!strip || !tab || strip.scrollWidth <= strip.clientWidth) return;
+    const left = tab.offsetLeft - strip.offsetLeft;
+    if (left < strip.scrollLeft || left + tab.offsetWidth > strip.scrollLeft + strip.clientWidth) {
+      strip.scrollLeft = left - (strip.clientWidth - tab.offsetWidth) / 2;
+    }
+  }, [sem, tabs.length]);
+
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <Card>
-        <h1 className="flex items-center gap-2 text-xl font-bold text-primary">
-          <GraduationCap className="h-6 w-6" />
-          {t("courses")}
-        </h1>
-        <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-label">{t("coursesSubtitle")}</p>
+    <div className="mx-auto max-w-4xl space-y-4 md:space-y-6">
+      {/* Phones: search, the program in one line and the semesters, so the courses show on the first screen. */}
+      <Card className="p-4 md:p-6">
+        <div className="mb-4 hidden md:block">
+          <h1 className="flex items-center gap-2 text-xl font-bold text-primary">
+            <GraduationCap className="h-6 w-6" />
+            {t("courses")}
+          </h1>
+          <p className="mt-1 text-sm text-label">{t("coursesSubtitle")}</p>
+        </div>
+        <h1 className="sr-only md:hidden">{t("courses")}</h1>
+        <div className="flex items-start gap-2">
+          <CourseSearch q={q} setQ={setQ} className="min-w-0 flex-1" />
           {/* Jumps to your reviews at the bottom of the page. */}
           <a
             href="#my-reviews"
             onClick={(e) => {
               e.preventDefault();
-              document.getElementById("my-reviews")?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
+              jumpToReviews();
             }}
-            className="tap relative inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-primary hover:bg-background-2"
+            aria-label={t("profileReviewsTab")}
+            title={t("profileReviewsTab")}
+            className="relative inline-flex h-12 min-w-12 shrink-0 items-center justify-center gap-1.5 rounded-2xl border border-border bg-surface px-3 text-sm font-semibold text-primary hover:bg-background-2"
           >
-            <MessageSquareText className="h-3.5 w-3.5" />
-            {t("profileReviewsTab")}
-            {myReviews && myReviews.length > 0 ? <span className="rounded-full bg-brand px-1.5 text-[10px] text-white">{myReviews.length}</span> : null}
+            <MessageSquareText className="h-5 w-5" aria-hidden />
+            <span className="hidden md:inline">{t("profileReviewsTab")}</span>
+            {myReviews && myReviews.length > 0 ? (
+              <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-brand px-1.5 text-center text-[11px] leading-5 text-white md:static md:min-w-0 md:px-1.5 md:text-[10px] md:leading-4">
+                {myReviews.length}
+              </span>
+            ) : null}
           </a>
         </div>
-        <CourseSearch q={q} setQ={setQ} />
+
+        {programCode && program && !choosing ? (
+          <>
+            <div className="mt-4 flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <h2 className="text-lg font-bold leading-snug text-primary">{program.title}</h2>
+                <p className="mt-0.5 text-xs text-label">
+                  {[
+                    t(levelKey(program.level)) + (program.tag ? ` ${program.tag}` : ""),
+                    program.lang,
+                    curriculum ? fill(t("coursesPlanYear"), { year: curriculum.year }) : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  <span className="hidden md:inline">
+                    {[program.faculty ? facultyName(program.faculty, t) : "", program.code].filter(Boolean).map((x) => ` · ${x}`).join("")}
+                  </span>
+                </p>
+                {browsing && mine ? (
+                  <button type="button" onClick={toMine} className="tap relative mt-1 text-xs font-semibold text-brand hover:underline dark:text-primary">
+                    ← {t("coursesBackToMine")}
+                  </button>
+                ) : null}
+              </div>
+              <Button size="sm" variant="secondary" aria-haspopup="dialog" onClick={() => setSheet(true)} className="shrink-0">
+                <ArrowLeftRight className="h-4 w-4" />
+                {t("coursesChange")}
+              </Button>
+            </div>
+            {curriculum && curriculum.tracks.length > 1 ? (
+              <select
+                value={curriculum.track}
+                onChange={(e) => set({ track: e.target.value })}
+                aria-label={t("coursesTrack")}
+                className="mt-2 h-10 max-w-full rounded-xl border border-border bg-surface px-2.5 text-sm text-primary"
+              >
+                {curriculum.tracks.map((tr) => (
+                  <option key={tr} value={tr}>{tr}</option>
+                ))}
+              </select>
+            ) : null}
+            {tabs.length > 0 ? (
+              // One line of semesters that scrolls sideways on narrow phones.
+              <div
+                ref={stripRef}
+                className="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1 pt-1.5 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden"
+                role="tablist"
+                aria-label={t("coursesSemester").replace("{n}", "")}
+              >
+                {tabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={sem === tab.id}
+                    onClick={() => set({ sem: tab.id })}
+                    className={cn(
+                      "relative min-h-11 min-w-11 shrink-0 rounded-xl border px-3 text-sm font-semibold transition-colors",
+                      sem === tab.id ? "border-brand bg-brand text-white" : "border-border bg-surface text-primary hover:bg-background-2",
+                    )}
+                  >
+                    {tab.label}
+                    {nowSemester && tab.id === String(nowSemester) ? (
+                      <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-surface" aria-label={t("coursesNow")} />
+                    ) : null}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </>
+        ) : null}
       </Card>
 
       {programsFailed ? <p className="text-sm text-error">{t("coursesLoadFailed")}</p> : null}
@@ -108,56 +209,16 @@ export function CoursesPage() {
         <ProgramChooser
           programs={programs}
           initial={mine ?? undefined}
-          onDone={(code) => {
+          onDone={() => {
             setChoosing(false);
-            set({ program: null, year: null, track: null, sem: null });
-            void code;
+            toMine();
           }}
           onCancel={mine ? () => setChoosing(false) : undefined}
         />
       ) : null}
 
       {programCode && program && !choosing ? (
-        <Card className="space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="text-lg font-bold text-primary">{program.title}</h2>
-              <p className="mt-0.5 text-xs text-label">
-                {[t(levelKey(program.level)) + (program.tag ? ` ${program.tag}` : ""), program.lang, facultyName(program.faculty, t), program.code]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {browsing && mine ? (
-                <Button size="sm" variant="secondary" onClick={() => set({ program: null, year: null, track: null, sem: null })}>
-                  {t("coursesBackToMine")}
-                </Button>
-              ) : null}
-              <Button size="sm" variant="secondary" aria-expanded={browseOpen} onClick={() => setBrowseOpen((o) => !o)}>
-                <Shuffle className="h-4 w-4" />
-                {t("coursesBrowse")}
-              </Button>
-              {mine ? (
-                <Button size="sm" variant="ghost" onClick={() => setChoosing(true)}>
-                  {t("coursesChangeProgram")}
-                </Button>
-              ) : null}
-            </div>
-          </div>
-          {browseOpen ? (
-            <ProgramList
-              programs={programs ?? []}
-              current={programCode}
-              autoFocus
-              onClose={() => setBrowseOpen(false)}
-              onPick={(code) => {
-                setBrowseOpen(false);
-                if (code !== programCode) set({ program: code, year: null, track: null, sem: "all" });
-              }}
-            />
-          ) : null}
-
+        <Card className="space-y-4 p-4 md:p-6">
           {curriculum ? (
             <>
               {isMine && askedYear && curriculum.year !== askedYear ? (
@@ -165,74 +226,22 @@ export function CoursesPage() {
                   {fill(t("coursesOtherYear"), { year: curriculum.year, entry: askedYear })}
                 </p>
               ) : null}
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={t("coursesSemester").replace("{n}", "")}>
-                  {[{ id: "all", label: t("coursesAllSemesters") }, ...curriculum.semesters.map((s) => ({ id: String(s.number), label: String(s.number) }))].map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={sem === tab.id}
-                      onClick={() => set({ sem: tab.id })}
-                      className={cn(
-                        "relative min-h-10 min-w-10 rounded-xl border px-3 py-1.5 text-sm font-semibold transition-colors",
-                        sem === tab.id ? "border-brand bg-brand text-white" : "border-border bg-surface text-primary hover:bg-background-2",
-                      )}
-                    >
-                      {tab.label}
-                      {nowSemester && tab.id === String(nowSemester) ? (
-                        <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-surface" aria-label={t("coursesNow")} />
-                      ) : null}
-                    </button>
-                  ))}
-                </div>
-                {curriculum.tracks.length > 1 ? (
-                  <select
-                    value={curriculum.track}
-                    onChange={(e) => set({ track: e.target.value })}
-                    aria-label={t("coursesTrack")}
-                    className="rounded-xl border border-border bg-surface px-2.5 py-1.5 text-sm text-primary"
-                  >
-                    {curriculum.tracks.map((tr) => (
-                      <option key={tr} value={tr}>{tr}</option>
-                    ))}
-                  </select>
+              {/* The semester's heading (or "All") with the electives' order. */}
+              <div className="flex items-center justify-between gap-2">
+                {single ? (
+                  <SemesterHeading s={single} now={nowSemester === single.number} as="h2" />
                 ) : (
-                  <span className="text-xs text-label">{curriculum.track} · {curriculum.year}</span>
+                  <h2 className="text-base font-bold text-primary">{t("coursesAllSemestersTitle")}</h2>
                 )}
-                {hasChoices ? (
-                  <label className="relative ml-auto inline-flex items-center">
-                    <span className="sr-only">{t("coursesOrder")}</span>
-                    <ArrowDownUp className="pointer-events-none absolute left-2.5 h-4 w-4 text-label" aria-hidden />
-                    <select
-                      value={order}
-                      onChange={(e) => set({ order: e.target.value || null })}
-                      title={t("coursesOrder")}
-                      className={cn(
-                        "h-9 rounded-xl border bg-surface pl-8 pr-2 text-sm font-semibold text-primary",
-                        order ? "border-brand" : "border-border",
-                      )}
-                    >
-                      {ELECTIVE_ORDERS.map((o) => (
-                        <option key={o.id} value={o.id}>
-                          {o.id ? t(o.key) : `${t("coursesOrder")}: ${t(o.key)}`}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ) : null}
+                {hasChoices ? <OrderMenu order={order} onChange={(o) => set({ order: o || null })} /> : null}
               </div>
               {order && hasChoices ? <p className="-mt-2 text-xs text-label">{t("coursesOrderHint")}</p> : null}
 
               <div className="space-y-5">
                 {shown.map((s) => (
                   <section key={s.number}>
-                    <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-primary">
-                      {fill(t("coursesSemester"), { n: s.number })}
-                      <span className="font-normal text-label">· {fill(t("coursesEcts"), { n: s.ects })}</span>
-                      {nowSemester === s.number ? <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">{t("coursesNow")}</span> : null}
-                    </h3>
-                    <ul className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/60">
+                    {single ? null : <SemesterHeading s={s} now={nowSemester === s.number} as="h3" />}
+                    <ul className={cn("divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/60", !single && "mt-2")}>
                       {s.items.map((it, i) => (
                         <ItemRow key={i} item={it} ratings={curriculum.ratings} order={order} />
                       ))}
@@ -263,6 +272,27 @@ export function CoursesPage() {
         </Card>
       ) : null}
 
+      {sheet && programCode ? (
+        <ProgramSheet
+          programs={programs ?? []}
+          current={programCode}
+          onClose={() => setSheet(false)}
+          onPick={(code) => {
+            setSheet(false);
+            if (code === mine?.program_code) toMine();
+            else if (code !== programCode) set({ program: code, year: null, track: null, sem: "all" });
+          }}
+          onChangeMine={
+            mine
+              ? () => {
+                  setSheet(false);
+                  setChoosing(true);
+                }
+              : undefined
+          }
+        />
+      ) : null}
+
       {/* Every course you reviewed (only you see this: reviews are anonymous to others). */}
       <Card id="my-reviews" className="scroll-mt-20 space-y-3">
         <h2 className="flex items-center gap-2 text-lg font-bold text-primary">
@@ -272,6 +302,135 @@ export function CoursesPage() {
         <MyReviews />
       </Card>
     </div>
+  );
+}
+
+/** "Semester 3 · 30 ECTS  now". */
+function SemesterHeading({ s, now, as: Tag }: { s: { number: number; ects: number }; now: boolean; as: "h2" | "h3" }) {
+  const { t } = useLocale();
+  return (
+    <Tag className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-bold text-primary">
+      {fill(t("coursesSemester"), { n: s.number })}
+      <span className="text-sm font-semibold text-label">· {fill(t("coursesEcts"), { n: s.ects })}</span>
+      {now ? <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-amber-800">{t("coursesNow")}</span> : null}
+    </Tag>
+  );
+}
+
+/** The electives' order: an icon button with a small menu (instead of a wide select). */
+function OrderMenu({ order, onChange }: { order: ElectiveOrder; onChange: (o: ElectiveOrder) => void }) {
+  const { t } = useLocale();
+  const [open, setOpen] = useState(false);
+  const boxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!boxRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", key);
+    };
+  }, [open]);
+  const current = ELECTIVE_ORDERS.find((o) => o.id === order) ?? ELECTIVE_ORDERS[0];
+  return (
+    <div ref={boxRef} className="relative shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`${t("coursesOrder")}: ${t(current.key)}`}
+        title={`${t("coursesOrder")}: ${t(current.key)}`}
+        className={cn(
+          "relative inline-flex h-10 items-center gap-1.5 rounded-xl border bg-surface px-2.5 text-sm font-semibold text-primary hover:bg-background-2",
+          order ? "border-brand" : "border-border",
+        )}
+      >
+        <ArrowDownUp className="h-4 w-4" aria-hidden />
+        <span className="hidden sm:inline">{order ? t(current.key) : t("coursesOrder")}</span>
+        {order ? <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-brand ring-2 ring-surface sm:hidden" aria-hidden /> : null}
+      </button>
+      {open ? (
+        <div role="menu" aria-label={t("coursesOrder")} className="absolute right-0 top-full z-20 mt-1.5 w-60 overflow-hidden rounded-2xl border border-border bg-surface py-1 shadow-lg">
+          <p className="px-3 py-1.5 text-xs font-semibold text-label">{t("coursesOrder")}</p>
+          {ELECTIVE_ORDERS.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={o.id === order}
+              onClick={() => {
+                onChange(o.id);
+                setOpen(false);
+              }}
+              className={cn(
+                "flex min-h-11 w-full items-center justify-between gap-2 px-3 text-left text-sm text-primary hover:bg-background-2",
+                o.id === order && "font-semibold",
+              )}
+            >
+              {t(o.key)}
+              {o.id === order ? <Check className="h-4 w-4 text-brand dark:text-primary" aria-hidden /> : null}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * "Change": the programs in a sheet from the bottom of the screen (a dialog
+ * on computers). Picking one shows its courses; "Change my program" saves a
+ * new one of your own (with its entry year).
+ */
+function ProgramSheet({ programs, current, onPick, onClose, onChangeMine }: {
+  programs: Program[];
+  current: string;
+  onPick: (code: string) => void;
+  onClose: () => void;
+  onChangeMine?: () => void;
+}) {
+  const { t } = useLocale();
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onClose]);
+  // On <body>: the page area is its own layer (page transitions) and would trap it.
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-brand/30 sm:items-center sm:p-4 dark:bg-black/60">
+      <div className="absolute inset-0" aria-hidden onClick={onClose} />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="program-sheet-title"
+        className="relative z-10 w-full max-w-lg rounded-t-3xl bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl sm:p-5"
+      >
+        <span className="mx-auto mb-3 block h-1.5 w-10 rounded-full bg-border sm:hidden" aria-hidden />
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 id="program-sheet-title" className="text-lg font-bold text-primary">{t("coursesProgram")}</h2>
+          <button type="button" onClick={onClose} aria-label={t("close")} className="tap relative rounded-lg p-1.5 text-label hover:bg-background-2">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <ProgramList programs={programs} current={current} autoFocus onPick={onPick} listClassName="max-h-[50vh] sm:max-h-80" />
+        {onChangeMine ? (
+          <Button variant="ghost" size="sm" className="mt-3 w-full" onClick={onChangeMine}>
+            <BookOpen className="h-4 w-4" />
+            {t("coursesChangeProgram")}
+          </Button>
+        ) : null}
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -423,8 +582,10 @@ function ProgramMeta({ p }: { p: Program }) {
  * list of ~100 programs. Programs with courses added come first, then the
  * rest grouped by level and school.
  */
-function ProgramList({ programs, current, onPick, onClose, autoFocus = false }: {
+function ProgramList({ programs, current, onPick, onClose, autoFocus = false, listClassName }: {
   programs: Program[];
+  /** The scrolling list's height (the sheet gives it more room). */
+  listClassName?: string;
   current?: string;
   onPick: (code: string) => void;
   onClose?: () => void;
@@ -490,7 +651,7 @@ function ProgramList({ programs, current, onPick, onClose, autoFocus = false }: 
       {groups.length === 0 ? (
         <p className="px-3 py-3 text-sm text-label">{t("coursesNoProgramFound")}</p>
       ) : (
-        <ul className="max-h-72 overflow-y-auto overscroll-contain">
+        <ul className={cn("max-h-72 overflow-y-auto overscroll-contain", listClassName)}>
           {groups.map(([label, list]) => (
             <li key={label}>
               <p className="sticky top-0 z-[1] bg-background-2 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-label">{label}</p>
@@ -618,7 +779,7 @@ function ProgramChooser({ programs, initial, onDone, onCancel }: {
 }
 
 /** Search any course by code or name; results link to the course. */
-function CourseSearch({ q, setQ }: { q: string; setQ: (v: string) => void }) {
+function CourseSearch({ q, setQ, className }: { q: string; setQ: (v: string) => void; className?: string }) {
   const { t } = useLocale();
   // The full hint doesn't fit a phone's box: a short one there.
   const hint = t(useIsPhone() ? "coursesSearchShort" : "coursesSearchPlaceholder");
@@ -631,7 +792,7 @@ function CourseSearch({ q, setQ }: { q: string; setQ: (v: string) => void }) {
   const { data, isFetching } = search;
   const results = useMemo(() => (debounced.trim().length >= 2 ? (data ?? []) : []), [data, debounced]);
   return (
-    <div className="mt-4">
+    <div className={className}>
       <div className="flex items-center gap-2 rounded-2xl border-2 border-primary/80 bg-surface px-3 py-0.5 focus-within:border-brand">
         <Search className="h-5 w-5 shrink-0 text-label" />
         <input

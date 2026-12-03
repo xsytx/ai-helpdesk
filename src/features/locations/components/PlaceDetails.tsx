@@ -4,8 +4,9 @@ import type { TranslationKey } from "@/i18n/translations";
 import { cn } from "@/shared/lib/cn";
 import { getErrorStatus } from "@/shared/api/client";
 import { Button } from "@/shared/ui/Button";
-import { copyText } from "@/shared/lib/clipboard";
-import { Armchair, ArrowDown, ArrowUp, BookOpen, Building2, Check, CheckCircle2, Clock, ConciergeBell, Crosshair, DoorOpen, Flag, Footprints, Info, Lightbulb, Link2, MapPin, Presentation, Rotate3d, UtensilsCrossed } from "lucide-react";
+import { prefersReducedMotion } from "@/shared/lib/motion";
+import { ShareButton } from "@/features/forum/components/ShareButton";
+import { Armchair, ArrowDown, ArrowUp, BookOpen, Building2, Camera, CheckCircle2, ChevronDown, Clock, ConciergeBell, Crosshair, DoorOpen, Flag, Footprints, Info, Lightbulb, MapPin, Navigation, Presentation, Rotate3d, UtensilsCrossed, X } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useReportLocation, type MapSpot } from "../api";
 import { toursFor, type TourView } from "../tours";
@@ -15,10 +16,22 @@ import { PlacePhotos } from "./PlacePhotos";
 import { TourViewer } from "./TourViewer";
 import { AddPhotoButton, checkPhotos, PhotoThumb } from "@/features/forum/components/Photos";
 import { uploadReportPhoto } from "../photos";
-import { blockOnFloor, blockPlace, floorsOfBlock, type Entrance, type Place, type PlaceKind, type RoomCode, type SchemeBlock } from "../places";
+import { blockOnFloor, blockPlace, ENTRANCE_KEY, floorsOfBlock, type Entrance, type Place, type PlaceKind, type RoomCode, type SchemeBlock } from "../places";
 
 export const KIND_ICON: Record<PlaceKind, typeof Building2> = {
   block: Building2, food: UtensilsCrossed, study: BookOpen, service: ConciergeBell, rest: Armchair, entrance: DoorOpen, tour: Rotate3d, room: Presentation,
+};
+
+/** A place's icon colours by its kind (the same shades in light and dark: globals.css). */
+export const KIND_TONE: Record<PlaceKind, string> = {
+  block: "bg-background-2 text-primary",
+  food: "bg-amber-50 text-amber-700",
+  study: "bg-violet-50 text-violet-700",
+  service: "bg-sky-50 text-sky-700",
+  rest: "bg-green-50 text-green-700",
+  entrance: "bg-red-50 text-red-600",
+  tour: "bg-violet-50 text-violet-700",
+  room: "bg-background-2 text-primary",
 };
 
 const SCHEME_BLOCKS = new Set<string>(["A", "B", "C", "D", "E", "F", "G", "H", "I"]);
@@ -110,7 +123,7 @@ function steps(t: (k: TranslationKey) => string, block: string | undefined, floo
   return out;
 }
 
-export function PlaceDetails({ target, from, start, startRoutable, mapFloor, onShowFloor, onStartHere, onPlace }: {
+export function PlaceDetails({ target, from, start, startRoutable, mapFloor, onShowFloor, onStartHere, onPlace, onClose, onShowMap }: {
   target: Place | RoomCode;
   from: Entrance;
   /** A room or place the route starts from instead of the entrance (chosen above the map). */
@@ -125,6 +138,10 @@ export function PlaceDetails({ target, from, start, startRoutable, mapFloor, onS
   onStartHere?: () => void;
   /** Open another place (a block's floor switch: "BLOCK_F" → "BLOCK_F_2"). */
   onPlace?: (code: string) => void;
+  /** × in the corner: close the card (the place is no longer picked). */
+  onClose?: () => void;
+  /** "Route": bring the map with the route into view. */
+  onShowMap?: () => void;
 }) {
   const { t, locale } = useLocale();
   const room = "room" in target ? target : null;
@@ -178,20 +195,32 @@ export function PlaceDetails({ target, from, start, startRoutable, mapFloor, onS
       : null;
   const floorsInRoute = route ? new Set(route.map((s) => s.floor)).size : 0;
 
+  // Where the route starts, for the bar under the title.
+  const startName = startInfo?.name ?? t(ENTRANCE_KEY[from]);
+  const facts = [
+    block ? fill(t("mapsBlock"), { block }) : "",
+    level !== undefined && !blockFloors ? fill(t("mapsFloor"), { floor: level }) : "",
+    room ? fill(t("mapsRoom"), { room: room.room }) : "",
+  ].filter(Boolean);
+  const [moreTours, setMoreTours] = useState(false);
+  const scrollTo = (id: string) =>
+    document.getElementById(id)?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+  const sharePath = room ? `/navigation?q=${encodeURIComponent(room.code)}` : `/navigation?place=${encodeURIComponent(place!.code)}`;
+  const action = "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-center text-[11px] font-semibold leading-tight transition-colors sm:text-xs";
+
   return (
-    <div className="space-y-5">
-      <div className="flex items-start gap-4">
-        <div className="flex h-16 min-w-16 shrink-0 items-center justify-center rounded-2xl bg-brand px-3 text-lg font-bold text-white">
+    <div className="space-y-4">
+      <div className="flex items-start gap-3">
+        <div className={cn(
+          "flex h-12 min-w-12 shrink-0 items-center justify-center rounded-2xl px-2 text-base font-bold",
+          room || place!.kind === "block" ? "bg-brand text-white" : KIND_TONE[place!.kind],
+        )}>
           {room ? room.code : place!.kind === "block" && block ? block : <PlaceIcon kind={place!.kind} />}
         </div>
-        <div className="min-w-0">
-          <h2 className="text-xl font-bold text-primary">{title}</h2>
-          <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-medium">
-            {block && <Chip>{fill(t("mapsBlock"), { block })}</Chip>}
-            {level !== undefined && !blockFloors && <Chip>{fill(t("mapsFloor"), { floor: level })}</Chip>}
-            {room && <Chip>{fill(t("mapsRoom"), { room: room.room })}</Chip>}
-            {faculty && <Chip tone="sky">{faculty.where[locale]}</Chip>}
-          </div>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg font-bold leading-snug text-primary md:text-xl">{title}</h2>
+          {facts.length ? <p className="mt-0.5 text-sm text-label">{facts.join(" · ")}</p> : null}
+          {faculty && <p className="mt-0.5 text-xs font-medium text-sky-700">{faculty.where[locale]}</p>}
           {/* A block's floors: each is its own place with its own photos (BLOCK_F, BLOCK_F_2…). */}
           {blockFloors ? (
             <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs font-semibold">
@@ -212,20 +241,55 @@ export function PlaceDetails({ target, from, start, startRoutable, mapFloor, onS
               </div>
             </div>
           ) : null}
-          <div className="mt-2 flex flex-wrap items-center gap-1">
-            <CopyLink path={room ? `/navigation?q=${encodeURIComponent(room.code)}` : `/navigation?place=${encodeURIComponent(place!.code)}`} />
-            {onStartHere ? (
-              <button
-                type="button"
-                onClick={onStartHere}
-                className="tap relative inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-semibold text-brand hover:bg-background-2 dark:text-primary"
-              >
-                <MapPin className="h-3.5 w-3.5" />
-                {t("mapsStartHere")}
-              </button>
-            ) : null}
-          </div>
         </div>
+        {onClose ? (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("close")}
+            title={t("close")}
+            className="tap relative -mr-1 -mt-1 rounded-lg p-1.5 text-label hover:bg-background-2 hover:text-primary"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        ) : null}
+      </div>
+
+      {route ? (
+        <p className="flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800">
+          <Footprints className="h-4 w-4 shrink-0" aria-hidden />
+          <span className="min-w-0">
+            {startName} → {room ? room.code : title}
+            {level !== undefined && level !== "1" && !blockFloors ? ` · ${fill(t("mapsFloor"), { floor: level })}` : ""}
+          </span>
+        </p>
+      ) : null}
+
+      {/* The main actions in one row, as in map apps. */}
+      <div className="flex gap-2 sm:max-w-md">
+        {route && onShowMap ? (
+          <button type="button" onClick={onShowMap} className={cn(action, "bg-brand text-white hover:bg-brand-hover")}>
+            <Navigation className="h-5 w-5" aria-hidden />
+            {t("mapsRouteShow")}
+          </button>
+        ) : null}
+        {tours.length > 0 ? (
+          <button type="button" onClick={() => setTourAt(0)} className={cn(action, "bg-background-2 text-primary hover:bg-border/60")}>
+            <Rotate3d className="h-5 w-5" aria-hidden />
+            {t("mapsTourShort")}
+          </button>
+        ) : null}
+        <button type="button" onClick={() => scrollTo("place-photos")} className={cn(action, "bg-background-2 text-primary hover:bg-border/60")}>
+          <Camera className="h-5 w-5" aria-hidden />
+          {t("mapsPhotosShort")}
+        </button>
+        <ShareButton
+          path={sharePath}
+          title={title}
+          label={t("share")}
+          big
+          className={cn(action, "bg-background-2 hover:bg-border/60")}
+        />
       </div>
 
       {room ? (
@@ -242,6 +306,16 @@ export function PlaceDetails({ target, from, start, startRoutable, mapFloor, onS
           {place!.contact && <p className="text-label">{place!.contact}</p>}
         </div>
       )}
+      {onStartHere ? (
+        <button
+          type="button"
+          onClick={onStartHere}
+          className="tap relative -mt-1 inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-semibold text-brand hover:bg-background-2 dark:text-primary"
+        >
+          <MapPin className="h-3.5 w-3.5" />
+          {t("mapsStartHere")}
+        </button>
+      ) : null}
 
       {route && (
         <section>
@@ -294,22 +368,28 @@ export function PlaceDetails({ target, from, start, startRoutable, mapFloor, onS
       )}
 
       {/* key: a new place starts with a fresh "add a photo" */}
-      <PlacePhotos key={`photos-${room ? room.code : place!.code}`} target={target} />
+      <div id="place-photos" className="scroll-mt-20">
+        <PlacePhotos key={`photos-${room ? room.code : place!.code}`} target={target} />
+      </div>
 
       {tours.length > 0 && (
         <div>
-          <button
-            type="button"
-            onClick={() => setTourAt(0)}
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover"
-          >
-            <Rotate3d className="h-4 w-4" />
-            {t("mapsOpenTour")}
-          </button>
+          {/* The first view is the "3D tour" button above; the others fold. */}
           {tours.length > 1 ? (
-            <div className="mt-2.5">
-              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-label">{t("mapsTourMore")}</p>
-              <ul className="flex flex-wrap gap-1.5">
+            <div className="border-t border-border/60 pt-2">
+              <button
+                type="button"
+                onClick={() => setMoreTours((v) => !v)}
+                aria-expanded={moreTours}
+                className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg text-left text-sm font-semibold text-primary"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Rotate3d className="h-4 w-4 text-label" aria-hidden />
+                  {t("mapsTourMore")} · {tours.length - 1}
+                </span>
+                <ChevronDown className={cn("h-4 w-4 text-label transition-transform", moreTours && "rotate-180")} aria-hidden />
+              </button>
+              {moreTours ? <ul className="mt-1.5 flex flex-wrap gap-1.5">
                 {tours.slice(1).map((view, k) => (
                   <li key={view.url}>
                     <button
@@ -322,7 +402,7 @@ export function PlaceDetails({ target, from, start, startRoutable, mapFloor, onS
                     </button>
                   </li>
                 ))}
-              </ul>
+              </ul> : null}
             </div>
           ) : null}
           {tourAt !== undefined ? <TourViewer title={title} views={tours} start={tourAt} onClose={closeTour} /> : null}
@@ -332,27 +412,6 @@ export function PlaceDetails({ target, from, start, startRoutable, mapFloor, onS
       {/* key: a new place starts with a fresh form */}
       <ReportMistake key={`report-${room ? room.code : place!.code}`} target={target} placeCode={room ? room.code : place!.code} placeName={title} from={from} />
     </div>
-  );
-}
-
-/** "Copy link": a link straight to this room or place, to send to a friend. */
-function CopyLink({ path }: { path: string }) {
-  const { t } = useLocale();
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(timer);
-  }, [copied]);
-  return (
-    <button
-      type="button"
-      onClick={async () => setCopied(await copyText(`${window.location.origin}${path}`))}
-      className="tap relative inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-semibold text-brand hover:bg-background-2 dark:text-primary"
-    >
-      {copied ? <Check className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5" />}
-      {copied ? t("mapsLinkCopied") : t("mapsCopyLink")}
-    </button>
   );
 }
 
@@ -420,10 +479,13 @@ function ReportMistake({ target, placeCode, placeName, from }: { target: Place |
   }
   if (!open) {
     return (
-      <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
-        <Flag className="h-4 w-4" />
-        {t("mapsReportMistake")}
-      </Button>
+      <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-label">
+        <Flag className="h-3.5 w-3.5" aria-hidden />
+        {t("mapsReportAsk")}
+        <button type="button" onClick={() => setOpen(true)} className="tap relative font-semibold text-brand hover:underline dark:text-primary">
+          {t("mapsReportMistake")}
+        </button>
+      </p>
     );
   }
   const status = report.isError ? getErrorStatus(report.error) : undefined;
@@ -526,10 +588,3 @@ function PlaceIcon({ kind }: { kind: PlaceKind }) {
   return <Icon className="h-7 w-7" />;
 }
 
-function Chip({ children, tone }: { children: ReactNode; tone?: "sky" }) {
-  return (
-    <span className={cn("rounded-lg px-2 py-1", tone === "sky" ? "bg-sky-50 text-sky-700" : "bg-background-2 text-primary")}>
-      {children}
-    </span>
-  );
-}
