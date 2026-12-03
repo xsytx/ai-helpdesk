@@ -470,10 +470,11 @@ export function ChatPage() {
           <button
             type="button"
             onClick={() => setListOpen(true)}
-            className="tap relative shrink-0 rounded-xl border border-border/60 bg-surface p-2 text-primary hover:bg-background-2 lg:hidden"
-            aria-label={t("chats")}
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-border/60 bg-surface px-2.5 text-sm font-semibold text-primary hover:bg-background-2 lg:hidden"
           >
-            <History className="h-4 w-4" />
+            {/* Named: a bare clock icon wasn't read as "my chats". */}
+            <History className="h-4 w-4" aria-hidden />
+            {t("chats")}
           </button>
           <h1 className="min-w-0 truncate text-xl font-bold text-primary" title={title}>
             {title || " "}
@@ -504,7 +505,7 @@ export function ChatPage() {
               <div>
                 <div className="flex items-center gap-3">
                   <Mascot mood="hello" size="sm" />
-                  <p className="text-sm text-label">{t("askPlaceholder")}</p>
+                  <p className="text-sm text-label">{t("chatGreeting")}</p>
                 </div>
                 <FaqQuickReplies onSelect={sendFaq} disabled={pendingKey !== null} />
               </div>

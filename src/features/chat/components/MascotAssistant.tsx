@@ -281,6 +281,9 @@ function Widget({ pathname, onHide }: { pathname: string; onHide: () => void }) 
   const suggestions = messages.length === 0 ? pageSuggestions(pathname).map((k) => t(k)) : last?.followups ?? [];
 
   return (
+    <>
+      {/* Phones: the page behind the open chat is dimmed (it read as part of the chat); a tap there closes it. */}
+      {open ? <div className="fixed inset-0 z-30 bg-black/30 md:hidden" onClick={() => setOpen(false)} aria-hidden /> : null}
     <div
       className={cn(
         "sdu-assistant fixed bottom-[5.5rem] z-40 flex flex-col items-end gap-2 transition-[transform,opacity] duration-300 md:bottom-5 md:right-5",
@@ -497,5 +500,6 @@ function Widget({ pathname, onHide }: { pathname: string; onHide: () => void }) 
         ) : null}
       </div>
     </div>
+    </>
   );
 }

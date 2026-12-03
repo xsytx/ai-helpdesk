@@ -28,7 +28,10 @@ import { cn } from "@/shared/lib/cn";
 import { getErrorMessage } from "@/shared/api/client";
 import { Button } from "@/shared/ui/Button";
 import { Card } from "@/shared/ui/Card";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Mascot } from "@/shared/ui/Mascot";
+import { SkeletonList } from "@/shared/ui/Skeleton";
+import { SlidersHorizontal } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { usePageTitle } from "@/shared/lib/pageTitle";
 
@@ -182,6 +185,22 @@ export function ModerationPage() {
   const openReports = useReports("open", isStaffRole(user?.role)).data?.total ?? 0;
   const openMapReports = useLocationReports("open", isStaffRole(user?.role)).data?.length ?? 0;
   const reviewsToCheck = useAdminReviews(isStaffRole(user?.role)).data?.length ?? 0;
+  // Phones: the tabs scroll sideways; the open one is kept in view, and a fade
+  // on the right edge shows there are more until the end is reached.
+  const navRef = useRef<HTMLElement>(null);
+  const [moreRight, setMoreRight] = useState(false);
+  const checkMore = () => {
+    const nav = navRef.current;
+    if (nav) setMoreRight(nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4);
+  };
+  useEffect(() => {
+    const nav = navRef.current;
+    const tab = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (nav && tab && nav.scrollWidth > nav.clientWidth) {
+      nav.scrollLeft = tab.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2;
+    }
+    checkMore();
+  }, [section]);
   const badge = (id: SectionId) =>
     id === "moderation" ? pending : id === "reports" ? openReports : id === "map-reports" || id === "map-editor" ? openMapReports : id === "reviews" ? reviewsToCheck : 0;
 
@@ -192,7 +211,13 @@ export function ModerationPage() {
   return (
     <div className={cn("mx-auto space-y-4", section === "map-editor" ? "max-w-6xl" : section === "dashboard" ? "max-w-5xl" : "max-w-3xl")}>
       <h1 className="text-xl font-bold text-primary">{t("adminPanel")}</h1>
-      <nav className="flex gap-1 overflow-x-auto border-b border-border/60 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden" aria-label={t("adminPanel")}>
+      <div className="relative">
+      <nav
+        ref={navRef}
+        onScroll={checkMore}
+        className="relative flex gap-1 overflow-x-auto border-b border-border/60 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden"
+        aria-label={t("adminPanel")}
+      >
         {SECTIONS.map((s) => (
           <button
             key={s.id}
@@ -211,6 +236,10 @@ export function ModerationPage() {
           </button>
         ))}
       </nav>
+      {moreRight ? (
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-page to-transparent sm:hidden" aria-hidden />
+      ) : null}
+      </div>
       {section === "faq" ? (
         <FaqEditor initialDraft={faqDraft} onDraftUsed={() => setFaqDraft(undefined)} />
       ) : section === "reports" ? (
@@ -253,11 +282,14 @@ function ModerationSection() {
   const [range, setRange] = useState<QueueDateRange>({});
   const [sort, setSort] = useState<QueueSort>("new");
   const queue = useModerationQueue(status, range, sort);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const datesSet = Boolean(range.from || range.to);
 
   return (
     <div className="space-y-4">
       <h2 className="text-sm font-semibold text-label">{t("moderationTitle")}</h2>
-      <div className="flex flex-wrap gap-2" role="tablist">
+      {/* Phones: the statuses in one line that scrolls sideways; dates and order behind "Filters". */}
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden" role="tablist">
         {TABS.map((tab) => (
           <button
             key={tab.status}
@@ -266,7 +298,7 @@ function ModerationSection() {
             aria-selected={status === tab.status}
             onClick={() => setStatus(tab.status)}
             className={cn(
-              "rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors",
+              "shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors",
               status === tab.status ? "bg-brand text-white" : "bg-surface text-primary hover:bg-background-2",
             )}
           >
@@ -276,7 +308,17 @@ function ModerationSection() {
         ))}
       </div>
 
-      <div className="flex flex-wrap items-end gap-3 text-sm">
+      <button
+        type="button"
+        onClick={() => setFiltersOpen((v) => !v)}
+        aria-expanded={filtersOpen}
+        className="tap relative inline-flex items-center gap-1.5 rounded-lg text-sm font-semibold text-primary sm:hidden"
+      >
+        <SlidersHorizontal className="h-4 w-4" aria-hidden />
+        {t("moderationFilters")}
+        {datesSet ? <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden /> : null}
+      </button>
+      <div className={cn("flex-wrap items-end gap-3 text-sm sm:flex", filtersOpen ? "flex" : "hidden")}>
         {(["from", "to"] as const).map((key) => (
           <label key={key} className="flex flex-col gap-1 text-xs font-medium text-label">
             {key === "from" ? t("moderationFrom") : t("moderationTo")}
@@ -311,10 +353,13 @@ function ModerationSection() {
         ) : null}
       </div>
 
-      {queue.isLoading ? <p className="text-sm text-label">{t("loading")}</p> : null}
+      {queue.isLoading ? <SkeletonList rows={2} /> : null}
       {queue.isError ? <p className="text-sm text-red-600">{t("moderationLoadFailed")}</p> : null}
       {queue.data && queue.data.items.length === 0 ? (
-        <p className="text-sm text-label">{t("moderationEmpty")}</p>
+        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border py-8 text-center">
+          <Mascot mood={status === "pending" ? "happy" : "idle"} size="sm" />
+          <p className="text-sm font-medium text-label">{t(status === "pending" ? "moderationAllChecked" : "moderationEmpty")}</p>
+        </div>
       ) : null}
       <div className="space-y-3">
         {queue.data?.items.map((item) => <ModerationCard key={item.id} item={item} />)}

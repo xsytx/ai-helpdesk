@@ -48,7 +48,8 @@ export function ConversationList({ activeId, onNavigate }: { activeId?: string; 
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">
+      {/* overflow-x-hidden: the ⋯ buttons' 44px tap layer stuck out 4px and the list moved sideways on phones. */}
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden">
         {data.conversations.length === 0 ? (
           <p className="px-2 py-1 text-sm text-label">{t("chatListEmpty")}</p>
         ) : (

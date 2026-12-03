@@ -964,6 +964,13 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   role is translated (`roleStudent/Moderator/Admin`). A course's "Where it is
   taught" on phones: program · language · year, one chip per semester (level,
   code and the slot's name from `sm:` up).
+  Admin panel on phones: the tabs scroll sideways with a fade on the right
+  while more follow, and the open tab is scrolled into view; the queue's
+  statuses are one sideways line, dates and order sit behind "Filters", and an
+  empty queue shows Barys ("All checked"). The chat's list button is named
+  "Chats"; the chat list never scrolls sideways (`overflow-x-hidden`: the ⋯
+  buttons' tap layer stuck out). Barys's open corner chat dims the page on
+  phones, a tap there closes it. People lists load with `SkeletonRows`.
 - **Browser storage** goes through `shared/lib/storage.ts` (`safeStorage`,
   `safeSession`), which never throws.
 - **Commit messages** have no AI co-author/attribution lines.

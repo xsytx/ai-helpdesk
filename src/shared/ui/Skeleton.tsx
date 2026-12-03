@@ -26,6 +26,22 @@ export function SkeletonList({ rows = 3, className }: { rows?: number; className
   );
 }
 
+/** Thin rows (a circle and a name), shaped like a list of people. */
+export function SkeletonRows({ rows = 3, className }: { rows?: number; className?: string }) {
+  return (
+    <div className={cn("space-y-1", className)} aria-hidden>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="flex items-center gap-3 px-2 py-2">
+          <SkeletonBlock className="h-4 w-4" />
+          <SkeletonBlock className="h-8 w-8 rounded-full" />
+          <SkeletonBlock className="h-4 flex-1" />
+          <SkeletonBlock className="h-4 w-8" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** A whole page loading: Barys with "Loading…", a title bar and a few cards. */
 export function PageSkeleton({ rows = 3, title = true, className }: { rows?: number; title?: boolean; className?: string }) {
   const { t } = useLocale();
