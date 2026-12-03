@@ -24,7 +24,8 @@ import { corridorPath } from "../upstairs";
 import { CampusLayer } from "./CampusLayer";
 import { FloorPlan } from "./FloorPlan";
 
-const LEGEND: PointType[] = ["room", "toilet", "stairs", "entrance", "canteen", "medical"];
+// Pins in the legend; entrance and medical are drawn as their own marks below.
+const LEGEND: PointType[] = ["room", "toilet", "stairs", "elevator", "canteen"];
 /** The helpers a student asks for, and which point types count. */
 const HELPERS: { id: "toilet" | "stairs"; types: PointType[]; key: "mapsNearestToilet" | "mapsNearestStairs" }[] = [
   { id: "toilet", types: ["toilet"], key: "mapsNearestToilet" },
@@ -164,6 +165,8 @@ export function CampusMap({ target, marked, from, start, showFloor, onFloorChang
   const [full, setFull] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
   const legendRef = useRef<HTMLParagraphElement>(null);
+  // A touch screen moves the map with two fingers (cooperative), a mouse by dragging.
+  const touch = useMemo(() => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches, []);
   useEffect(() => {
     if (!full) return;
     const onKey = (e: KeyboardEvent) => {
@@ -409,6 +412,7 @@ export function CampusMap({ target, marked, from, start, showFloor, onFloorChang
             }
             declutter
             paths={walks}
+            noZoomHint={!!(showRoute && guide && !popup)}
             loading={!points && !pointsFailed}
             controls={
               <button
@@ -588,23 +592,44 @@ export function CampusMap({ target, marked, from, start, showFloor, onFloorChang
           legendOpen ? "flex" : "hidden md:flex",
         )}
       >
-        {layered && !upper ? (
-          <>
-            {route ? <Dot className="bg-accent" label={t("mapsLegendRoute")} /> : null}
-            <Dot className="bg-red-600" label={t("mapsLegendEntrance")} />
-            {campus ? <Dot className="bg-amber-500" label={t("mapsHalls")} /> : null}
-          </>
+        {/* Each mark as the map draws it: several share a colour (the route,
+            rooms and halls are orange, entrances and medical red), the shape
+            tells them apart. */}
+        {route ? (
+          <Swatch label={t("mapsLegendRoute")}>
+            <svg viewBox="0 0 20 8" className="h-2 w-5" aria-hidden>
+              <path d="M1 4h18" stroke="var(--color-accent)" strokeWidth="2.5" strokeDasharray="4 3" strokeLinecap="round" />
+            </svg>
+          </Swatch>
         ) : null}
-        {/* Entrances are already in the legend when the campus layer draws them. */}
-        {LEGEND.filter((type) => !(layered && !upper && type === "entrance")).map((type) => (
-          <span key={type} className="inline-flex items-center gap-1">
+        <Swatch label={t("mapsLegendEntrance")}>
+          <span className="h-3 w-3 rounded-full border-2 border-white bg-[#dc2626] shadow-[0_0_0_1px_rgba(0,0,0,.15)]" />
+        </Swatch>
+        {layered && !upper && campus ? (
+          <>
+            <Swatch label={t("mapsHalls")}>
+              <span className="h-3.5 w-3.5 rounded-full border-2 border-[#d97706]/70 bg-[#fde68a]/60" />
+            </Swatch>
+            <Swatch label={t("mapTypeMedical")}>
+              <span className="flex h-3.5 w-3.5 items-center justify-center rounded-[4px] bg-[#dc2626] text-[10px] font-bold leading-none text-white">+</span>
+            </Swatch>
+          </>
+        ) : (
+          <Swatch label={t("mapTypeMedical")}>
+            <span className="h-2.5 w-2.5 rounded-full" style={{ background: TYPE_META.medical.color }} />
+          </Swatch>
+        )}
+        {LEGEND.map((type) => (
+          <Swatch key={type} label={t(TYPE_META[type].key)}>
             <span className="h-2.5 w-2.5 rounded-full" style={{ background: TYPE_META[type].color }} />
-            {t(TYPE_META[type].key)}
-          </span>
+          </Swatch>
         ))}
-        <span>· {t("mapsFloorPlanHint")}</span>
       </p>
-      {campus && !upper && !full ? <p className="mt-1 hidden text-[11px] text-label md:block">{t("mapsSchemeNote")}</p> : null}
+      {/* How to move it: on its own line, for the device in hand. */}
+      <p className={cn("mt-1.5 text-[11px] text-label", legendOpen ? "block" : "hidden md:block")}>
+        {t(touch && !full ? "mapsHintTouch" : "mapsHintMouse")}
+        {campus && !upper && !full ? <span className="hidden md:inline"> {t("mapsSchemeNote")}</span> : null}
+      </p>
     </section>
   );
   // Full screen goes on <body>: the page area is its own layer and would trap it.
@@ -618,10 +643,10 @@ export function CampusMap({ target, marked, from, start, showFloor, onFloorChang
   );
 }
 
-function Dot({ className, label }: { className: string; label: string }) {
+function Swatch({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1">
-      <span className={cn("h-2.5 w-2.5 rounded-full", className)} />
+    <span className="inline-flex items-center gap-1.5">
+      <span className="flex w-5 shrink-0 items-center justify-center">{children}</span>
       {label}
     </span>
   );

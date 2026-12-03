@@ -535,7 +535,11 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   pins and entrances (several pins of one place: no room names, the place's
   tag names it); pin names never overlap (`nameSpot` in `FloorPlan`: above
   the pin, else below, else left out); a full-screen button (portalled to `<body>`); the
-  legend folds; Barys waits while the plan or the pins load. The upstairs part of the
+  legend folds (its marks are drawn as on the map, `Swatch`: the route,
+  rooms and halls share orange and entrances and medical red, the shape
+  tells them apart; the how-to-move line under it depends on the pointer:
+  two fingers on touch screens); the "zoom in to see rooms" note hides while
+  Barys shows the way (`noZoomHint`, same corner); Barys waits while the plan or the pins load. The upstairs part of the
   route is the elevator → room walk (see split-level wings).
 - **Map extras (`020_map_extras.sql`).** Students: tapping a pin opens what it
   stands for with its full card (photos, 3D tour, link; `openPoint` in

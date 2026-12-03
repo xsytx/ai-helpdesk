@@ -75,6 +75,8 @@ export interface FloorPlanProps {
   /** Walks on this floor (plan pixels): drawn like the floor-1 route, under the pins. */
   paths?: { x: number; y: number }[][];
   className?: string;
+  /** No "Zoom in to see rooms" note (Barys is showing the way in that spot). */
+  noZoomHint?: boolean;
 }
 
 /** Zoomed out further than this (plan pixels per screen pixel), small pins are hidden. */
@@ -83,7 +85,7 @@ const DECLUTTER_K = 4.5;
 export function FloorPlan({
   floor, points, highlight = [], secondary = [], dimOthers = false, selectedId, reported = {}, block, focus, onPointClick, onPlanClick, picking,
   onPointMove, draft, onDraftMove, ghost, wheelZoom, layer, declutter = false, loading = false, controls, paths, className,
-  cooperative = false,
+  cooperative = false, noZoomHint = false,
 }: FloorPlanProps) {
   const { t } = useLocale();
   const dark = useTheme().resolved === "dark";
@@ -531,7 +533,7 @@ export function FloorPlan({
         </div>
       ) : null}
 
-      {sparse && hidden > 0 && !waiting ? (
+      {sparse && hidden > 0 && !waiting && !noZoomHint ? (
         <p className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-surface/95 px-3 py-1 text-[11px] font-semibold text-label shadow-sm">
           {t("mapsZoomForPins")}
         </p>
