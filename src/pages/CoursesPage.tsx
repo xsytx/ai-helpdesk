@@ -34,7 +34,6 @@ export function CoursesPage() {
   const { data: myReviews } = useMyReviews();
   const { data: programs, isError: programsFailed } = usePrograms();
   const { data: mine, isPending: minePending } = useMyProgram();
-  const [choosing, setChoosing] = useState(false);
   const [q, setQ] = useState("");
 
   const set = (next: Record<string, string | null>) => {
@@ -49,9 +48,11 @@ export function CoursesPage() {
   const browsing = params.get("program");
   const programCode = browsing ?? mine?.program_code;
   const program = programs?.find((p) => p.code === programCode);
-  const isMine = Boolean(mine && programCode === mine.program_code);
+  const yearParam = Number(params.get("year")) || 0;
+  // Your own program and entry year (the same program in another year is just browsing).
+  const isMine = Boolean(mine && programCode === mine.program_code && (!yearParam || yearParam === mine.entry_year));
   // The student's own entry year when that curriculum exists, else the newest.
-  const askedYear = Number(params.get("year")) || (isMine ? mine!.entry_year : 0);
+  const askedYear = yearParam || (isMine ? mine!.entry_year : 0);
   const year = program && askedYear && program.years.includes(askedYear) ? askedYear : 0;
   const track = params.get("track") ?? "";
   const { data: loaded, isPending: loadedPending, isError: curriculumFailed } = useCurriculum(programCode, year, track);
@@ -131,7 +132,7 @@ export function CoursesPage() {
           </a>
         </div>
 
-        {programCode && program && !choosing ? (
+        {programCode && program ? (
           <>
             <div className="mt-4 flex items-start gap-3">
               <div className="min-w-0 flex-1">
@@ -205,23 +206,19 @@ export function CoursesPage() {
 
       {programsFailed ? <p className="text-sm text-error">{t("coursesLoadFailed")}</p> : null}
 
-      {!minePending && programs && (choosing || (!mine && !browsing)) ? (
+      {!minePending && programs && !mine && !browsing ? (
         <ProgramChooser
           programs={programs}
           initial={mine ?? undefined}
-          onDone={() => {
-            setChoosing(false);
-            toMine();
-          }}
-          onCancel={mine ? () => setChoosing(false) : undefined}
+          onDone={toMine}
         />
       ) : null}
 
-      {programCode && program && !choosing ? (
+      {programCode && program ? (
         <Card className="space-y-4 p-4 md:p-6">
           {curriculum ? (
             <>
-              {isMine && askedYear && curriculum.year !== askedYear ? (
+              {askedYear && curriculum.year !== askedYear ? (
                 <p className="rounded-xl bg-background-2 px-3 py-2 text-xs text-label">
                   {fill(t("coursesOtherYear"), { year: curriculum.year, entry: askedYear })}
                 </p>
@@ -276,20 +273,18 @@ export function CoursesPage() {
         <ProgramSheet
           programs={programs ?? []}
           current={programCode}
+          currentYear={askedYear || curriculum?.year || mine?.entry_year || latestEntryYear()}
+          mine={mine ?? undefined}
           onClose={() => setSheet(false)}
-          onPick={(code) => {
+          onView={(code, y) => {
             setSheet(false);
-            if (code === mine?.program_code) toMine();
-            else if (code !== programCode) set({ program: code, year: null, track: null, sem: "all" });
+            if (mine && code === mine.program_code && y === mine.entry_year) toMine();
+            else set({ program: code, year: String(y), track: code === programCode ? track || null : null, sem: null });
           }}
-          onChangeMine={
-            mine
-              ? () => {
-                  setSheet(false);
-                  setChoosing(true);
-                }
-              : undefined
-          }
+          onSaved={() => {
+            setSheet(false);
+            toMine();
+          }}
         />
       ) : null}
 
@@ -384,19 +379,35 @@ function OrderMenu({ order, onChange }: { order: ElectiveOrder; onChange: (o: El
   );
 }
 
+/** The newest entry year: before September, this year's first-years haven't started yet. */
+const latestEntryYear = () => {
+  const now = new Date();
+  return now.getMonth() + 1 >= 9 ? now.getFullYear() : now.getFullYear() - 1;
+};
+/** Entry years to choose from, newest first (no future years). */
+const entryYears = () => Array.from({ length: 7 }, (_, i) => latestEntryYear() - i);
+
 /**
- * "Change": the programs in a sheet from the bottom of the screen (a dialog
- * on computers). Picking one shows its courses; "Change my program" saves a
- * new one of your own (with its entry year).
+ * "Change": the entry year and the program in a sheet from the bottom of the
+ * screen (a dialog on computers), with both buttons always in view: save them
+ * as your own program, or only look at that program's courses.
  */
-function ProgramSheet({ programs, current, onPick, onClose, onChangeMine }: {
+function ProgramSheet({ programs, current, currentYear, mine, onView, onSaved, onClose }: {
   programs: Program[];
   current: string;
-  onPick: (code: string) => void;
+  currentYear: number;
+  mine?: { program_code: string; entry_year: number };
+  onView: (code: string, year: number) => void;
+  onSaved: () => void;
   onClose: () => void;
-  onChangeMine?: () => void;
 }) {
   const { t } = useLocale();
+  const save = useSetMyProgram();
+  const years = entryYears();
+  const [code, setCode] = useState(current);
+  const [year, setYear] = useState(Math.min(currentYear, years[0]));
+  const already = Boolean(mine && mine.program_code === code && mine.entry_year === year);
+  const yearsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -404,6 +415,10 @@ function ProgramSheet({ programs, current, onPick, onClose, onChangeMine }: {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [onClose]);
+  useEffect(() => {
+    // The chosen year in view on narrow phones.
+    yearsRef.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, []);
   // On <body>: the page area is its own layer (page transitions) and would trap it.
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-brand/30 sm:items-center sm:p-4 dark:bg-black/60">
@@ -416,18 +431,59 @@ function ProgramSheet({ programs, current, onPick, onClose, onChangeMine }: {
       >
         <span className="mx-auto mb-3 block h-1.5 w-10 rounded-full bg-border sm:hidden" aria-hidden />
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 id="program-sheet-title" className="text-lg font-bold text-primary">{t("coursesProgram")}</h2>
+          <h2 id="program-sheet-title" className="text-lg font-bold text-primary">{t("coursesProgramAndYear")}</h2>
           <button type="button" onClick={onClose} aria-label={t("close")} className="tap relative rounded-lg p-1.5 text-label hover:bg-background-2">
             <X className="h-5 w-5" />
           </button>
         </div>
-        <ProgramList programs={programs} current={current} autoFocus onPick={onPick} listClassName="max-h-[50vh] sm:max-h-80" />
-        {onChangeMine ? (
-          <Button variant="ghost" size="sm" className="mt-3 w-full" onClick={onChangeMine}>
-            <BookOpen className="h-4 w-4" />
-            {t("coursesChangeProgram")}
-          </Button>
-        ) : null}
+        <p id="sheet-year" className="mb-1.5 text-xs font-semibold text-label">{t("coursesEntryYear")}</p>
+        <div
+          ref={yearsRef}
+          role="radiogroup"
+          aria-labelledby="sheet-year"
+          className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden"
+        >
+          {years.map((y) => (
+            <button
+              key={y}
+              type="button"
+              role="radio"
+              aria-checked={y === year}
+              onClick={() => setYear(y)}
+              className={cn(
+                "min-h-10 shrink-0 rounded-xl border px-3 text-sm font-semibold transition-colors",
+                y === year ? "border-brand bg-brand text-white" : "border-border bg-surface text-primary hover:bg-background-2",
+              )}
+            >
+              {y}
+            </button>
+          ))}
+        </div>
+        <p className="mb-1.5 mt-3 text-xs font-semibold text-label">{t("coursesProgram")}</p>
+        <ProgramList programs={programs} current={code} onPick={setCode} listClassName="max-h-[38vh] sm:max-h-72" />
+        {save.isError ? <p className="mt-2 text-sm text-error">{t("coursesAdminFailed")}</p> : null}
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row-reverse">
+          {already ? (
+            <Button className="w-full sm:flex-1" onClick={() => onView(code, year)}>
+              <BookOpen className="h-4 w-4" />
+              {t("coursesShowMine")}
+            </Button>
+          ) : (
+            <>
+              <Button
+                className="w-full sm:flex-1"
+                disabled={save.isPending}
+                onClick={() => save.mutate({ program_code: code, entry_year: year }, { onSuccess: onSaved })}
+              >
+                <BookOpen className="h-4 w-4" />
+                {t("coursesSaveAsMine")}
+              </Button>
+              <Button variant="secondary" className="w-full sm:flex-1" onClick={() => onView(code, year)}>
+                {t("coursesJustView")}
+              </Button>
+            </>
+          )}
+        </div>
       </div>
     </div>,
     document.body,
@@ -595,6 +651,14 @@ function ProgramList({ programs, current, onPick, onClose, autoFocus = false, li
   const [find, setFind] = useState("");
   const boxRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  // The chosen program in view inside the list (it may be far down), without moving the page.
+  useEffect(() => {
+    const list = listRef.current;
+    const item = list?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (list && item) list.scrollTop = item.offsetTop - list.clientHeight / 3;
+    // Once, when the list opens.
+  }, []);
   useEffect(() => {
     if (!autoFocus) return;
     inputRef.current?.focus({ preventScroll: true });
@@ -651,7 +715,7 @@ function ProgramList({ programs, current, onPick, onClose, autoFocus = false, li
       {groups.length === 0 ? (
         <p className="px-3 py-3 text-sm text-label">{t("coursesNoProgramFound")}</p>
       ) : (
-        <ul className={cn("max-h-72 overflow-y-auto overscroll-contain", listClassName)}>
+        <ul ref={listRef} className={cn("relative max-h-72 overflow-y-auto overscroll-contain", listClassName)}>
           {groups.map(([label, list]) => (
             <li key={label}>
               <p className="sticky top-0 z-[1] bg-background-2 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-label">{label}</p>
@@ -691,11 +755,8 @@ function ProgramChooser({ programs, initial, onDone, onCancel }: {
 }) {
   const { t } = useLocale();
   const save = useSetMyProgram();
-  const now = new Date();
-  // Before September, this year's first-years haven't started yet.
-  const latest = now.getMonth() + 1 >= 9 ? now.getFullYear() : now.getFullYear() - 1;
-  // No future years: the newest is this autumn's first-years.
-  const years = Array.from({ length: 7 }, (_, i) => latest - i);
+  const latest = latestEntryYear();
+  const years = entryYears();
   const [code, setCode] = useState(initial?.program_code ?? "");
   const [year, setYear] = useState(Math.min(initial?.entry_year ?? latest, latest));
   const field = "mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm text-primary outline-none focus:border-brand";

@@ -745,8 +745,10 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   `?program=`. Programs are picked in `ProgramList` (search by name, language
   or code + a short list that scrolls inside itself, "Courses added" first),
   both on the first visit and in the "Change" sheet (`ProgramSheet`, from the
-  bottom on phones; picking a program browses it, "Change my program" saves
-  your own with its entry year): no native <select>,
+  bottom on phones: entry year chips, then the program list scrolled to the
+  chosen one, and both buttons always in view: "Save as my program" (`PUT
+  /api/me/program`) or "Just look" (`?program=&year=`; your own program in
+  another year is browsing too, `isMine` needs the year to match)): no native <select>,
   which phones open as a full-screen list of ~100 programs; course search by code or name (`GET /api/courses?q=`,
   typos via trigrams). The top card (2026-12-04, "compact header"): search +
   a "My reviews" icon, the program on one line with "Change", the semesters
