@@ -400,6 +400,19 @@ function ElectiveLists({ lists, ratings, order }: { lists: Record<string, Course
 /** A program's line in lists: "Computer Science · EN (10107)". */
 const programLabel = (p: Program) => `${p.title} · ${p.lang}${p.tag ? ` · ${p.tag}` : ""} (${p.code})`;
 
+/** Under a program's name: its level (Bachelor, Master…) and school, so the
+ * level is never left to a group heading that may be scrolled away. */
+function ProgramMeta({ p }: { p: Program }) {
+  const { t } = useLocale();
+  return (
+    <span className="block truncate text-xs text-label">
+      <span className="font-semibold text-primary/80">{t(levelKey(p.level))}{p.tag ? ` ${p.tag}` : ""}</span>
+      {" · "}
+      {facultyName(p.faculty, t)}
+    </span>
+  );
+}
+
 /**
  * A program picker that works on phones: a search box (name, language or
  * code; every word a word start) over a short list that scrolls inside
@@ -487,10 +500,13 @@ function ProgramList({ programs, current, onPick, onClose, autoFocus = false }: 
                       aria-current={p.code === current ? "true" : undefined}
                       className={cn(
                         "flex min-h-11 w-full items-center px-3 py-2 text-left text-sm text-primary hover:bg-background-2",
-                        p.code === current && "bg-brand/10 font-semibold",
+                        p.code === current && "bg-brand/10",
                       )}
                     >
-                      {programLabel(p)}
+                      <span className="min-w-0">
+                        <span className={cn("block", p.code === current && "font-semibold")}>{programLabel(p)}</span>
+                        <ProgramMeta p={p} />
+                      </span>
                     </button>
                   </li>
                 ))}
@@ -557,7 +573,14 @@ function ProgramChooser({ programs, initial, onDone, onCancel }: {
               }}
               className={cn(field, "flex items-center justify-between gap-2 text-left font-normal")}
             >
-              <span className={cn("min-w-0 truncate", !chosen && "text-placeholder")}>{chosen ? programLabel(chosen) : t("coursesPickProgram")}</span>
+              {chosen ? (
+                <span className="min-w-0">
+                  <span className="block truncate">{programLabel(chosen)}</span>
+                  <ProgramMeta p={chosen} />
+                </span>
+              ) : (
+                <span className="min-w-0 truncate text-placeholder">{t("coursesPickProgram")}</span>
+              )}
               <ChevronDown className="h-4 w-4 shrink-0 text-label" aria-hidden />
             </button>
           )}
