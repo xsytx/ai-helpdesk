@@ -87,6 +87,17 @@ export function AnswerList({
     );
   };
 
+  // "Solution" on the accepted answer, "Top answer" on the first one while none is accepted.
+  const answerLabel = (isSolution: boolean, isTop: boolean) =>
+    isSolution ? (
+      <span className="inline-flex items-center gap-0.5 text-[11px] font-bold uppercase tracking-wide text-green-700">
+        <CheckCircle2 className="h-3 w-3" aria-hidden />
+        {t("solution")}
+      </span>
+    ) : isTop ? (
+      <span className="text-[11px] font-bold uppercase tracking-wide text-accent">{t("topAnswer")}</span>
+    ) : null;
+
   // The question's author marks (or unmarks) the solution: an answer or a reply.
   const acceptButton = (a: Answer) => {
     if (!isAuthor || a.moderationStatus === "held" || a.moderationStatus === "rejected") return null;
@@ -145,26 +156,28 @@ export function AnswerList({
               isSolution ? "border-green-300 ring-1 ring-green-200" : "border-border/50",
             )}
           >
-            <div className="flex flex-col items-center gap-1 pt-1">
+            {/* From sm: the like and the label in a column on the left. Phones
+                keep the width for the text: the label goes above the author and
+                the like joins Reply and Share, as in the replies. */}
+            <div className="hidden flex-col items-center gap-1 pt-1 sm:flex">
               {likeButton(answer)}
-              {isSolution ? (
-                <span className="inline-flex items-center gap-0.5 text-[11px] font-bold uppercase tracking-wide text-green-700">
-                  <CheckCircle2 className="h-3 w-3" aria-hidden />
-                  {t("solution")}
-                </span>
-              ) : index === 0 && !accepted ? (
-                <span className="text-[11px] font-bold uppercase tracking-wide text-accent">
-                  {t("topAnswer")}
-                </span>
-              ) : null}
+              {answerLabel(isSolution, index === 0 && !accepted)}
             </div>
             <div className="min-w-0 flex-1">
+              {isSolution || (index === 0 && !accepted) ? (
+                <div className="mb-1.5 sm:hidden">{answerLabel(isSolution, !isSolution)}</div>
+              ) : null}
               <AnswerContent
                 threadId={threadId}
                 answer={answer}
                 locale={locale}
                 onReply={replyTo(answer.id, answer)}
-                actions={acceptButton(answer)}
+                actions={
+                  <>
+                    <span className="-ml-2 sm:hidden">{likeButton(answer)}</span>
+                    {acceptButton(answer)}
+                  </>
+                }
                 changedAfterAccepted={changedAfterAccepted(answer)}
               />
               {repliesOf.get(answer.id)?.length ? (

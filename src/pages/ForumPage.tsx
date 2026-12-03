@@ -72,7 +72,8 @@ export function ForumPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <Card>
+      {/* Phones: narrower sides, so the questions get the width. */}
+      <Card className="max-sm:px-3">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-xl font-bold text-primary">{t("discussionForum")}</h1>
           <div className="flex flex-wrap items-center gap-2">

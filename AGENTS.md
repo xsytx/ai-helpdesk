@@ -74,6 +74,8 @@ npx tsc -b                          # frontend type check (there is no lint/test
 npx vite build                      # production build
 npm run dev                         # Vite on :5173, proxies /api to :8080 (backend in Docker)
 bash scripts/backup.sh              # database + uploaded files -> ../backups (outside the repo, newest 10 kept)
+# demo chats for the admin dashboard (8 demo.chat01..08 students, no password); remove with demo-dashboard-cleanup.sql:
+docker exec -i sdu_ai_helpdesk-db-1 psql -U campus_forum -d campus_forum < scripts/demo-dashboard.sql
 ```
 
 Restoring a backup is described at the top of `scripts/backup.sh`. Backups
@@ -880,13 +882,24 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   touch screen one finger scrolls the page (a tap still picks), two fingers
   move and zoom it (a non-passive touch listener stops the page for them), and
   a one-finger drag shows "Use two fingers to move the map"; full screen and
-  the editor keep one-finger panning. Course rows are clickable as a whole (the name's link
+  the editor keep one-finger panning. Forum on phones (below `sm`): the author's avatar
+  sits small on the name line and the post uses the full width (list cards,
+  the question); an answer's like moves from its left column into the action
+  row and "Solution"/"Top answer" goes above the author. Course rows are clickable as a whole (the name's link
   `::after` covers the row); semester tabs are 40px.
 - **Browser storage** goes through `shared/lib/storage.ts` (`safeStorage`,
   `safeSession`), which never throws.
 - **Commit messages** have no AI co-author/attribution lines.
 
 ## Gotchas
+
+- **Local load testing (Sprint 7 / Story 20).** The test kit and rerun/cleanup
+  instructions live in `loadtest/README.md`; generated evidence is ignored under
+  `loadtest/results/` (keep it locally for demos). The override disables SMTP
+  and uses a delayed local LLM stub (answering in the prompt's language). Runs per
+  level: `run-levels.ps1` + `report-levels.mjs`. CPU caps are per container, not a shared
+  two-CPU server budget. Cleanup also needs the day's `ai_calls` rows deleted. Do not test the live server without explicit permission.
+  Raw k6 summaries can contain setup JWTs; share sanitized demo outputs only.
 
 - `nginx.conf` compresses text (JS, CSS, JSON, SVG) but must never compress
   the live streams (`text/event-stream`, `application/x-ndjson`): don't add

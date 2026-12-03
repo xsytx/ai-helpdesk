@@ -87,7 +87,7 @@ export function ThreadDetailPage() {
       <ThreadCardFull thread={thread} />
       <HighlightFromAddress ready={!answersLoading} />
 
-      <Card>
+      <Card className="max-sm:px-3">
         <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-lg font-bold text-primary">
             {t("answers")} ({thread.answerCount})
@@ -165,14 +165,15 @@ function ThreadCardFull({ thread }: { thread: Thread }) {
   }
 
   return (
-    <Card id="question">
+    <Card id="question" className="max-sm:px-4">
       {reporting ? <ReportDialog target={{ kind: "thread", id: thread.id }} onClose={() => setReporting(false)} /> : null}
-      <div className="flex gap-3">
-        <Link viewTransition to={`/users/${thread.authorId}`} aria-label={thread.authorName} className="tap relative shrink-0">
-          <UserAvatar userId={thread.authorId} name={thread.authorName} avatar={thread.authorAvatar} />
+      {/* Phones: the avatar on the name line and the question across the full
+          width; from sm: the avatar in its own column beside it. */}
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5 sm:items-start sm:gap-x-3">
+        <Link viewTransition to={`/users/${thread.authorId}`} aria-label={thread.authorName} className="tap relative shrink-0 sm:row-span-2">
+          <UserAvatar userId={thread.authorId} name={thread.authorName} avatar={thread.authorAvatar} className="h-8 w-8 text-[10px] sm:h-9 sm:w-9 sm:text-xs" />
         </Link>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 items-start justify-between gap-2">
             <p className="text-xs text-label">
               <Link viewTransition to={`/users/${thread.authorId}`} className="tap relative font-medium text-primary hover:underline">
                 {thread.authorName}
@@ -196,6 +197,7 @@ function ThreadCardFull({ thread }: { thread: Thread }) {
               ) : null}
             </div>
           </div>
+        <div className="col-span-2 min-w-0 sm:col-span-1 sm:col-start-2">
           <HiddenPostNotice status={thread.moderationStatus} authorId={thread.authorId} className="my-2" />
           {mode === "edit" ? (
             <form className="mt-2 space-y-3" onSubmit={save}>

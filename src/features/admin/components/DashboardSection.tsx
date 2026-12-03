@@ -113,6 +113,7 @@ export function DashboardSection({ onMakeFaq, onOpenSection }: {
             <Row key={i}
               main={q.question || "—"}
               sub={`${times > 1 ? `${plural(times, "dashTimes")} · ` : ""}${q.context ? `${t("insightsEarlier")}: ${q.context} · ` : ""}${formatRelativeTime(q.at, locale)}`}
+              ai={q.answer}
               action={q.question ? <MakeFaq onClick={() => onMakeFaq(insightToFaqDraft(q, "unanswered"))} /> : null}
             />
           ))}
@@ -122,7 +123,8 @@ export function DashboardSection({ onMakeFaq, onOpenSection }: {
           {sameOnce(data.disliked).map(({ item: q, times }, i) => (
             <Row key={i}
               main={q.question || "—"}
-              sub={`${times > 1 ? `${plural(times, "dashTimes")} · ` : ""}${q.answer ? `AI: ${q.answer} · ` : ""}${formatRelativeTime(q.at, locale)}`}
+              sub={`${times > 1 ? `${plural(times, "dashTimes")} · ` : ""}${formatRelativeTime(q.at, locale)}`}
+              ai={q.answer}
               action={q.question ? <MakeFaq onClick={() => onMakeFaq(insightToFaqDraft(q, "disliked"))} /> : null}
             />
           ))}
@@ -310,11 +312,19 @@ function ListCard({ icon, title, hint, more, children, wide }: {
   );
 }
 
-function Row({ main, sub, action }: { main: ReactNode; sub: string; action?: ReactNode }) {
+// `ai`: the AI's reply to the question, two lines at most (the full text is
+// in the "AI chat" section).
+function Row({ main, sub, action, ai }: { main: ReactNode; sub: string; action?: ReactNode; ai?: string }) {
   return (
     <li className="flex items-center gap-2 py-2">
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 text-sm font-medium text-primary">{main}</p>
+        {ai ? (
+          <p className="mt-0.5 line-clamp-2 text-xs text-primary/75">
+            <span className="font-semibold">AI: </span>
+            {ai}
+          </p>
+        ) : null}
         <p className="truncate text-xs text-label">{sub}</p>
       </div>
       {action}

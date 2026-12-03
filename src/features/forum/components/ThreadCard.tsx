@@ -34,19 +34,26 @@ export function ThreadCard({ thread, highlightWords = [] }: { thread: Thread; hi
   // The whole card opens the question (the title's link covers it, ::after),
   // while like and share work right in the list, as in Threads or Reddit
   // (they sit above that layer; buttons can't be inside a link).
+  // Phones: a small avatar on the name line and the post across the full
+  // width; from sm: the avatar in its own column beside the post.
   return (
     <li>
-      <div className="relative flex gap-3 rounded-xl p-2 transition-colors hover:bg-background-2/80">
-        <UserAvatar userId={thread.authorId} name={thread.authorName} avatar={thread.authorAvatar} />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className="text-sm font-semibold text-primary">{thread.authorName}</span>
-            <span className="text-xs text-label">{time}</span>
-            {matchLabel ? (
-              <span className="rounded-full bg-background-2 px-2 py-0.5 text-[11px] font-medium text-label">{t(matchLabel)}</span>
-            ) : null}
-          </div>
-          <p className="mt-0.5 text-sm font-medium text-primary">
+      <div className="relative grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 rounded-xl p-2 transition-colors hover:bg-background-2/80 sm:items-start sm:gap-x-3">
+        <UserAvatar
+          userId={thread.authorId}
+          name={thread.authorName}
+          avatar={thread.authorAvatar}
+          className="h-6 w-6 text-[9px] sm:row-span-2 sm:h-9 sm:w-9 sm:text-xs"
+        />
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span className="text-sm font-semibold text-primary">{thread.authorName}</span>
+          <span className="text-xs text-label">{time}</span>
+          {matchLabel ? (
+            <span className="rounded-full bg-background-2 px-2 py-0.5 text-[11px] font-medium text-label">{t(matchLabel)}</span>
+          ) : null}
+        </div>
+        <div className="col-span-2 min-w-0 sm:col-span-1 sm:col-start-2">
+          <p className="mt-1 text-sm font-medium text-primary sm:mt-0.5">
             <Link viewTransition to={`/forum/${thread.id}`} className="after:absolute after:inset-0 after:rounded-xl after:content-['']">
               {highlight(thread.title, highlightWords)}
             </Link>
