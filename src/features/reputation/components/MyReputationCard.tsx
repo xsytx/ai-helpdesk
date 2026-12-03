@@ -5,7 +5,7 @@ import { CheckCircle2, MessageCircle, ThumbsUp } from "lucide-react";
 import { LEVEL_KEY, LevelBadge } from "./LevelBadge";
 
 /** Settings: your points, level and how far the next level is. */
-export function MyReputationCard() {
+export function MyReputationCard({ bare = false }: { bare?: boolean } = {}) {
   const { t, plural } = useLocale();
   const { data: rep } = useMyReputation();
   if (!rep) return null;
@@ -14,13 +14,15 @@ export function MyReputationCard() {
   const progress = rep.nextLevelAt ? Math.min(100, ((rep.points - from) / (rep.nextLevelAt - from)) * 100) : 100;
   const nextLevel = (Object.keys(LEVEL_FROM) as (keyof typeof LEVEL_FROM)[]).find((l) => LEVEL_FROM[l] === rep.nextLevelAt);
 
-  return (
-    <Card>
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-bold text-primary">{t("myReputation")}</h2>
-        <LevelBadge level={rep.level} className="px-2 py-1 text-xs" />
-      </div>
-      <p className="mt-2 text-3xl font-bold text-primary">{plural(rep.points, "points")}</p>
+  const body = (
+    <>
+      {bare ? null : (
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-primary">{t("myReputation")}</h2>
+          <LevelBadge level={rep.level} className="px-2 py-1 text-xs" />
+        </div>
+      )}
+      <p className={bare ? "text-3xl font-bold text-primary" : "mt-2 text-3xl font-bold text-primary"}>{plural(rep.points, "points")}</p>
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-background-2" role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}>
         <div className="h-full rounded-full bg-brand transition-[width] duration-500" style={{ width: `${progress}%` }} />
       </div>
@@ -43,6 +45,8 @@ export function MyReputationCard() {
         ))}
       </div>
       <p className="mt-3 text-[11px] leading-snug text-label">{t("pointsRules")}</p>
-    </Card>
+    </>
   );
+  // bare: inside a folding section of Settings, which has the title.
+  return bare ? body : <Card>{body}</Card>;
 }

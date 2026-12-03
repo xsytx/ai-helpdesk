@@ -7,7 +7,7 @@ import { PasswordHint, passwordProblemMessage } from "@/shared/ui/PasswordHint";
 import { useState, type FormEvent } from "react";
 import { usePasswordChange, WRONG_CURRENT_PASSWORD } from "../api";
 
-export function PasswordChangeForm() {
+export function PasswordChangeForm({ bare = false }: { bare?: boolean } = {}) {
   const { t } = useLocale();
   const { user } = useAuth();
   const personal = [emailName(user?.email), user?.name ?? ""];
@@ -64,7 +64,7 @@ export function PasswordChangeForm() {
 
   return (
     <form className="space-y-4" onSubmit={handleSubmit} noValidate>
-      <h2 className="text-lg font-bold text-primary">{t("changePassword")}</h2>
+      {bare ? null : <h2 className="text-lg font-bold text-primary">{t("changePassword")}</h2>}
       <PasswordField
         id="current-password"
         label={t("currentPassword")}

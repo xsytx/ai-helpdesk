@@ -957,6 +957,13 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   like · Follow · Save · share, each named (the bare bell and bookmark at
   the top were unclear). Course rows are clickable as a whole (the name's link
   `::after` covers the row); semester tabs are 40px.
+  Profile header on phones: avatar + name (badges on their own line), "Edit
+  profile" full width under it. Settings: the account card, then "My
+  reputation", "Profile photo" and "Change password" folded into rows
+  (`Fold`; those components take `bare`), so "Log out" is in reach; the
+  role is translated (`roleStudent/Moderator/Admin`). A course's "Where it is
+  taught" on phones: program · language · year, one chip per semester (level,
+  code and the slot's name from `sm:` up).
 - **Browser storage** goes through `shared/lib/storage.ts` (`safeStorage`,
   `safeSession`), which never throws.
 - **Commit messages** have no AI co-author/attribution lines.

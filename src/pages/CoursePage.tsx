@@ -129,7 +129,11 @@ export function CoursePage() {
                   >
                     {p.program_title} · {p.lang}
                   </Link>
-                  <span className="text-label"> · {t(levelKey(p.level))} · {p.program_code} · {p.year}{p.track && !/^main/i.test(p.track) ? ` · ${p.track}` : ""}</span>
+                  {/* Phones: just the entry year; the level and portal code on wider screens. */}
+                  <span className="text-label">
+                    <span className="max-sm:hidden"> · {t(levelKey(p.level))} · {p.program_code}</span> · {p.year}
+                    {p.track && !/^main/i.test(p.track) ? ` · ${p.track}` : ""}
+                  </span>
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     {list.map((x, i) => (
                       <span
@@ -141,7 +145,19 @@ export function CoursePage() {
                         }
                       >
                         {x.semester > 0 ? `${fill(t("coursesSemester"), { n: x.semester })} · ` : ""}
-                        {x.kind ? (x.semester > 0 ? `${t(kindKey(x.kind))}${x.label ? ` (${x.label})` : ""}` : `${t("courseInList")}: ${t(kindKey(x.kind))}`) : t("courseRequired")}
+                        {x.kind ? (
+                          x.semester > 0 ? (
+                            <>
+                              {t(kindKey(x.kind))}
+                              {/* The slot's own name ("Track electives 2") repeats the kind: computers only. */}
+                              {x.label ? <span className="max-sm:hidden"> ({x.label})</span> : null}
+                            </>
+                          ) : (
+                            `${t("courseInList")}: ${t(kindKey(x.kind))}`
+                          )
+                        ) : (
+                          t("courseRequired")
+                        )}
                       </span>
                     ))}
                   </div>

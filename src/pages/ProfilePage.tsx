@@ -48,24 +48,28 @@ export function ProfilePage() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <Card>
-        <div className="flex flex-wrap items-center gap-4">
-          <UserAvatar userId={p.id} name={p.name} avatar={p.avatar} className="h-20 w-20 text-2xl" />
-          <div className="min-w-0 flex-1">
-            <h1 className="flex flex-wrap items-center gap-2 text-xl font-bold text-primary">
-              {p.name}
-              <LevelBadge level={p.reputation.level} points={p.reputation.points} className="px-2 py-1 text-xs" />
-              {p.staff ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-brand px-2 py-1 text-xs font-semibold text-white">
-                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
-                  {t("profileStaff")}
-                </span>
-              ) : null}
-            </h1>
-            {p.major ? <p className="mt-0.5 text-sm text-label">{p.major}</p> : null}
-            <p className="mt-0.5 text-xs text-label">{t("profileJoined").replace("{date}", joined)}</p>
+        {/* Phones: "Edit profile" goes under the name across the full width (beside it, it
+            squeezed the name to one word a line and covered the level badge). */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 flex-1 items-center gap-4">
+            <UserAvatar userId={p.id} name={p.name} avatar={p.avatar} className="h-16 w-16 shrink-0 text-xl sm:h-20 sm:w-20 sm:text-2xl" />
+            <div className="min-w-0 flex-1">
+              <h1 className="text-xl font-bold text-primary [overflow-wrap:anywhere]">{p.name}</h1>
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                <LevelBadge level={p.reputation.level} points={p.reputation.points} className="px-2 py-1 text-xs" />
+                {p.staff ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-brand px-2 py-1 text-xs font-semibold text-white">
+                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
+                    {t("profileStaff")}
+                  </span>
+                ) : null}
+              </div>
+              {p.major ? <p className="mt-1 text-sm text-label">{p.major}</p> : null}
+              <p className="mt-1 text-xs text-label">{t("profileJoined").replace("{date}", joined)}</p>
+            </div>
           </div>
           {isMe ? (
-            <Button asChild size="sm" variant="secondary">
+            <Button asChild size="sm" variant="secondary" className="w-full sm:w-auto">
               <Link viewTransition to="/settings">
                 <Settings className="h-4 w-4" />
                 {t("profileEdit")}

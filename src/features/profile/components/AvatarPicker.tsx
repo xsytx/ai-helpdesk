@@ -16,7 +16,7 @@ const selectedClass = "ring-2 ring-primary";
 type Draft = { preset: string } | { photo: File; preview: string };
 
 /** Settings: choose a preset avatar or upload a photo. Saved to the account. */
-export function AvatarPicker() {
+export function AvatarPicker({ bare = false }: { bare?: boolean } = {}) {
   const { user } = useAuth();
   const { t } = useLocale();
   const saved = useMyAvatar();
@@ -76,7 +76,7 @@ export function AvatarPicker() {
       <div className="flex items-center gap-4">
         <Avatar name={user?.name ?? ""} src={shown} className="h-16 w-16 text-lg" />
         <div className="min-w-0">
-          <h2 className="text-lg font-bold text-primary">{t("profilePicture")}</h2>
+          {bare ? null : <h2 className="text-lg font-bold text-primary">{t("profilePicture")}</h2>}
           <p className="text-sm text-label">{t("profilePictureHint")}</p>
         </div>
       </div>

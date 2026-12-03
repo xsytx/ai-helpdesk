@@ -1,3 +1,4 @@
+import { SkeletonList } from "@/shared/ui/Skeleton";
 import { LoadError } from "@/shared/ui/LoadError";
 import { useTopHelpers, type HelpersPeriod } from "@/features/reputation/api";
 import { UserAvatar } from "@/features/profile/components/UserAvatar";
@@ -62,7 +63,7 @@ export function TopHelpers() {
       {query.isError && !query.data ? (
         <LoadError onRetry={() => void query.refetch()} retrying={query.isFetching} />
       ) : isPending ? (
-        <p className="mt-4 text-sm text-label">{t("loading")}</p>
+        <SkeletonList rows={3} className="mt-4" />
       ) : helpers.length === 0 ? (
         <p className="mt-4 text-sm text-label">{t("helpersEmpty")}</p>
       ) : (

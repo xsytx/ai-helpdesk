@@ -12,7 +12,10 @@ import { useTheme, type ThemeChoice } from "@/shared/lib/theme";
 import { cn } from "@/shared/lib/cn";
 import { useAssistantVisible } from "@/features/chat/components/MascotAssistant";
 import { Mascot } from "@/shared/ui/Mascot";
-import { Compass, Monitor, Moon, ShieldCheck, Sun } from "lucide-react";
+import { Award, ChevronDown, Compass, Image as ImageIcon, KeyRound, Monitor, Moon, ShieldCheck, Sun } from "lucide-react";
+import { useMyReputation } from "@/features/reputation/api";
+import type { TranslationKey } from "@/i18n/translations";
+import { useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { usePageTitle } from "@/shared/lib/pageTitle";
 
@@ -21,6 +24,30 @@ const THEMES: { value: ThemeChoice; icon: typeof Sun; label: "themeSystem" | "th
   { value: "light", icon: Sun, label: "themeLight" },
   { value: "dark", icon: Moon, label: "themeDark" },
 ];
+
+/** The account's role in the reader's language (the database keeps "user", "moderator", "admin"). */
+const ROLE_KEY: Record<string, TranslationKey> = { user: "roleStudent", moderator: "roleModerator", admin: "roleAdmin" };
+
+/** A settings section folded into one row; a tap opens it. */
+function Fold({ icon: Icon, title, hint, children }: { icon: typeof Sun; title: string; hint?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Card className="p-0 md:p-0">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-5 py-3 text-left md:px-6"
+      >
+        <Icon className="h-5 w-5 shrink-0 text-label" aria-hidden />
+        <span className="min-w-0 flex-1 font-semibold text-primary">{title}</span>
+        {hint ? <span className="shrink-0 text-sm text-label">{hint}</span> : null}
+        <ChevronDown className={cn("h-5 w-5 shrink-0 text-label transition-transform", open && "rotate-180")} aria-hidden />
+      </button>
+      {open ? <div className="border-t border-border/60 px-5 pb-5 pt-4 md:px-6 md:pb-6">{children}</div> : null}
+    </Card>
+  );
+}
 
 /** Light / dark / like the system. */
 function ThemePicker() {
@@ -87,8 +114,9 @@ function AssistantSwitch() {
 
 export function SettingsPage() {
   const { user, logout } = useAuth();
-  const { t } = useLocale();
+  const { t, plural } = useLocale();
   usePageTitle(t("settings"));
+  const { data: rep } = useMyReputation();
   const navigate = useNavigate();
 
   if (!user) return <Navigate to="/login" replace />;
@@ -104,7 +132,7 @@ export function SettingsPage() {
           </div>
           <div>
             <dt className="text-label">{t("roleLabel")}</dt>
-            <dd className="font-medium capitalize text-primary">{user.role}</dd>
+            <dd className="font-medium text-primary">{t(ROLE_KEY[user.role] ?? "roleStudent")}</dd>
           </div>
         </dl>
         <div className="mt-4 flex items-center justify-between">
@@ -134,13 +162,16 @@ export function SettingsPage() {
           </Button>
         ) : null}
       </Card>
-      <MyReputationCard />
-      <Card>
-        <AvatarPicker />
-      </Card>
-      <Card>
-        <PasswordChangeForm />
-      </Card>
+      {/* Rarely needed: folded into rows, so the page stays short and "Log out" is in reach. */}
+      <Fold icon={Award} title={t("myReputation")} hint={rep ? plural(rep.points, "points") : undefined}>
+        <MyReputationCard bare />
+      </Fold>
+      <Fold icon={ImageIcon} title={t("profilePicture")}>
+        <AvatarPicker bare />
+      </Fold>
+      <Fold icon={KeyRound} title={t("changePassword")}>
+        <PasswordChangeForm bare />
+      </Fold>
       <Button variant="secondary" className="w-full" onClick={logout}>
         {t("logOut")}
       </Button>
