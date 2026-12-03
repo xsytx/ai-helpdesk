@@ -31,10 +31,19 @@ export function ReplyForm({
   threadId,
   replyTo,
   onDone,
+  inputId = "reply-body",
+  onPosted,
+  hideLabel = false,
 }: {
   threadId: string;
   replyTo?: ReplyTarget;
   onDone?: () => void;
+  /** The answer box's id (the phone composer has its own form). */
+  inputId?: string;
+  /** An answer was published (the phone composer then closes). */
+  onPosted?: () => void;
+  /** The composer's sheet has its own heading. */
+  hideLabel?: boolean;
 }) {
   const { user } = useAuth();
   const { t } = useLocale();
@@ -83,6 +92,7 @@ export function ReplyForm({
         void qc.invalidateQueries({ queryKey: forumKeys.thread(threadId) });
       }
       setPhotos([]);
+      if (result.kind === "published") onPosted?.();
     } catch (err) {
       const r = restrictionFrom(err);
       if (r) setRestricted(r);
@@ -123,10 +133,10 @@ export function ReplyForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-2">
       <MutedNotice restriction={restricted} />
-      <label htmlFor="reply-body" className="text-sm font-medium text-label">
+      <label htmlFor={inputId} className={hideLabel ? "sr-only" : "text-sm font-medium text-label"}>
         {t("yourAnswer")}
       </label>
-      <PostEditor id="reply-body" value={body} onChange={setBody} placeholder={t("answerPlaceholder")} rows={3} />
+      <PostEditor id={inputId} value={body} onChange={setBody} placeholder={t("answerPlaceholder")} rows={3} />
       {notice ? <ModerationNoticeCard notice={notice} /> : null}
       {error ? (
         <p className="text-xs text-error" role="alert">

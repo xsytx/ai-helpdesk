@@ -7,7 +7,9 @@ import { isQuestionLiked, useAnswers, useFollowThread, useLikeQuestion, useSaveT
 import { LikeButton } from "@/features/forum/components/LikeButton";
 import { ShareButton } from "@/features/forum/components/ShareButton";
 import { useAuth } from "@/app/AuthContext";
-import { Bell, BellOff, Bookmark } from "lucide-react";
+import { Bell, BellRing, Bookmark, PenLine, X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { cn } from "@/shared/lib/cn";
 import { DeleteConfirm, PostActionErrorText, PostMenu, usePostPermissions } from "@/features/forum/components/PostMenu";
 import { TagChip, TagPicker } from "@/features/forum/components/TagInput";
 import { PostEditor } from "@/features/forum/components/PostEditor";
@@ -113,10 +115,79 @@ export function ThreadDetailPage() {
         )}
       </Card>
 
-      <Card>
+      {/* Computers: the answer form under the answers. Phones: the composer pinned at the bottom. */}
+      <Card id="answer-form" className="hidden scroll-mt-20 md:block">
         <ReplyForm threadId={threadId} />
       </Card>
+      <AnswerComposer threadId={threadId} />
     </div>
+  );
+}
+
+/**
+ * Phones, as in Reddit or Threads: a "write an answer" box pinned above the
+ * bottom bar (left of Barys); a tap opens the answer form in a sheet from
+ * the bottom. The sheet stays mounted while closed, so an unfinished answer
+ * is kept; it closes once the answer is published. It sits on the visible
+ * part of the screen, above the on-screen keyboard (iOS keeps fixed things
+ * under it otherwise).
+ */
+function AnswerComposer({ threadId }: { threadId: string }) {
+  const { t } = useLocale();
+  const { user } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [lift, setLift] = useState(0);
+  useEffect(() => {
+    if (!open) return;
+    const box = document.getElementById("reply-body-phone") as HTMLTextAreaElement | null;
+    box?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    const vv = window.visualViewport;
+    const place = () => vv && setLift(Math.max(0, window.innerHeight - vv.height - vv.offsetTop));
+    place();
+    vv?.addEventListener("resize", place);
+    vv?.addEventListener("scroll", place);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      vv?.removeEventListener("resize", place);
+      vv?.removeEventListener("scroll", place);
+    };
+  }, [open]);
+  if (!user) return null;
+  // On <body>: the page area is its own layer (page transitions).
+  return createPortal(
+    <div className="md:hidden">
+      {!open ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="fixed bottom-[5.5rem] left-3 right-[4.25rem] z-40 flex h-12 items-center gap-2.5 rounded-full border border-border bg-surface px-4 text-left text-sm text-placeholder shadow-lg"
+        >
+          <PenLine className="h-4 w-4 shrink-0 text-label" aria-hidden />
+          <span className="truncate">{t("answerPlaceholder")}</span>
+        </button>
+      ) : null}
+      <div className={open ? "fixed inset-0 z-50" : "hidden"}>
+        <div className="absolute inset-0 bg-brand/30 dark:bg-black/60" aria-hidden onClick={() => setOpen(false)} />
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="composer-title"
+          style={{ bottom: lift }}
+          className="absolute inset-x-0 max-h-[85vh] overflow-y-auto rounded-t-3xl bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl"
+        >
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 id="composer-title" className="text-base font-bold text-primary">{t("yourAnswer")}</h2>
+            <button type="button" onClick={() => setOpen(false)} aria-label={t("close")} className="tap relative rounded-lg p-1.5 text-label hover:bg-background-2">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+          <ReplyForm threadId={threadId} inputId="reply-body-phone" hideLabel onPosted={() => setOpen(false)} />
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -186,8 +257,6 @@ function ThreadCardFull({ thread }: { thread: Thread }) {
               <EditedMark kind="thread" id={thread.id} editedAt={thread.editedAt} canSeeHistory={canDelete} />
             </p>
             <div className="flex items-center gap-1">
-              <SaveButton threadId={thread.id} />
-              <FollowButton threadId={thread.id} />
               {mode === "view" ? (
                 <PostMenu
                   canEdit={canEdit}
@@ -252,7 +321,9 @@ function ThreadCardFull({ thread }: { thread: Thread }) {
               ) : null}
               {/* Liking the question orders the forum's "Top" (the lists show the count). */}
               {thread.moderationStatus === "ok" || thread.moderationStatus === undefined ? (
-                <div className="-ml-2 mt-3 flex items-center gap-1">
+                // Like, follow, save and share in one row, each with its name (the bare
+                // bell and bookmark at the top weren't clear); share is an icon on phones.
+                <div className="-ml-2 mt-3 flex flex-wrap items-center min-[360px]:gap-0.5 sm:gap-1">
                   <LikeButton
                     likes={thread.score}
                     active={questionLiked}
@@ -261,7 +332,9 @@ function ThreadCardFull({ thread }: { thread: Thread }) {
                     label={questionLiked ? t("unlikeAnswer") : t("likeQuestion")}
                     onClick={() => user && likeQuestion.mutate({ userId: user.id, scoreBefore: thread.score, liked: questionLiked })}
                   />
-                  <ShareButton path={`/forum/${thread.id}`} title={thread.title} />
+                  <FollowButton threadId={thread.id} />
+                  <SaveButton threadId={thread.id} />
+                  <ShareButton path={`/forum/${thread.id}`} title={thread.title} compact />
                 </div>
               ) : null}
               {mode === "confirmDelete" ? (
@@ -315,14 +388,13 @@ function SaveButton({ threadId }: { threadId: string }) {
       aria-pressed={saved}
       onClick={() => save.mutate(!saved)}
       title={saved ? t("unsaveThread") : t("saveThread")}
-      aria-label={saved ? t("unsaveThread") : t("saveThread")}
-      className={
-        saved
-          ? "inline-flex items-center rounded-lg bg-background-2 p-1.5 text-primary hover:bg-background-2-hover"
-          : "tap relative inline-flex items-center rounded-lg border border-border/70 p-1.5 text-label hover:bg-background-2 hover:text-primary"
-      }
+      className={cn(
+        "tap relative inline-flex items-center gap-1 rounded-lg px-1 py-1 text-xs font-semibold transition-colors hover:bg-background-2 min-[360px]:px-1.5 sm:px-2",
+        saved ? "text-brand dark:text-primary" : "text-label hover:text-primary",
+      )}
     >
-      <Bookmark className={saved ? "h-3.5 w-3.5 fill-current" : "h-3.5 w-3.5"} />
+      <Bookmark className={saved ? "h-3.5 w-3.5 fill-current" : "h-3.5 w-3.5"} aria-hidden />
+      <span className="whitespace-nowrap">{saved ? t("savedShort") : t("saveShort")}</span>
     </button>
   );
 }
@@ -340,15 +412,13 @@ function FollowButton({ threadId }: { threadId: string }) {
       aria-pressed={subscribed}
       onClick={() => follow.mutate(!subscribed)}
       title={subscribed ? t("unfollowThreadHint") : t("followThreadHint")}
-      className={
-        subscribed
-          ? "tap relative inline-flex items-center gap-1 rounded-lg bg-background-2 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-background-2-hover"
-          : "tap relative inline-flex items-center gap-1 rounded-lg border border-border/70 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-background-2"
-      }
+      className={cn(
+        "tap relative inline-flex items-center gap-1 rounded-lg px-1 py-1 text-xs font-semibold transition-colors hover:bg-background-2 min-[360px]:px-1.5 sm:px-2",
+        subscribed ? "text-brand dark:text-primary" : "text-label hover:text-primary",
+      )}
     >
-      {subscribed ? <BellOff className="h-3.5 w-3.5" /> : <Bell className="h-3.5 w-3.5" />}
-      {/* On a phone just the bell: the text would squeeze the author line. */}
-      <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">{subscribed ? t("unfollowThread") : t("followThread")}</span>
+      {subscribed ? <BellRing className="h-3.5 w-3.5" aria-hidden /> : <Bell className="h-3.5 w-3.5" aria-hidden />}
+      <span className="whitespace-nowrap">{subscribed ? t("unfollowThread") : t("followThread")}</span>
     </button>
   );
 }

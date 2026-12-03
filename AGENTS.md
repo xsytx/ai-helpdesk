@@ -269,8 +269,8 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   `ShareButton`: on phones (`pointer: coarse`) the system share sheet, else
   the link is copied; questions, answers and replies (`#answer-<id>`, which
   scrolls there and blinks) have it.
-- **Saved questions (`015_saved_restrict.sql`, `saved_threads`).** The
-  bookmark next to "Следить" (`PUT/DELETE /api/threads/{id}/save`; the
+- **Saved questions (`015_saved_restrict.sql`, `saved_threads`).** "Save"
+  next to "Follow" under the question (`PUT/DELETE /api/threads/{id}/save`; the
   question page gets `saved`); your own profile has a "Сохранённые" tab
   (`GET /api/me/saved`), visible only to you.
 - **Mute and ban (staff, `015_saved_restrict.sql`).** On a student's
@@ -944,7 +944,15 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   list and under answers is an icon on phones (`ShareButton compact`); the
   answer form is the box + one row of a small "Photo" button
   (`PhotoPicker compact`) and Send; `PostEditor`'s "@ to mention" hint
-  shows only while writing. Course rows are clickable as a whole (the name's link
+  shows only while writing. On a question's page, phones answer as in
+  Reddit or Threads: a "write an answer" box pinned above the bottom bar,
+  left of Barys (`AnswerComposer`, portalled); a tap opens the answer form in
+  a sheet from the bottom (kept mounted while closed, so a draft survives;
+  closes once published; lifted above the on-screen keyboard with
+  `visualViewport`). The form under the answers is for computers only
+  (`#answer-form`, `md:block`); the phone's box is `#reply-body-phone`. The question's row under its text is
+  like · Follow · Save · share, each named (the bare bell and bookmark at
+  the top were unclear). Course rows are clickable as a whole (the name's link
   `::after` covers the row); semester tabs are 40px.
 - **Browser storage** goes through `shared/lib/storage.ts` (`safeStorage`,
   `safeSession`), which never throws.
