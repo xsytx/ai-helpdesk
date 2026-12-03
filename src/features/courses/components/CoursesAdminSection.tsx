@@ -19,7 +19,7 @@ import { curriculumFromFile, curriculumFromPaste } from "../portalPage";
 import { DescriptionsImport, paced } from "./DescriptionsImport";
 import { MissingDescriptions } from "./MissingDescriptions";
 
-const field = "w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-primary outline-none focus:border-brand";
+const field = "min-h-11 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-primary outline-none focus:border-brand";
 
 export function CoursesAdminSection() {
   return (
@@ -442,14 +442,14 @@ function DescriptionEditor() {
   return (
     <section className="space-y-2">
       <h2 className="text-sm font-semibold text-primary">{t("coursesAdminDescriptions")}</h2>
-      <div className="flex items-center gap-2 rounded-xl border border-border bg-surface px-2.5 py-1">
+      <div className="flex items-center gap-2 rounded-xl border border-border bg-surface px-2.5">
         <Search className="h-4 w-4 shrink-0 text-label" />
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={t("coursesAdminFindCourse")}
           aria-label={t("coursesAdminFindCourse")}
-          className="min-w-0 flex-1 bg-transparent py-2 text-sm text-primary outline-none placeholder:text-placeholder"
+          className="h-11 min-w-0 flex-1 bg-transparent text-sm text-primary outline-none placeholder:text-placeholder"
         />
       </div>
       {debounced.trim().length >= 2 && results && results.length > 0 && !picked ? (

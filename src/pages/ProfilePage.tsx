@@ -160,7 +160,7 @@ function AnswersTab({ userId }: { userId: string }) {
           <Link viewTransition to={`/forum/${a.threadId}#answer-${a.id}`} className="block rounded-xl p-2 transition-colors hover:bg-background-2/80">
             <p className="flex flex-wrap items-center gap-2 text-xs text-label">
               <span className="font-medium text-primary/80">{a.threadTitle}</span>
-              <span>· {formatRelativeTime(a.createdAt, locale)}</span>
+              <span className="whitespace-nowrap">· {formatRelativeTime(a.createdAt, locale)}</span>
               {a.isSolution ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 font-semibold text-green-700">
                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />

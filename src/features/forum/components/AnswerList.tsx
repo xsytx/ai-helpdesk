@@ -299,7 +299,7 @@ function AnswerContent({
             <LevelBadge level={answer.authorLevel} points={answer.authorPoints} hideNewcomer />
           </p>
           <p className="text-xs text-label">
-            {formatRelativeTime(answer.createdAt, locale)}
+            <span className="whitespace-nowrap">{formatRelativeTime(answer.createdAt, locale)}</span>
             <EditedMark kind="comment" id={answer.id} editedAt={answer.editedAt} canSeeHistory={canDelete} />
           </p>
         </div>

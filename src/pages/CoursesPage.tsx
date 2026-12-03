@@ -630,7 +630,7 @@ function CourseSearch({ q, setQ }: { q: string; setQ: (v: string) => void }) {
   const results = useMemo(() => (debounced.trim().length >= 2 ? (data ?? []) : []), [data, debounced]);
   return (
     <div className="mt-4">
-      <div className="flex items-center gap-2 rounded-2xl border-2 border-primary/80 bg-surface px-3 py-1.5 focus-within:border-brand">
+      <div className="flex items-center gap-2 rounded-2xl border-2 border-primary/80 bg-surface px-3 py-0.5 focus-within:border-brand">
         <Search className="h-5 w-5 shrink-0 text-label" />
         <input
           value={q}
@@ -638,7 +638,7 @@ function CourseSearch({ q, setQ }: { q: string; setQ: (v: string) => void }) {
           maxLength={100}
           placeholder={hint}
           aria-label={t("coursesSearchPlaceholder")}
-          className="min-w-0 flex-1 bg-transparent py-1.5 text-base text-primary outline-none placeholder:text-placeholder"
+          className="h-11 min-w-0 flex-1 bg-transparent text-base text-primary outline-none placeholder:text-placeholder"
         />
       </div>
       {debounced.trim().length >= 2 ? (

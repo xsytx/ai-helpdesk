@@ -838,6 +838,10 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   invisible 44px layer, so they don't look bigger. It needs a positioned
   element: `tap relative`, or just `tap` when it is already absolute.
   `Button size="sm"` is 40px on phones and 36px from `sm:` up.
+  A search box drawn as a bordered wrapper makes its `<input>` fill it
+  (`h-11`), so a tap anywhere in the box focuses it; a hint that doesn't
+  fit a phone gets a short phone version (`useIsPhone`, e.g.
+  `mapsSearchShort`); check it at 320px in all three languages.
 - **UI building blocks**: `shared/ui` (`Button`, `Card`, `Input`,
   `PasswordField`, `OtpInput`, `RollingNumber`), tokens like `text-primary`,
   `bg-background-2`, `text-label`, `rounded-2xl`. Loading: `shared/ui/Skeleton`

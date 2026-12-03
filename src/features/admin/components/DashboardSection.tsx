@@ -76,7 +76,13 @@ export function DashboardSection({ onMakeFaq, onOpenSection }: {
           delta={vs(s.chat_questions, p.chat_questions)} />
         <Tile label={t("dashAiToday")} value={s.ai_answers_today} sub={fill(t("dashAiPeriod"), { n: s.ai_answers })}
           delta={vs(s.ai_answers, p.ai_answers)} />
-        <Tile label={t("dashRatings")} value={`👍 ${s.liked} · 👎 ${s.disliked}`}
+        <Tile label={t("dashRatings")} value={
+            // Two counts that wrap as whole items in a narrow tile, never mid-count.
+            <span className="flex flex-wrap gap-x-3">
+              <span className="whitespace-nowrap">👍 {s.liked}</span>
+              <span className="whitespace-nowrap">👎 {s.disliked}</span>
+            </span>
+          }
           sub={rated > 0 ? fill(t("dashLikedShare"), { pct: pct(s.liked, rated) }) : t("dashNoRatings")}
           delta={vs(s.disliked, p.disliked, true)} deltaLabel="👎" />
         <Tile label={t("dashStudents")} value={s.active_students}

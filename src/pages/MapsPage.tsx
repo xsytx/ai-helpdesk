@@ -11,10 +11,11 @@ import { highlight } from "@/shared/lib/highlight";
 import { useLocale } from "@/i18n/LocaleContext";
 import type { TranslationKey } from "@/i18n/translations";
 import { cn } from "@/shared/lib/cn";
+import { useIsPhone } from "@/shared/lib/media";
 import { safeSession } from "@/shared/lib/storage";
 import { Button } from "@/shared/ui/Button";
 import { Card } from "@/shared/ui/Card";
-import { Armchair, BookOpen, Building2, ConciergeBell, MapPin, Rotate3d, Search, Sparkles, UtensilsCrossed } from "lucide-react";
+import { Armchair, ArrowRight, BookOpen, Building2, ConciergeBell, MapPin, Rotate3d, Search, Sparkles, UtensilsCrossed } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -351,6 +352,8 @@ function SearchBox({ draft, setDraft, extra, onSubmit, onPickPlace, onPickRoom }
   onPickRoom: (code: string) => void;
 }) {
   const { t, locale } = useLocale();
+  // The full hint doesn't fit a phone's box (the Find button takes room): a short one there.
+  const isPhone = useIsPhone();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const room = parseRoomCode(draft);
@@ -383,7 +386,7 @@ function SearchBox({ draft, setDraft, extra, onSubmit, onPickPlace, onPickRoom }
       }}
       className="relative mt-4"
     >
-      <div className="flex items-center gap-2 rounded-2xl border-2 border-primary/80 bg-surface py-1.5 pl-3 pr-1.5 focus-within:border-brand">
+      <div className="flex items-center gap-2 rounded-2xl border-2 border-primary/80 bg-surface py-0.5 pl-3 pr-1.5 focus-within:border-brand">
         <Search className="h-5 w-5 shrink-0 text-label" />
         <input
           value={draft}
@@ -406,7 +409,7 @@ function SearchBox({ draft, setDraft, extra, onSubmit, onPickPlace, onPickRoom }
               setOpen(false);
             }
           }}
-          placeholder={t("mapsSearchPlaceholder")}
+          placeholder={t(isPhone ? "mapsSearchShort" : "mapsSearchPlaceholder")}
           aria-label={t("mapsSearchPlaceholder")}
           aria-expanded={show}
           aria-controls="maps-suggestions"
@@ -414,9 +417,13 @@ function SearchBox({ draft, setDraft, extra, onSubmit, onPickPlace, onPickRoom }
           role="combobox"
           id="maps-search"
           autoComplete="off"
-          className="min-w-0 flex-1 bg-transparent py-1.5 text-base text-primary outline-none placeholder:text-placeholder"
+          className="h-11 min-w-0 flex-1 bg-transparent text-base text-primary outline-none placeholder:text-placeholder"
         />
-        <Button type="submit" size="sm">{t("mapsFind")}</Button>
+        {/* Below 360px the word would squeeze the box: just the arrow there. */}
+        <Button type="submit" size="sm" aria-label={t("mapsFind")}>
+          <span className="max-[359px]:hidden">{t("mapsFind")}</span>
+          <ArrowRight className="hidden h-4 w-4 max-[359px]:block" aria-hidden />
+        </Button>
       </div>
       {show ? (
         <ul id="maps-suggestions" role="listbox" className="absolute inset-x-0 top-full z-20 mt-1.5 overflow-hidden rounded-2xl border border-border bg-surface py-1 shadow-lg">

@@ -47,7 +47,7 @@ export function ThreadCard({ thread, highlightWords = [] }: { thread: Thread; hi
         />
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className="text-sm font-semibold text-primary">{thread.authorName}</span>
-          <span className="text-xs text-label">{time}</span>
+          <span className="whitespace-nowrap text-xs text-label">{time}</span>
           {matchLabel ? (
             <span className="rounded-full bg-background-2 px-2 py-0.5 text-[11px] font-medium text-label">{t(matchLabel)}</span>
           ) : null}

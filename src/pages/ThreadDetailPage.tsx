@@ -178,8 +178,9 @@ function ThreadCardFull({ thread }: { thread: Thread }) {
               <Link viewTransition to={`/users/${thread.authorId}`} className="tap relative font-medium text-primary hover:underline">
                 {thread.authorName}
               </Link>{" "}
-              <LevelBadge level={thread.authorLevel} points={thread.authorPoints} hideNewcomer className="mx-0.5 align-middle" /> ·{" "}
-              {formatRelativeTime(thread.createdAt, locale)}
+              <LevelBadge level={thread.authorLevel} points={thread.authorPoints} hideNewcomer className="mx-0.5 align-middle" />{" "}
+              {/* "· 48 days ago" stays on one line on narrow phones */}
+              <span className="whitespace-nowrap">· {formatRelativeTime(thread.createdAt, locale)}</span>
               <EditedMark kind="thread" id={thread.id} editedAt={thread.editedAt} canSeeHistory={canDelete} />
             </p>
             <div className="flex items-center gap-1">

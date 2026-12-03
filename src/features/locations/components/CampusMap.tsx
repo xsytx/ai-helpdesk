@@ -12,6 +12,7 @@ import { safeStorage } from "@/shared/lib/storage";
 import { Mascot } from "@/shared/ui/Mascot";
 import { ArrowDown, ArrowLeft, ArrowRight, ChevronDown, Eraser, Expand, Footprints, Layers, MapPin, Shrink, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { prefersReducedMotion } from "@/shared/lib/motion";
 import { createPortal } from "react-dom";
 import { PLAN_SCALE, WING_DOOR_X, placeAtPlan, planToUnit, routeBetween, routePoints, upperToFloor1, type Pt } from "../campusShapes";
 import {
@@ -162,6 +163,7 @@ export function CampusMap({ target, marked, from, start, showFloor, onFloorChang
   // Full screen (comfortable on phones) and the legend (folded on phones).
   const [full, setFull] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
+  const legendRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (!full) return;
     const onKey = (e: KeyboardEvent) => {
@@ -557,14 +559,30 @@ export function CampusMap({ target, marked, from, start, showFloor, onFloorChang
       {/* The legend folds into a button on phones. */}
       <button
         type="button"
-        onClick={() => setLegendOpen((v) => !v)}
+        onClick={() => {
+          const opening = !legendOpen;
+          setLegendOpen(opening);
+          // It opens under the screen's bottom edge: bring it up, clear of the bottom bar.
+          if (opening) {
+            window.requestAnimationFrame(() =>
+              legendRef.current?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" }),
+            );
+          }
+        }}
         aria-expanded={legendOpen}
         className="tap relative mt-2 inline-flex items-center gap-1 text-xs font-semibold text-label md:hidden"
       >
         {t("mapsLegend")}
         <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", legendOpen && "rotate-180")} />
       </button>
-      <p className={cn("mt-2 flex-wrap gap-x-3 gap-y-1 text-[11px] text-label", legendOpen ? "flex" : "hidden md:flex")}>
+      {/* On phones it keeps clear of the right edge, where Barys floats (48px). */}
+      <p
+        ref={legendRef}
+        className={cn(
+          "mt-2 scroll-mb-28 flex-wrap gap-x-3 gap-y-1 pr-14 text-[11px] text-label md:pr-0",
+          legendOpen ? "flex" : "hidden md:flex",
+        )}
+      >
         {layered && !upper ? (
           <>
             {route ? <Dot className="bg-accent" label={t("mapsLegendRoute")} /> : null}

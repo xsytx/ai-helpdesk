@@ -264,7 +264,7 @@ export function MapEditorSection() {
     if (point) return point.name || point.code || t(TYPE_META[point.type].key);
     return placeByCode(code)?.name[locale] ?? code;
   };
-  const field = "w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-primary outline-none focus:border-brand";
+  const field = "min-h-11 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-primary outline-none focus:border-brand";
   const onThisFloor = all.filter((p) => p.floor === floor).length;
   const changeName = (c: MapPointChange) => {
     const d = c.after ?? c.before;
@@ -317,14 +317,14 @@ export function MapEditorSection() {
           <Images className="h-4 w-4" />
           {t("mapBulkTitle")}
         </Button>
-        <form onSubmit={find} className="flex min-w-[12rem] flex-1 items-center gap-1.5 rounded-xl border border-border bg-surface px-2.5 py-1">
+        <form onSubmit={find} className="flex min-w-[12rem] flex-1 items-center gap-1.5 rounded-xl border border-border bg-surface px-2.5">
           <Search className="h-4 w-4 shrink-0 text-label" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("mapEditorSearch")}
             aria-label={t("mapEditorSearch")}
-            className="min-w-0 flex-1 bg-transparent py-2 text-sm text-primary outline-none placeholder:text-placeholder"
+            className="h-11 min-w-0 flex-1 bg-transparent text-sm text-primary outline-none placeholder:text-placeholder"
           />
         </form>
       </div>
