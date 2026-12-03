@@ -168,6 +168,63 @@ class FallbackTests(unittest.TestCase):
         self.assertIn('ollama pull qwen3:4b', str(ctx.exception))
 
 
+def sse(*pieces, done=True):
+    lines = [f'data: {json.dumps({"choices": [{"delta": {"content": p}}]})}\n\n' for p in pieces]
+    if done:
+        lines.append('data: [DONE]\n\n')
+    return httpx.Response(200, headers={'content-type': 'text/event-stream'}, content=''.join(lines).encode())
+
+
+class GeminiStreamTests(unittest.TestCase):
+    def stream(self, handler, fallback=''):
+        with patch('kb.llm.time.sleep'):
+            return list(gemini_with(handler, fallback).chat_json_stream([{'role': 'user', 'content': 'hi'}]))
+
+    def test_pieces_arrive_one_by_one(self):
+        seen = {}
+
+        def handler(request):
+            seen.update(json.loads(request.content))
+            return sse('{"answer":"Hel', 'lo', '"}')
+        self.assertEqual(self.stream(handler), ['{"answer":"Hel', 'lo', '"}'])
+        self.assertIs(seen['stream'], True)
+        self.assertEqual(seen['response_format'], {'type': 'json_object'})
+
+    def test_overload_before_text_retries_then_falls_back(self):
+        seen = []
+
+        def handler(request):
+            model = json.loads(request.content)['model']
+            seen.append(model)
+            return httpx.Response(503, text='busy') if model == 'main-flash' else sse('{"a":1}')
+        self.assertEqual(self.stream(handler, 'spare-lite'), ['{"a":1}'])
+        self.assertEqual(seen, ['main-flash', 'main-flash', 'spare-lite'])
+
+    def test_bad_key_is_not_retried(self):
+        with self.assertRaises(LLMError) as ctx:
+            self.stream(lambda request: httpx.Response(401, text='no'), 'spare-lite')
+        self.assertEqual(ctx.exception.code, 'llm_auth')
+
+    def test_empty_stream_is_a_bad_response(self):
+        with self.assertRaises(LLMError) as ctx:
+            self.stream(lambda request: sse())
+        self.assertEqual(ctx.exception.code, 'llm_bad_response')
+
+    def test_error_mid_answer_is_not_retried(self):
+        calls = []
+
+        def handler(request):
+            calls.append(1)
+            body = f'data: {json.dumps({"choices": [{"delta": {"content": "{"}}]})}\n\ndata: {{"error": {{"code": 503}}}}\n\n'
+            return httpx.Response(200, content=body.encode())
+        got = []
+        with self.assertRaises(LLMError), patch('kb.llm.time.sleep'):
+            for piece in gemini_with(handler, 'spare-lite').chat_json_stream([]):
+                got.append(piece)
+        self.assertEqual(got, ['{'])
+        self.assertEqual(len(calls), 1)
+
+
 class ParseTests(unittest.TestCase):
     def test_tolerant_parsing(self):
         self.assertEqual(parse_json_object('```json\n{"a":1}\n```'), {'a': 1})

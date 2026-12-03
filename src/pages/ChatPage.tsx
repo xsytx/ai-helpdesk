@@ -20,7 +20,7 @@ import {
 } from "@/features/chat/api";
 import { AnswerActions } from "@/features/chat/components/AnswerActions";
 import { AssistantContent } from "@/features/chat/components/AssistantContent";
-import { StreamingBubble } from "@/features/chat/components/StreamingBubble";
+import { StreamingBubble, newTypingProgress, waitForTyping } from "@/features/chat/components/StreamingBubble";
 import { ConversationList } from "@/features/chat/components/ConversationList";
 import { CreateThreadDialog } from "@/features/forum/components/CreateThreadDialog";
 import { FaqQuickReplies } from "@/features/chat/components/FaqQuickReplies";
@@ -174,6 +174,8 @@ export function ChatPage() {
   const [freshIds, setFreshIds] = useState<ReadonlySet<string>>(() => new Set());
   // The answer the model is writing right now (shown as it arrives).
   const [streaming, setStreaming] = useState<{ key: string; text: string } | null>(null);
+  // Letters the streaming bubble has typed out so far (it trails the model).
+  const typedRef = useRef(newTypingProgress());
   const [listOpen, setListOpen] = useState(false);
   const [faqOpen, setFaqOpen] = useState(false);
   const hasFaqButtons = (useFaqs().data ?? []).some((f) => f.pinned);
@@ -242,6 +244,7 @@ export function ChatPage() {
       // True once the server saved the question (it sends the conversation with the first text).
       let started = false;
       let partial = "";
+      typedRef.current = newTypingProgress();
       const ac = new AbortController();
       abortRef.current = ac;
       const bubbleId = retryBubbleId ?? crypto.randomUUID();
@@ -288,6 +291,8 @@ export function ChatPage() {
               },
               ac.signal,
             );
+        // Let the bubble finish typing before the finished answer replaces it.
+        if (partial) await waitForTyping(typedRef, partial.length, ac.signal);
         setAssistantStatus("ok");
         if (res.daily_left !== undefined) {
           const left = res.daily_left;
@@ -560,7 +565,7 @@ export function ChatPage() {
               )
             )}
             {loading && streaming?.key === key && streaming.text ? (
-              <StreamingBubble text={streaming.text} onGrow={followAnswer} />
+              <StreamingBubble text={streaming.text} onGrow={followAnswer} progress={typedRef} />
             ) : loading ? (
               <p className="flex items-center gap-3 text-sm text-label" aria-live="polite">
                 <Mascot mood="think" size="sm" />

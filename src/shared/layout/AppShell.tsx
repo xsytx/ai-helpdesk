@@ -130,7 +130,7 @@ export function AppShell() {
         <MascotAssistant />
 
         <nav
-          className="fixed inset-x-0 bottom-0 z-40 flex items-end justify-around border-t border-border/50 bg-surface px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 md:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 flex items-end border-t border-border/50 bg-surface px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 md:hidden"
           aria-label={t("mainNavigation")}
         >
           <MobileTab to="/" label={t("home")} icon={Home} />
@@ -138,13 +138,13 @@ export function AppShell() {
           <button
             type="button"
             onClick={() => navigate("/chat", { viewTransition: true })}
-            className="flex flex-col items-center gap-0.5 px-2"
+            className="flex min-w-0 flex-1 flex-col items-center gap-0.5 px-0.5"
             data-tour="new-chat"
           >
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-background-2 text-primary shadow-sm">
               <Plus className="h-5 w-5" />
             </span>
-            <span className="text-[10px] font-semibold text-primary">{t("newChat")}</span>
+            <span className="whitespace-nowrap text-[10px] font-semibold text-primary">{t("newChat")}</span>
           </button>
           {/* Maps instead of FAQ here: the FAQ is also on the home page. Courses
               instead of Settings: the avatar above opens your profile, which
@@ -175,7 +175,8 @@ function MobileTab({
       data-tour={tour}
       className={({ isActive }) =>
         cn(
-          "flex min-w-[3.5rem] flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-semibold text-primary/60",
+          // Five equal columns, labels on one line: "Жаңа чат" wrapped on 320px phones.
+          "flex min-w-0 flex-1 flex-col items-center gap-0.5 whitespace-nowrap px-0.5 py-1 text-[10px] font-semibold text-primary/60",
           isActive && "text-primary",
         )
       }

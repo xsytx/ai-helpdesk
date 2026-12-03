@@ -23,7 +23,7 @@ import {
 } from "../api";
 import { dailyResetTime, useDailyResetRefresh } from "../dailyReset";
 import { AssistantContent } from "./AssistantContent";
-import { StreamingBubble } from "./StreamingBubble";
+import { StreamingBubble, newTypingProgress, waitForTyping } from "./StreamingBubble";
 
 const HIDDEN_KEY = "ai_helpdesk_assistant_hidden";
 /** After this long without scrolling, a Barys tucked away by scrolling down comes back. */
@@ -136,6 +136,7 @@ function Widget({ pathname, onHide }: { pathname: string; onHide: () => void }) 
   });
   const abortRef = useRef<AbortController | null>(null);
   const streamedRef = useRef("");
+  const typedRef = useRef(newTypingProgress()); // letters the streaming bubble has typed out
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const busy = streaming !== null;
@@ -176,6 +177,7 @@ function Widget({ pathname, onHide }: { pathname: string; onHide: () => void }) 
     setMessages((m) => [...m, { id: crypto.randomUUID(), role: "user", text: q }]);
     setStreaming("");
     streamedRef.current = "";
+    typedRef.current = newTypingProgress();
     const controller = new AbortController();
     abortRef.current = controller;
     let convId = conversationId;
@@ -200,6 +202,7 @@ function Widget({ pathname, onHide }: { pathname: string; onHide: () => void }) 
         },
         controller.signal,
       );
+      if (streamedRef.current) await waitForTyping(typedRef, streamedRef.current.length, controller.signal);
       setStatus("ok");
       if (res.daily_left !== undefined) {
         const left = res.daily_left;
@@ -317,7 +320,7 @@ function Widget({ pathname, onHide }: { pathname: string; onHide: () => void }) 
             )}
             {streaming !== null ? (
               streaming ? (
-                <StreamingBubble text={streaming} onGrow={scrollDown} />
+                <StreamingBubble text={streaming} onGrow={scrollDown} progress={typedRef} />
               ) : (
                 <div className="mr-auto flex w-fit gap-1 rounded-2xl rounded-bl-md bg-background-2 px-4 py-3.5" aria-label={t("assistantThinking")}>
                   {[0, 150, 300].map((delay) => (

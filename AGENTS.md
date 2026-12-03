@@ -165,7 +165,13 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   errors). The backend proxies `ai_ml` `POST /generate-answer/stream`, which
   streams Ollama tokens (`stream: true`) and extracts the JSON `"answer"`
   string as it grows (`AnswerTextStream`); an invalid reply sends `reset` and
-  is retried. A new chat is created with the first text. Stop = the browser
+  is retried. Gemini streams too (`OpenAICompatClient.chat_json_stream`,
+  Server-Sent Events; retry and fallback model only before the first piece),
+  but sends a whole answer in ~0.5 s, so the website's `StreamingBubble`
+  types it out (at most ~350 letters/s, the rest at a steady pace once the
+  answer is complete) and the page waits for it (`waitForTyping`, max 5 s,
+  Stop or reduced motion = at once) before showing the finished answer.
+  A new chat is created with the first text. Stop = the browser
   aborts the fetch → Go cancels the ML request → `ai_ml` closes the Ollama
   connection (generation stops) and the backend saves the text so far with
   basis `stopped`. nginx buffering is off via `X-Accel-Buffering: no`.

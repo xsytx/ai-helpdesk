@@ -259,6 +259,73 @@ class OpenAICompatClient(_BaseClient):
             raise LLMError('Provider returned an empty answer.', code='llm_bad_response')
         return text
 
+    def chat_json_stream(self, messages, schema=None, max_tokens=None):
+        """Ответ по кусочкам (stream=true, Server-Sent Events). Пока ничего не отправлено —
+        те же повторы и запасная модель, что в chat_json; после первого куска ошибка уходит
+        наверх (посреди ответа модель не меняют). Закрытие генератора закрывает соединение."""
+        models = [self.model] + ([self.fallback_model] if self.fallback_model else [])
+        for i, model in enumerate(models):
+            for attempt in range(2):
+                sent = False
+                try:
+                    for piece in self._stream_once(messages, max_tokens, model):
+                        sent = True
+                        yield piece
+                    return
+                except LLMError as exc:
+                    if sent:
+                        raise
+                    if exc.code in RETRYABLE and attempt == 0:
+                        time.sleep(1.5)
+                        continue
+                    if exc.code in FALLBACK_ON and i < len(models) - 1:
+                        LOGGER.warning('LLM model %s failed (%s): using the fallback model %s',
+                                       model, exc.code, models[i + 1])
+                        break
+                    raise
+
+    def _stream_once(self, messages, max_tokens, model):
+        payload = {'model': model, 'messages': messages, 'stream': True, 'temperature': self.temperature,
+                   'response_format': {'type': 'json_object'}}
+        if max_tokens:
+            payload['max_tokens'] = max_tokens
+        try:
+            with self.http.stream('POST', '/chat/completions', json=payload) as response:
+                if response.status_code >= 400:
+                    response.read()
+                    self._check(response, model)
+                got_text = False
+                for line in response.iter_lines():
+                    line = line.strip()
+                    if not line.startswith('data:'):
+                        continue
+                    data = line[5:].strip()
+                    if data == '[DONE]':
+                        break
+                    try:
+                        chunk = json.loads(data)
+                    except ValueError as exc:
+                        raise LLMError('Provider returned an unexpected response.', code='llm_bad_response') from exc
+                    if not isinstance(chunk, dict):
+                        raise LLMError('Provider returned an unexpected response.', code='llm_bad_response')
+                    if chunk.get('error'):
+                        raise LLMError(f'Provider error: {chunk["error"]}', code='llm_overloaded')
+                    try:
+                        piece = (chunk.get('choices') or [{}])[0].get('delta', {}).get('content') or ''
+                    except (AttributeError, IndexError, TypeError) as exc:
+                        raise LLMError('Provider returned an unexpected response.', code='llm_bad_response') from exc
+                    if piece:
+                        got_text = True
+                        yield piece
+                if not got_text:
+                    raise LLMError('Provider returned an empty answer.', code='llm_bad_response')
+        except httpx.ConnectError as exc:
+            raise LLMError(f'LLM server is not reachable at {self.base_url}.') from exc
+        except httpx.TimeoutException as exc:
+            raise LLMError(f'LLM did not answer within {self.timeout:.0f}s.', code='llm_timeout') from exc
+        except httpx.HTTPError as exc:
+            raise LLMError(f'LLM request failed: {type(exc).__name__}.') from exc
+
     def ping(self):
         return {'provider': self.provider, 'model': self.model, 'fallback_model': self.fallback_model,
                 'reachable': True, 'model_available': True}
