@@ -17,11 +17,11 @@ import { Button } from "@/shared/ui/Button";
 import { Card } from "@/shared/ui/Card";
 import { Mascot } from "@/shared/ui/Mascot";
 import { PageSkeleton } from "@/shared/ui/Skeleton";
-import { ArrowDownUp, BookOpen, ChevronDown, GraduationCap, MessageSquareText, Search, Shuffle, ThumbsUp } from "lucide-react";
+import { ArrowDownUp, BookOpen, ChevronDown, GraduationCap, MessageSquareText, Search, Shuffle, ThumbsUp, X } from "lucide-react";
 import { MyReviews } from "@/features/courses/components/MyReviews";
 import { RatingChip } from "@/features/courses/components/RatingChip";
 import { prefersReducedMotion } from "@/shared/lib/motion";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 export function CoursesPage() {
@@ -32,6 +32,8 @@ export function CoursesPage() {
   const { data: programs, isError: programsFailed } = usePrograms();
   const { data: mine, isPending: minePending } = useMyProgram();
   const [choosing, setChoosing] = useState(false);
+  // "Other programs": the searchable list under the program's title.
+  const [browseOpen, setBrowseOpen] = useState(false);
   const [q, setQ] = useState("");
 
   const set = (next: Record<string, string | null>) => {
@@ -130,7 +132,10 @@ export function CoursesPage() {
                   {t("coursesBackToMine")}
                 </Button>
               ) : null}
-              <ProgramSwitcher programs={programs ?? []} current={programCode} onPick={(code) => set({ program: code, year: null, track: null, sem: "all" })} />
+              <Button size="sm" variant="secondary" aria-expanded={browseOpen} onClick={() => setBrowseOpen((o) => !o)}>
+                <Shuffle className="h-4 w-4" />
+                {t("coursesBrowse")}
+              </Button>
               {mine ? (
                 <Button size="sm" variant="ghost" onClick={() => setChoosing(true)}>
                   {t("coursesChangeProgram")}
@@ -138,6 +143,18 @@ export function CoursesPage() {
               ) : null}
             </div>
           </div>
+          {browseOpen ? (
+            <ProgramList
+              programs={programs ?? []}
+              current={programCode}
+              autoFocus
+              onClose={() => setBrowseOpen(false)}
+              onPick={(code) => {
+                setBrowseOpen(false);
+                if (code !== programCode) set({ program: code, year: null, track: null, sem: "all" });
+              }}
+            />
+          ) : null}
 
           {curriculum ? (
             <>
@@ -384,49 +401,105 @@ function ElectiveLists({ lists, ratings, order }: { lists: Record<string, Course
 const programLabel = (p: Program) => `${p.title} · ${p.lang}${p.tag ? ` · ${p.tag}` : ""} (${p.code})`;
 
 /**
- * Programs for a <select>: first those whose courses are added (a curriculum
- * was imported), then the rest grouped by level and school.
+ * A program picker that works on phones: a search box (name, language or
+ * code; every word a word start) over a short list that scrolls inside
+ * itself, instead of a native <select> that a phone opens as a full-screen
+ * list of ~100 programs. Programs with courses added come first, then the
+ * rest grouped by level and school.
  */
-function ProgramOptions({ programs }: { programs: Program[] }) {
+function ProgramList({ programs, current, onPick, onClose, autoFocus = false }: {
+  programs: Program[];
+  current?: string;
+  onPick: (code: string) => void;
+  onClose?: () => void;
+  autoFocus?: boolean;
+}) {
   const { t } = useLocale();
-  const groups = new Map<string, Program[]>();
-  const ready = programs.filter((p) => p.years.length > 0);
-  if (ready.length > 0) groups.set(t("coursesWithCourses"), ready);
-  for (const p of programs) {
-    if (p.years.length > 0) continue;
-    const key = `${t(levelKey(p.level))} · ${facultyName(p.faculty, t)}`;
-    groups.set(key, [...(groups.get(key) ?? []), p]);
-  }
+  const [find, setFind] = useState("");
+  const boxRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!autoFocus) return;
+    inputRef.current?.focus({ preventScroll: true });
+    boxRef.current?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  }, [autoFocus]);
+  const groups = useMemo(() => {
+    const words = find.toLowerCase().split(/\s+/).filter(Boolean);
+    const matches = (p: Program) => {
+      if (words.length === 0) return true;
+      const hay = `${p.title} ${p.lang} ${p.tag} ${p.code}`.toLowerCase().split(/[\s()·,-]+/);
+      return words.every((w) => hay.some((h) => h.startsWith(w)));
+    };
+    const out = new Map<string, Program[]>();
+    const ready = programs.filter((p) => p.years.length > 0 && matches(p));
+    if (ready.length > 0) out.set(t("coursesWithCourses"), ready);
+    for (const p of programs) {
+      if (p.years.length > 0 || !matches(p)) continue;
+      const key = `${t(levelKey(p.level))} · ${facultyName(p.faculty, t)}`;
+      out.set(key, [...(out.get(key) ?? []), p]);
+    }
+    return [...out.entries()];
+  }, [find, programs, t]);
   return (
-    <>
-      {[...groups.entries()].map(([label, list]) => (
-        <optgroup key={label} label={label}>
-          {list.map((p) => (
-            <option key={p.code} value={p.code}>
-              {programLabel(p)}
-            </option>
+    <div
+      ref={boxRef}
+      className="overflow-hidden rounded-xl border border-border bg-surface"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && onClose) onClose();
+      }}
+    >
+      <div className="flex items-center gap-2 border-b border-border/60 pl-3 pr-1">
+        <Search className="h-4 w-4 shrink-0 text-label" aria-hidden />
+        <input
+          ref={inputRef}
+          value={find}
+          onChange={(e) => setFind(e.target.value)}
+          maxLength={60}
+          placeholder={t("coursesSearchProgram")}
+          aria-label={t("coursesSearchProgram")}
+          className="min-w-0 flex-1 bg-transparent py-2.5 text-base text-primary outline-none placeholder:text-placeholder sm:text-sm"
+        />
+        {onClose ? (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("close")}
+            title={t("close")}
+            className="tap relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-label hover:bg-background-2"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        ) : null}
+      </div>
+      {groups.length === 0 ? (
+        <p className="px-3 py-3 text-sm text-label">{t("coursesNoProgramFound")}</p>
+      ) : (
+        <ul className="max-h-72 overflow-y-auto overscroll-contain">
+          {groups.map(([label, list]) => (
+            <li key={label}>
+              <p className="sticky top-0 z-[1] bg-background-2 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-label">{label}</p>
+              <ul className="divide-y divide-border/40">
+                {list.map((p) => (
+                  <li key={p.code}>
+                    <button
+                      type="button"
+                      onClick={() => onPick(p.code)}
+                      aria-current={p.code === current ? "true" : undefined}
+                      className={cn(
+                        "flex min-h-11 w-full items-center px-3 py-2 text-left text-sm text-primary hover:bg-background-2",
+                        p.code === current && "bg-brand/10 font-semibold",
+                      )}
+                    >
+                      {programLabel(p)}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </li>
           ))}
-        </optgroup>
-      ))}
-    </>
-  );
-}
-
-function ProgramSwitcher({ programs, current, onPick }: { programs: Program[]; current: string; onPick: (code: string) => void }) {
-  const { t } = useLocale();
-  return (
-    <label className="relative inline-flex items-center">
-      <span className="sr-only">{t("coursesBrowse")}</span>
-      <Shuffle className="pointer-events-none absolute left-2.5 h-4 w-4 text-label" />
-      <select
-        value=""
-        onChange={(e) => e.target.value && e.target.value !== current && onPick(e.target.value)}
-        className="h-9 max-w-[14rem] rounded-xl border border-border bg-surface pl-8 pr-2 text-sm font-semibold text-primary"
-      >
-        <option value="">{t("coursesBrowse")}</option>
-        <ProgramOptions programs={programs} />
-      </select>
-    </label>
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -446,20 +519,10 @@ function ProgramChooser({ programs, initial, onDone, onCancel }: {
   const [code, setCode] = useState(initial?.program_code ?? "");
   const [year, setYear] = useState(Math.min(initial?.entry_year ?? latest, latest));
   const field = "mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm text-primary outline-none focus:border-brand";
-  // Typing finds a program by name or code (every word a word start): one tap picks it.
-  const [find, setFind] = useState("");
-  const found = useMemo(() => {
-    const words = find.toLowerCase().split(/\s+/).filter(Boolean);
-    if (words.length === 0) return [];
-    return programs
-      .filter((p) => {
-        const hay = `${p.title} ${p.lang} ${p.tag} ${p.code}`.toLowerCase().split(/[\s()·,-]+/);
-        return words.every((w) => hay.some((h) => h.startsWith(w)));
-      })
-      // Programs with courses added first.
-      .sort((a, b) => Number(b.years.length > 0) - Number(a.years.length > 0))
-      .slice(0, 8);
-  }, [find, programs]);
+  // The list is open until a program is picked (first visit) or when tapped.
+  const [picking, setPicking] = useState(!initial);
+  const [tapped, setTapped] = useState(false);
+  const chosen = programs.find((p) => p.code === code);
   return (
     <Card className="space-y-3">
       <div className="flex items-start gap-3">
@@ -469,55 +532,36 @@ function ProgramChooser({ programs, initial, onDone, onCancel }: {
           <p className="text-sm text-label">{t("coursesChooseHint")}</p>
         </div>
       </div>
-      <div>
-        <div className="flex items-center gap-2 rounded-xl border border-border bg-surface px-3 focus-within:border-brand">
-          <Search className="h-4 w-4 shrink-0 text-label" />
-          <input
-            value={find}
-            onChange={(e) => setFind(e.target.value)}
-            maxLength={60}
-            placeholder={t("coursesFindProgram")}
-            aria-label={t("coursesFindProgram")}
-            className="min-w-0 flex-1 bg-transparent py-2 text-sm text-primary outline-none placeholder:text-placeholder"
-          />
-        </div>
-        {find.trim() ? (
-          found.length > 0 ? (
-            <ul className="mt-1.5 divide-y divide-border/60 overflow-hidden rounded-xl border border-border/60">
-              {found.map((p) => (
-                <li key={p.code}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCode(p.code);
-                      setFind("");
-                    }}
-                    className="flex w-full items-center justify-between gap-2 bg-surface px-3 py-2 text-left text-sm text-primary hover:bg-background-2"
-                  >
-                    <span className="min-w-0">
-                      <span className="block">{programLabel(p)}</span>
-                      <span className="block text-xs text-label">{t(levelKey(p.level))} · {facultyName(p.faculty, t)}</span>
-                    </span>
-                    {p.years.length > 0 ? (
-                      <span className="shrink-0 rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-semibold text-green-700">{t("coursesWithCourses")}</span>
-                    ) : null}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-1.5 text-xs text-label">{t("coursesNoProgramFound")}</p>
-          )
-        ) : null}
-      </div>
       <div className="grid gap-3 sm:grid-cols-[1fr_10rem]">
-        <label className="block text-xs font-semibold text-label">
-          {t("coursesProgram")}
-          <select value={code} onChange={(e) => setCode(e.target.value)} className={field}>
-            <option value="">{t("coursesPickProgram")}</option>
-            <ProgramOptions programs={programs} />
-          </select>
-        </label>
+        <div className="min-w-0 text-xs font-semibold text-label">
+          <span>{t("coursesProgram")}</span>
+          {picking ? (
+            <div className="mt-1 font-normal">
+              <ProgramList
+                programs={programs}
+                current={code}
+                autoFocus={tapped}
+                onClose={code ? () => setPicking(false) : undefined}
+                onPick={(c) => {
+                  setCode(c);
+                  setPicking(false);
+                }}
+              />
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setTapped(true);
+                setPicking(true);
+              }}
+              className={cn(field, "flex items-center justify-between gap-2 text-left font-normal")}
+            >
+              <span className={cn("min-w-0 truncate", !chosen && "text-placeholder")}>{chosen ? programLabel(chosen) : t("coursesPickProgram")}</span>
+              <ChevronDown className="h-4 w-4 shrink-0 text-label" aria-hidden />
+            </button>
+          )}
+        </div>
         <label className="block text-xs font-semibold text-label">
           {t("coursesEntryYear")}
           <select value={year} onChange={(e) => setYear(Number(e.target.value))} className={field}>

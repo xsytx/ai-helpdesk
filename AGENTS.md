@@ -707,11 +707,12 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   `curriculum_electives`, `user_programs` (a student's program + entry year).
   `/courses` (`CoursesPage`) opens on the student's program and current
   semester (`currentSemester`: autumn odd, spring even; first visit = choose
-  program and entry year, `PUT /api/me/program`; a search box finds the program
-  by name or code, and programs with an imported curriculum come first as
-  "Courses added"); the entry year's curriculum
+  program and entry year, `PUT /api/me/program`); the entry year's curriculum
   if imported, else the newest with a note; other programs via
-  `?program=`; course search by code or name (`GET /api/courses?q=`,
+  `?program=`. Programs are picked in `ProgramList` (search by name, language
+  or code + a short list that scrolls inside itself, "Courses added" first),
+  both on the first visit and under "Other programs": no native <select>,
+  which phones open as a full-screen list of ~100 programs; course search by code or name (`GET /api/courses?q=`,
   typos via trigrams). A course card `/courses/MAT-101` (`CoursePage`, `GET
   /api/courses/{code}`) shows hours, description and every program/semester
   it is taught in (required, elective slot, or only in an elective list).
