@@ -1,5 +1,5 @@
 import { useRateAnswer, type ChatRating, type UiChatMessage } from "@/features/chat/api";
-import { explanationRestatesSource, sourceInOtherLanguage } from "@/features/chat/answerLanguage";
+import { explanationRestatesSource, foldedSource } from "@/features/chat/answerLanguage";
 import { useLocale } from "@/i18n/LocaleContext";
 import { cn } from "@/shared/lib/cn";
 import { copyText } from "@/shared/lib/clipboard";
@@ -10,8 +10,8 @@ import { useEffect, useState } from "react";
 /** The answer as text: the knowledge-base/community answer and the AI explanation, or the reply. */
 function answerText(msg: UiChatMessage): string {
   if (msg.forumAnswer && msg.basis !== "faq") {
-    // A source in another language than the reply: copy the reply only (what the student read).
-    if (sourceInOtherLanguage(msg)) return msg.aiExplanation ?? msg.text;
+    // The source is folded (another language, or retold): copy the reply only (what the student read).
+    if (foldedSource(msg)) return msg.aiExplanation ?? msg.text;
     // The explanation only repeats the answer: copy the answer once.
     if (explanationRestatesSource(msg)) return plainText(msg.forumAnswer);
     return [plainText(msg.forumAnswer), msg.aiExplanation].filter(Boolean).join("\n\n");

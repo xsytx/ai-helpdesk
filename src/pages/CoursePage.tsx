@@ -16,16 +16,22 @@ import { Link, useParams } from "react-router-dom";
 import { fill, kindKey, levelKey } from "@/features/courses/labels";
 import { CourseReviews } from "@/features/courses/components/CourseReviews";
 import { SemesterCourses } from "@/features/courses/components/SemesterCourses";
+import { usePageTitle } from "@/shared/lib/pageTitle";
+
+const PLACES_SHOWN = 3;
 
 export function CoursePage() {
   const { t, locale } = useLocale();
   const { code: slug = "" } = useParams();
   const code = courseFromSlug(slug);
   const { data: course, isPending, isError } = useCourse(code);
+  usePageTitle(course ? `${course.code} ${course.name}` : code);
   const { user } = useAuth();
   const staff = isStaffRole(user?.role);
   // Staff write the description right here.
   const [editing, setEditing] = useState(false);
+  // A course taught in many programs makes a long list: the first few, then "Show all".
+  const [allPlaces, setAllPlaces] = useState(false);
 
   const back = (
     <Link to="/courses" viewTransition className="tap relative inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline dark:text-primary">
@@ -112,7 +118,7 @@ export function CoursePage() {
           <p className="text-sm text-label">{t("courseNotTaught")}</p>
         ) : (
           <ul className="divide-y divide-border/60">
-            {[...groups.values()].map((list) => {
+            {[...groups.values()].slice(0, allPlaces ? undefined : PLACES_SHOWN).map((list) => {
               const p = list[0];
               return (
                 <li key={`${p.program_code}-${p.year}-${p.track}`} className="py-2.5 text-sm">
@@ -144,6 +150,16 @@ export function CoursePage() {
             })}
           </ul>
         )}
+        {groups.size > PLACES_SHOWN ? (
+          <button
+            type="button"
+            onClick={() => setAllPlaces((v) => !v)}
+            aria-expanded={allPlaces}
+            className="tap relative mt-2 text-sm font-semibold text-brand hover:underline dark:text-primary"
+          >
+            {allPlaces ? t("courseShowFewerPlaces") : fill(t("courseShowAllPlaces"), { n: groups.size })}
+          </button>
+        ) : null}
       </Card>
 
       <CourseReviews code={course.code} />

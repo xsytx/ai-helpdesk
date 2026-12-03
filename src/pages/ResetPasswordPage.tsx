@@ -9,11 +9,13 @@ import { PasswordField } from "@/shared/ui/PasswordField";
 import { PasswordHint, passwordProblemMessage } from "@/shared/ui/PasswordHint";
 import { FormEvent, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { usePageTitle } from "@/shared/lib/pageTitle";
 
 /** Last step of "Forgot password?" — reached from the code screen with { email, code }. */
 export function ResetPasswordPage() {
   const { isAuthenticated } = useAuth();
   const { t } = useLocale();
+  usePageTitle(t("resetPasswordTitle"));
   const navigate = useNavigate();
   const state = useLocation().state as { email?: string; code?: string } | null;
   const email = state?.email;

@@ -5,11 +5,12 @@
 // plan image's own pixels (viewBox); clicks are converted with the SVG's
 // screen matrix, so a point's position never depends on the screen (see
 // sdu-map-export/README.md).
+import { useTheme } from "@/shared/lib/theme";
 import { useLocale } from "@/i18n/LocaleContext";
 import { cn } from "@/shared/lib/cn";
 import { Mascot } from "@/shared/ui/Mascot";
 import { Maximize2, Minus, Plus } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { COLOR } from "../campusShapes";
 import type { SchemeBlock } from "../places";
 import { FLOORS, PLAN_BLOCKS, TYPE_META, pointLabel, type MapFloor, type MapPoint } from "../mapPoints";
@@ -85,6 +86,8 @@ export function FloorPlan({
   cooperative = false,
 }: FloorPlanProps) {
   const { t } = useLocale();
+  const dark = useTheme().resolved === "dark";
+  const darkFilter = `plan-dark-${useId().replace(/:/g, "")}`;
   const plan = FLOORS[floor];
   const boxRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -355,7 +358,7 @@ export function FloorPlan({
   const draftAt = draft ? (dragPos?.id === DRAFT ? dragPos : draft) : null;
 
   return (
-    <div ref={boxRef} className={cn("relative overflow-hidden rounded-2xl border border-border/60 bg-white", className)}>
+    <div ref={boxRef} className={cn("relative overflow-hidden rounded-2xl border border-border/60 bg-white dark:bg-[#1c2038]", className)}>
       <svg
         ref={svgRef}
         viewBox={`${view.x} ${view.y} ${view.w} ${vh}`}
@@ -381,8 +384,19 @@ export function FloorPlan({
         role={layer ? "group" : "img"}
         aria-label={t("mapsFloorTab").replace("{floor}", floor)}
       >
+        {/* Dark theme: the white paper turns dark navy and the lines light, so the
+            plan doesn't glare (pins, route and block tints are drawn on top, unchanged). */}
+        <defs>
+          <filter id={darkFilter} colorInterpolationFilters="sRGB">
+            <feColorMatrix
+              type="matrix"
+              values="-0.737 0 0 0 0.847  0 -0.734 0 0 0.859  0 0 -0.69 0 0.91  0 0 0 1 0"
+            />
+          </filter>
+        </defs>
         <image
           href={plan.image} x="0" y="0" width={plan.w} height={plan.h}
+          filter={dark ? `url(#${darkFilter})` : undefined}
           onLoad={() => setLoadedImage(plan.image)}
           onError={() => setLoadedImage(plan.image)}
         />

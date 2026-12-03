@@ -36,6 +36,7 @@ import { ArrowUp, ChevronDown, CornerDownRight, History, Hourglass, Loader2, Mes
 import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePageTitle } from "@/shared/lib/pageTitle";
 
 type UiChatMessageWithRetry = UiChatMessage & { onRetry?: () => void };
 
@@ -425,6 +426,7 @@ export function ChatPage() {
   const loading = pendingKey === key;
   const busyElsewhere = pendingKey !== null && !loading;
   const title = conversationId ? saved.data?.conversation.title || (saved.data ? t("chatUntitled") : "") : t("newChat");
+  usePageTitle(title || t("newChat"));
 
   // While an answer is being typed out, stay at the bottom without animation
   // (a new smooth scroll for every letter would shake), and only if the

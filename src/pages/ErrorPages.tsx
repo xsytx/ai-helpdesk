@@ -5,6 +5,7 @@ import { Card } from "@/shared/ui/Card";
 import { Home, RefreshCw } from "lucide-react";
 import { useEffect } from "react";
 import { Link, useRouteError } from "react-router-dom";
+import { usePageTitle } from "@/shared/lib/pageTitle";
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
@@ -21,6 +22,7 @@ function Centered({ children }: { children: React.ReactNode }) {
 export function ErrorPage() {
   const error = useRouteError();
   const { t } = useLocale();
+  usePageTitle(t("errorTitle"));
   // After a new deploy, an old tab may ask for page files that no longer
   // exist — reloading fetches the new ones.
   const staleBuild = error instanceof Error && /dynamically imported module|Importing a module script failed/i.test(error.message);
@@ -52,6 +54,7 @@ export function ErrorPage() {
 
 export function NotFoundPage() {
   const { t } = useLocale();
+  usePageTitle(t("notFoundTitle"));
   return (
     <Centered>
       <Mascot mood="sad" size="lg" className="mx-auto" />

@@ -209,10 +209,15 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   quoted source and the explanation are in different languages (by their
   letters), the chat shows the explanation as the answer and folds the
   original under "Source in the knowledge base (Русский)"; copy takes the
-  explanation only. When the explanation only restates the source in the same
-  language (≥ 70% of its words, at most 1.6× longer:
-  `explanationRestatesSource`), the source is shown once, without the "AI
-  explanation" block, and copy takes the source.
+  explanation only. Same language: words are compared by their first 5
+  letters (Kazakh/Russian endings change when retold). The explanation only
+  restates the source (≥ 70% of its words, at most 1.6× longer:
+  `explanationRestatesSource`) = the source is shown once, without the "AI
+  explanation" block, and copy takes the source; it retells the source
+  (≥ 40%: paraphrases, often with one extra detail, measured on 238 stored
+  answers) = shown like another language, the explanation with the source
+  folded under "Source in the knowledge base" (`foldedSource`); below that
+  both are shown.
 - **Follow-up questions.** `ChatAsk` sends the chat's last 6 messages as
   `history` to `/generate-answer`. `ai_ml` (`kb/generation.py`) searches the
   knowledge base with the question alone and with the previous question
@@ -506,7 +511,11 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   the medical point picks it (`placeAtPlan` via `onPlanClick`; a letter counts
   as its block; pins win). A place on an upper floor opens on floor 1 (the way
   in) with a "Floor N: where it is" button; "Way in: floor 1" goes back. The
-  "Blocks" toggle (`ai_helpdesk_map_blocks`) hides the layer. Floors 2–4 get
+  "Blocks" toggle (`ai_helpdesk_map_blocks`) hides the layer. Dark theme:
+  the plan picture goes through an SVG colour matrix (navy paper, light
+  lines; `FloorPlan`) and the fade around a found place uses
+  `--color-surface`, not white. Barys' "This way" stands in the bottom
+  corner the route leaves from, so he always points into the map. Floors 2–4 get
   only the blocks (tints, letters, clickable, so a block's card and photos
   open from any floor; `CampusLayer upper`), moved onto their drawing with
   `FLOOR1_TO_UPPER` (clicks back with `upperToFloor1`, `placeAtPlan(…, true)`
@@ -867,6 +876,9 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   (not on Save-Data/2G; the admin panel for staff only), and a page already
   downloaded renders without the loading placeholder. A new page passes
   `{ prefetch: "all" }` (or `"staff"`).
+- **Tab titles.** Every page calls `usePageTitle` (`shared/lib/pageTitle.ts`)
+  with its name ("Forum · SDU Helpdesk"; a question, course, chat or person
+  once loaded); a new page must too.
 - **Links** use React Router `viewTransition` (page fade; the `main` area is
   `view-transition-name: page`, which makes it its own stacking context —
   full-screen overlays must be portalled to `document.body`). `ScrollRestoration`

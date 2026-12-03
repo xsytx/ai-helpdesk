@@ -160,12 +160,13 @@ export function CampusLayer({ k, blocks = true, upper = false, block, spot, rout
 
       {shapes.length > 0 && (
         <g pointerEvents="none">
-          {/* Everything but the found place fades a little. */}
+          {/* Everything but the found place fades a little (towards the page's
+              surface colour: white, or navy in the dark theme). */}
           <mask id={maskId}>
             <rect x={-50} y={-50} width={W + 100} height={H + 100} fill="white" />
             <g fill="black">{shapes}</g>
           </mask>
-          <rect x={-50} y={-50} width={W + 100} height={H + 100} fill="#fff" opacity="0.45" mask={`url(#${maskId})`} />
+          <rect x={-50} y={-50} width={W + 100} height={H + 100} style={{ fill: "var(--color-surface)" }} opacity="0.45" mask={`url(#${maskId})`} />
           <g fill="none" stroke="var(--color-accent)" strokeWidth={2.5 * u}>{shapes}</g>
         </g>
       )}

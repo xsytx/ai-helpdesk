@@ -23,9 +23,11 @@ import { RatingChip } from "@/features/courses/components/RatingChip";
 import { prefersReducedMotion } from "@/shared/lib/motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { usePageTitle } from "@/shared/lib/pageTitle";
 
 export function CoursesPage() {
   const { t } = useLocale();
+  usePageTitle(t("courses"));
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const { data: myReviews } = useMyReviews();

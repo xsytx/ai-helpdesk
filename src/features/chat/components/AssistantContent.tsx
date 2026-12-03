@@ -1,5 +1,5 @@
 import type { UiChatMessage } from "@/features/chat/api";
-import { LANG_NAME, explanationRestatesSource, sourceInOtherLanguage } from "@/features/chat/answerLanguage";
+import { LANG_NAME, explanationRestatesSource, foldedSource } from "@/features/chat/answerLanguage";
 import { CourseLinks } from "@/features/courses/components/CourseLinks";
 import { MapLinks } from "@/features/locations/components/MapLinks";
 import { useLocale } from "@/i18n/LocaleContext";
@@ -129,17 +129,20 @@ function AssistantBody({ msg }: { msg: UiChatMessage & { onRetry?: () => void } 
       </Link>
     ) : null;
     // The stored answer is in another language than the reply (an English
-    // question found a Russian entry): the explanation is the answer, the
-    // original is folded under it.
-    const other = sourceInOtherLanguage(msg);
-    if (other) {
+    // question found a Russian entry), or the explanation retells it: the
+    // explanation is the answer, the original is folded under it.
+    const folded = foldedSource(msg);
+    if (folded) {
+      const other = folded.lang;
       return (
         <div className="space-y-2">
           <RichText text={msg.aiExplanation!} />
           <details className="group rounded-xl bg-surface/60 px-2.5 py-1.5 text-sm">
             <summary className="flex cursor-pointer list-none items-center gap-1 text-xs font-semibold text-label hover:text-primary">
               {fromForum ? <Users className="h-3 w-3 text-accent" aria-hidden /> : null}
-              {fill(t(fromForum ? "chatCommunitySourceOther" : "chatKbSourceOther"), { lang: LANG_NAME[other] })}
+              {other
+                ? fill(t(fromForum ? "chatCommunitySourceOther" : "chatKbSourceOther"), { lang: LANG_NAME[other] })
+                : t(fromForum ? "chatCommunitySourceSame" : "chatKbSourceSame")}
               <span className="transition-transform group-open:rotate-90" aria-hidden>›</span>
             </summary>
             <div className="mt-1.5">

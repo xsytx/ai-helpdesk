@@ -5,9 +5,11 @@ import { FaqShortcut } from "@/features/chat/components/FaqShortcut";
 import { TopHelpers } from "@/features/reputation/components/TopHelpers";
 import { hasTourRequest, startTour } from "@/features/onboarding/tour";
 import { useEffect } from "react";
+import { usePageTitle } from "@/shared/lib/pageTitle";
 
 export function HomePage() {
   const { t } = useLocale();
+  usePageTitle(t("home"));
 
   // First visit after sign-up (or "Replay tour" in Settings): show the guide.
   useEffect(() => {

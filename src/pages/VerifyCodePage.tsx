@@ -17,11 +17,13 @@ import { OtpInput } from "@/shared/ui/OtpInput";
 import { requestTour } from "@/features/onboarding/tour";
 import { FormEvent, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
+import { usePageTitle } from "@/shared/lib/pageTitle";
 
 /** Enter the emailed 6-digit code — after sign up, or after "Forgot password?". */
 export function VerifyCodePage() {
   const { isAuthenticated, login } = useAuth();
   const { t } = useLocale();
+  usePageTitle(t("checkEmailTitle"));
   const navigate = useNavigate();
   const [pending, setPending] = useState(readPending);
 

@@ -16,10 +16,12 @@ import { Input } from "@/shared/ui/Input";
 import { PasswordField } from "@/shared/ui/PasswordField";
 import { FormEvent, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { usePageTitle } from "@/shared/lib/pageTitle";
 
 export function LoginPage() {
   const { isAuthenticated, login } = useAuth();
   const { t, locale } = useLocale();
+  usePageTitle(t("login"));
   const navigate = useNavigate();
   const location = useLocation();
   const notice = (location.state as { notice?: string } | null)?.notice;

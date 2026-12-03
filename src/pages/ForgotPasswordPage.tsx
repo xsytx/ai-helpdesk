@@ -8,10 +8,12 @@ import { Button } from "@/shared/ui/Button";
 import { Input } from "@/shared/ui/Input";
 import { FormEvent, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
+import { usePageTitle } from "@/shared/lib/pageTitle";
 
 export function ForgotPasswordPage() {
   const { isAuthenticated } = useAuth();
   const { t } = useLocale();
+  usePageTitle(t("forgotPassword").replace(/\?$/, ""));
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState<string>();

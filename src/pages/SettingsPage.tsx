@@ -14,6 +14,7 @@ import { useAssistantVisible } from "@/features/chat/components/MascotAssistant"
 import { Mascot } from "@/shared/ui/Mascot";
 import { Compass, Monitor, Moon, ShieldCheck, Sun } from "lucide-react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
+import { usePageTitle } from "@/shared/lib/pageTitle";
 
 const THEMES: { value: ThemeChoice; icon: typeof Sun; label: "themeSystem" | "themeLight" | "themeDark" }[] = [
   { value: "system", icon: Monitor, label: "themeSystem" },
@@ -87,6 +88,7 @@ function AssistantSwitch() {
 export function SettingsPage() {
   const { user, logout } = useAuth();
   const { t } = useLocale();
+  usePageTitle(t("settings"));
   const navigate = useNavigate();
 
   if (!user) return <Navigate to="/login" replace />;

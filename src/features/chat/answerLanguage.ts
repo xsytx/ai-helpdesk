@@ -35,9 +35,24 @@ export function sourceInOtherLanguage(msg: Pick<UiChatMessage, "forumAnswer" | "
   return source && reply && source !== reply ? source : undefined;
 }
 
-/** The words of a text that carry meaning (3+ letters or any digits), lower case. */
+/**
+ * The words of a text that carry meaning (3+ letters or any digits), lower
+ * case, cut to 5 letters: Kazakh and Russian change word endings when the AI
+ * rephrases ("коридор" / "коридоре", "ғимарат" / "ғимаратта").
+ */
 function contentWords(text: string): string[] {
-  return (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => w.length >= 3 || /\d/.test(w));
+  return (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
+    .filter((w) => w.length >= 3 || /\d/.test(w))
+    .map((w) => (/\d/.test(w) ? w : w.slice(0, 5)));
+}
+
+/** Share of the source's words that the explanation also uses, and how much longer it is. */
+function overlap(msg: Pick<UiChatMessage, "forumAnswer" | "aiExplanation">) {
+  const source = contentWords(msg.forumAnswer ?? "");
+  const explanation = contentWords(msg.aiExplanation ?? "");
+  if (source.length < 4) return undefined;
+  const said = new Set(explanation);
+  return { covered: source.filter((w) => said.has(w)).length / source.length, longer: explanation.length / source.length };
 }
 
 /**
@@ -47,10 +62,22 @@ function contentWords(text: string): string[] {
  */
 export function explanationRestatesSource(msg: Pick<UiChatMessage, "forumAnswer" | "aiExplanation">): boolean {
   if (!msg.forumAnswer || !msg.aiExplanation || sourceInOtherLanguage(msg)) return false;
-  const source = contentWords(msg.forumAnswer);
-  const explanation = contentWords(msg.aiExplanation);
-  if (source.length < 4) return false;
-  const said = new Set(explanation);
-  const covered = source.filter((w) => said.has(w)).length / source.length;
-  return covered >= 0.7 && explanation.length <= source.length * 1.6;
+  const o = overlap(msg);
+  return !!o && o.covered >= 0.7 && o.longer <= 1.6;
+}
+
+/**
+ * Is the source folded under the explanation? Yes when it is in another
+ * language ({lang} names it), or when the explanation retells it in other
+ * words and adds a little (40%+ of its words, measured on 238 stored answers:
+ * those are paraphrases, often with an extra detail worth keeping). Then the
+ * explanation is the answer and the source is one tap away, never twice.
+ */
+export function foldedSource(msg: Pick<UiChatMessage, "forumAnswer" | "aiExplanation">): { lang?: TextLang } | undefined {
+  if (!msg.forumAnswer || !msg.aiExplanation) return undefined;
+  const lang = sourceInOtherLanguage(msg);
+  if (lang) return { lang };
+  if (explanationRestatesSource(msg)) return undefined;
+  const o = overlap(msg);
+  return o && o.covered >= 0.4 ? {} : undefined;
 }

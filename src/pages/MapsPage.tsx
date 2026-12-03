@@ -18,6 +18,7 @@ import { Card } from "@/shared/ui/Card";
 import { Armchair, ArrowRight, BookOpen, Building2, ConciergeBell, MapPin, Rotate3d, Search, Sparkles, UtensilsCrossed } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { usePageTitle } from "@/shared/lib/pageTitle";
 
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -38,6 +39,7 @@ const START_KEY = "ai_helpdesk_map_from";
 
 export function MapsPage() {
   const { t, locale } = useLocale();
+  usePageTitle(t("navigation"));
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";

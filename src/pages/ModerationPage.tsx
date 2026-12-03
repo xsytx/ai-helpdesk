@@ -30,6 +30,7 @@ import { Button } from "@/shared/ui/Button";
 import { Card } from "@/shared/ui/Card";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { usePageTitle } from "@/shared/lib/pageTitle";
 
 const TABS: {
   status: QueueStatus;
@@ -172,6 +173,7 @@ type SectionId = (typeof SECTIONS)[number]["id"];
 export function ModerationPage() {
   const { user } = useAuth();
   const { t } = useLocale();
+  usePageTitle(t("adminPanel"));
   const [params, setParams] = useSearchParams();
   const section: SectionId = SECTIONS.find((x) => x.id === params.get("section"))?.id ?? "dashboard";
   const [faqDraft, setFaqDraft] = useState<FaqDraft>();

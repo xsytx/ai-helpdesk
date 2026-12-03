@@ -31,12 +31,14 @@ import { Card } from "@/shared/ui/Card";
 import { PageSkeleton, SkeletonList } from "@/shared/ui/Skeleton";
 import { ArrowLeft } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { usePageTitle } from "@/shared/lib/pageTitle";
 
 export function ThreadDetailPage() {
   const { threadId = "" } = useParams();
   const { t } = useLocale();
   const threadQuery = useThread(threadId);
   const { data: thread, isLoading, isError } = threadQuery;
+  usePageTitle(thread?.title ?? t("forum"));
   const answersQuery = useAnswers(threadId);
   const answers = answersQuery.data ?? [];
   // Placeholder data (the thread from the list) has no answers yet.

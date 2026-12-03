@@ -11,10 +11,12 @@ import { PasswordField } from "@/shared/ui/PasswordField";
 import { PasswordHint, passwordProblemMessage } from "@/shared/ui/PasswordHint";
 import { FormEvent, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
+import { usePageTitle } from "@/shared/lib/pageTitle";
 
 export function SignUpPage() {
   const { isAuthenticated } = useAuth();
   const { t } = useLocale();
+  usePageTitle(t("signUpTitle"));
   const navigate = useNavigate();
 
   const [username, setUsername] = useState("");

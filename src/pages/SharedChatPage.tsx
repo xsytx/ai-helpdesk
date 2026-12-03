@@ -11,6 +11,7 @@ import { Button } from "@/shared/ui/Button";
 import { Card } from "@/shared/ui/Card";
 import { MessageCircle } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
+import { usePageTitle } from "@/shared/lib/pageTitle";
 
 /** A chat someone shared by link: read-only, no names, no login needed. */
 export function SharedChatPage() {
@@ -18,6 +19,7 @@ export function SharedChatPage() {
   const { t, locale } = useLocale();
   const query = useSharedChat(token);
   const { data, isLoading, isError } = query;
+  usePageTitle(data?.title || t("sharedChatTitle"));
   // Only a missing link means it was deleted or turned off; anything else may pass.
   const gone = getErrorStatus(query.error) === 404;
 

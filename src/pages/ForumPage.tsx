@@ -15,6 +15,7 @@ import { PageSkeleton } from "@/shared/ui/Skeleton";
 import { Plus, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { usePageTitle } from "@/shared/lib/pageTitle";
 
 const SEARCH_DELAY_MS = 300;
 
@@ -26,6 +27,7 @@ function listParams(q: string, tags: string[]): Record<string, string> {
 
 export function ForumPage() {
   const { t } = useLocale();
+  usePageTitle(t("forum"));
   const [createOpen, setCreateOpen] = useState(false);
   // Search and topics live in the address (/forum?q=… or /forum?tags=dorm,food),
   // so tag links work and "back" returns to the same list. ?tag= is the old form.

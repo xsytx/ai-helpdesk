@@ -19,6 +19,7 @@ import { PageSkeleton, SkeletonList } from "@/shared/ui/Skeleton";
 import { CheckCircle2, ChevronUp, MessageCircle, Settings, ShieldCheck, ThumbsUp } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { usePageTitle } from "@/shared/lib/pageTitle";
 
 const INTL_LOCALE = { en: "en", kz: "kk", ru: "ru" } as const;
 
@@ -28,6 +29,7 @@ export function ProfilePage() {
   const { t, locale } = useLocale();
   const { user } = useAuth();
   const profile = useUserProfile(userId);
+  usePageTitle(profile.data?.name ?? t("profile"));
   const [tab, setTab] = useState<"answers" | "questions" | "saved">("answers");
 
   if (profile.isPending) return <PageSkeleton rows={2} className="mx-auto max-w-3xl" />;

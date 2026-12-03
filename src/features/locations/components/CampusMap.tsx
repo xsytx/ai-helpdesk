@@ -426,11 +426,16 @@ export function CampusMap({ target, marked, from, start, showFloor, onFloorChang
           />
         )}
 
-        {/* Barys and the way to go, over the plan's corner (quiet while the place's card is open). */}
+        {/* Barys and the way to go, over the plan's corner (quiet while the place's card is open).
+            He stands on the side the route leaves, so he always points into the map, the way
+            it goes (in the left corner, pointing left aimed at the map's edge). */}
         {showRoute && guide && !popup ? (
           <div
             aria-hidden
-            className="pointer-events-none absolute bottom-2 left-2 z-[5] flex max-w-[70%] items-end gap-1.5 motion-safe:animate-[assistant-in_260ms_cubic-bezier(0.2,0.8,0.2,1)]"
+            className={cn(
+              "pointer-events-none absolute bottom-2 z-[5] flex max-w-[70%] items-end gap-1.5 motion-safe:animate-[assistant-in_260ms_cubic-bezier(0.2,0.8,0.2,1)]",
+              right ? "left-2" : "right-2 flex-row-reverse",
+            )}
           >
             <Mascot mood={right ? "point-right" : "point-left"} size="sm" />
             <p className="mb-2 rounded-xl border border-border bg-surface px-2.5 py-1.5 text-xs font-semibold leading-snug text-primary shadow-md">{guide}</p>
