@@ -9,7 +9,7 @@ import { ModerationNoticeCard } from "@/features/moderation/components/Moderatio
 import type { ModerationNotice } from "@/features/moderation/notice";
 import { useLocale } from "@/i18n/LocaleContext";
 import { Button } from "@/shared/ui/Button";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 
 /** Who a reply answers: it goes under answerId and starts with @authorName. */
 export interface ReplyTarget {
@@ -34,7 +34,10 @@ export function ReplyForm({
   inputId = "reply-body",
   onPosted,
   hideLabel = false,
+  onDraft,
 }: {
+  /** The text in the box as it changes (the phone composer shows it while closed). */
+  onDraft?: (text: string) => void;
   threadId: string;
   replyTo?: ReplyTarget;
   onDone?: () => void;
@@ -55,6 +58,9 @@ export function ReplyForm({
   const [restricted, setRestricted] = useState<Restriction>();
   const [photos, setPhotos] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
+  const onDraftRef = useRef(onDraft);
+  onDraftRef.current = onDraft;
+  useEffect(() => onDraftRef.current?.(body), [body]);
   const qc = useQueryClient();
 
   async function handleSubmit(e: FormEvent) {

@@ -944,10 +944,13 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   list and under answers is an icon on phones (`ShareButton compact`); the
   answer form is the box + one row of a small "Photo" button
   (`PhotoPicker compact`) and Send; `PostEditor`'s "@ to mention" hint
-  shows only while writing. On a question's page, phones answer as in
+  shows only while writing (it goes 250 ms after the box loses focus: at
+  once, the buttons below and the sheet's × moved away mid-tap, so a tap
+  missed). On a question's page, phones answer as in
   Reddit or Threads: a "write an answer" box pinned above the bottom bar,
   left of Barys (`AnswerComposer`, portalled); a tap opens the answer form in
-  a sheet from the bottom (kept mounted while closed, so a draft survives;
+  a sheet from the bottom (kept mounted while closed, so a draft survives
+  and shows in the pinned box as "Draft: …", `ReplyForm onDraft`;
   closes once published; lifted above the on-screen keyboard with
   `visualViewport`). The form under the answers is for computers only
   (`#answer-form`, `md:block`); the phone's box is `#reply-body-phone`. The question's row under its text is

@@ -89,6 +89,10 @@ export function PostEditor({
   const [active, setActive] = useState(0);
   // The "@ to mention" hint only while writing: an empty, untouched box stays short.
   const [focused, setFocused] = useState(false);
+  // It goes a moment after the box loses focus: hiding it at once moved the
+  // buttons below (and the sheet's ×) out from under the finger mid-tap.
+  const blurTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(blurTimer.current), []);
   const suggestions = useUserSuggestions(mention?.query ?? "");
   const people = mention ? (suggestions.data ?? []) : [];
 
@@ -172,9 +176,12 @@ export function PostEditor({
           if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Home" || e.key === "End") findMention();
         }}
         onClick={findMention}
-        onFocus={() => setFocused(true)}
+        onFocus={() => {
+          window.clearTimeout(blurTimer.current);
+          setFocused(true);
+        }}
         onBlur={() => {
-          setFocused(false);
+          blurTimer.current = window.setTimeout(() => setFocused(false), 250);
           window.setTimeout(() => setMention(null), 150);
         }}
         className="block w-full resize-y rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-primary placeholder:text-placeholder focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"

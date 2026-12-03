@@ -14,7 +14,7 @@ import { DeleteConfirm, PostActionErrorText, PostMenu, usePostPermissions } from
 import { TagChip, TagPicker } from "@/features/forum/components/TagInput";
 import { PostEditor } from "@/features/forum/components/PostEditor";
 import { EditedMark } from "@/features/forum/components/EditedMark";
-import { RichText } from "@/shared/ui/RichText";
+import { plainText, RichText } from "@/shared/ui/RichText";
 import { FORUM_TAGS } from "@/features/forum/tags";
 import { ReportDialog } from "@/features/forum/components/ReportDialog";
 import { PhotoEditor, PhotoGallery } from "@/features/forum/components/Photos";
@@ -137,6 +137,9 @@ function AnswerComposer({ threadId }: { threadId: string }) {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [lift, setLift] = useState(0);
+  // An unfinished answer shows in the pinned box, so closing the sheet never looks like losing it.
+  const [draft, setDraft] = useState("");
+  const draftText = plainText(draft).replace(/\s+/g, " ").trim();
   useEffect(() => {
     if (!open) return;
     const box = document.getElementById("reply-body-phone") as HTMLTextAreaElement | null;
@@ -162,10 +165,19 @@ function AnswerComposer({ threadId }: { threadId: string }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="fixed bottom-[5.5rem] left-3 right-[4.25rem] z-40 flex h-12 items-center gap-2.5 rounded-full border border-border bg-surface px-4 text-left text-sm text-placeholder shadow-lg"
+          className={cn(
+            "fixed bottom-[5.5rem] left-3 right-[4.25rem] z-40 flex h-12 items-center gap-2.5 rounded-full border bg-surface px-4 text-left text-sm shadow-lg",
+            draftText ? "border-brand/60 text-primary" : "border-border text-placeholder",
+          )}
         >
-          <PenLine className="h-4 w-4 shrink-0 text-label" aria-hidden />
-          <span className="truncate">{t("answerPlaceholder")}</span>
+          <PenLine className={cn("h-4 w-4 shrink-0", draftText ? "text-brand dark:text-primary" : "text-label")} aria-hidden />
+          {draftText ? (
+            <span className="min-w-0 truncate">
+              <span className="font-semibold text-label">{t("draftLabel")}</span> {draftText}
+            </span>
+          ) : (
+            <span className="truncate">{t("answerPlaceholder")}</span>
+          )}
         </button>
       ) : null}
       <div className={open ? "fixed inset-0 z-50" : "hidden"}>
@@ -183,7 +195,7 @@ function AnswerComposer({ threadId }: { threadId: string }) {
               <X className="h-5 w-5" />
             </button>
           </div>
-          <ReplyForm threadId={threadId} inputId="reply-body-phone" hideLabel onPosted={() => setOpen(false)} />
+          <ReplyForm threadId={threadId} inputId="reply-body-phone" hideLabel onPosted={() => setOpen(false)} onDraft={setDraft} />
         </div>
       </div>
     </div>,
