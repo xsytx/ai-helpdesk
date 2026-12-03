@@ -440,7 +440,11 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   tab = no tab row), and a small "Something wrong here? Report a mistake"
   link) or, with nothing picked, tiles 2 per row: popular places,
   or a category's places. The Ask-AI button is on computers only; on phones
-  the corner Barys is the way to ask.
+  the corner Barys is the way to ask. It opens Barys's corner chat as a new
+  chat with "Where is " typed in, the cursor after it (the "not found"
+  card's Ask-AI adds the search text: the map had no answer)
+  (`openAssistant(draft)` in `MascotAssistant`, a window event; returns false
+  when Barys is hidden or on /chat, then the chat page opens instead).
   One map at the top ("Campus map", `CampusMap`, see "One campus map" below)
   shows clickable places (a card on the map; × closes only the card, "Clear
   route" clears the pick) and a route from Entrance C, G or I along walkable

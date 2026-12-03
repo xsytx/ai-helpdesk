@@ -19,6 +19,7 @@ import { Armchair, ArrowRight, BookOpen, Building2, ConciergeBell, MapPin, Rotat
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { usePageTitle } from "@/shared/lib/pageTitle";
+import { openAssistant } from "@/features/chat/components/MascotAssistant";
 
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -32,6 +33,11 @@ const KINDS: { kind: PlaceKind | "all"; key: TranslationKey; icon: typeof MapPin
   { kind: "tour", key: "mapsCatTour", icon: Rotate3d },
 ];
 
+
+/** Barys's corner chat with `draft` typed in, else (Barys hidden) the chat page. */
+function askAssistant(draft: string, navigate: ReturnType<typeof useNavigate>) {
+  if (!openAssistant(draft)) navigate("/chat", { state: { draftQuery: draft }, viewTransition: true });
+}
 
 const EXAMPLES = ["F205", "асхана", "library", "SDU Life"];
 /** The start, remembered for this browser session (students usually ask from the room they sit in). */
@@ -190,7 +196,9 @@ export function MapsPage() {
     if (draft.trim()) revealMap();
   };
 
-  const askAi = () => navigate("/chat", { state: { draftQuery: q || t("mapsAskAiDraft") }, viewTransition: true });
+  // The corner chat (Barys) opens as a new chat with "Where is " typed in (what the map
+  // already found needs no question); without Barys (hidden in Settings) the chat page does.
+  const askAi = () => askAssistant(t("mapsAskAiDraft"), navigate);
   // The places offered when nothing is picked: a category's places, else the popular ones.
   const browse = kind !== "all" ? results : PLACES.filter((p) => p.popular);
 
@@ -513,7 +521,8 @@ function NotFound({ q }: { q: string }) {
       <p className="font-semibold text-primary">{t("mapsNotFound").replace("{q}", q)}</p>
       <p className="text-sm text-label">{t("mapsNotFoundHint")}</p>
       <div className="flex flex-wrap justify-center gap-2">
-        <Button size="sm" variant="secondary" onClick={() => navigate("/chat", { state: { draftQuery: q }, viewTransition: true })}>
+        {/* The map found nothing: the AI may know, so the question carries the search. */}
+        <Button size="sm" variant="secondary" onClick={() => askAssistant(t("mapsAskAiDraft") + q.trim(), navigate)}>
           <Sparkles className="h-4 w-4" />
           {t("mapsAskAi")}
         </Button>

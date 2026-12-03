@@ -41,6 +41,19 @@ const PAGE_SUGGESTIONS: { path: string; keys: TranslationKey[] }[] = [
 const pageSuggestions = (pathname: string) =>
   (PAGE_SUGGESTIONS.find((s) => (s.path === "/" ? true : pathname.startsWith(s.path))) ?? PAGE_SUGGESTIONS[PAGE_SUGGESTIONS.length - 1]).keys;
 const CHANGED = "sdu-assistant-visibility";
+const OPEN = "sdu-assistant-open";
+
+/**
+ * Opens the corner chat as a new chat with `draft` typed in (the cursor after
+ * it), e.g. the Maps page's "Ask the AI assistant" → "Where is ". Returns
+ * false when Barys isn't there (hidden in Settings, or on the chat page):
+ * the caller then opens the chat page instead.
+ */
+export function openAssistant(draft: string): boolean {
+  if (safeStorage.get(HIDDEN_KEY) === "1" || window.location.pathname.startsWith("/chat")) return false;
+  window.dispatchEvent(new CustomEvent<string>(OPEN, { detail: draft }));
+  return true;
+}
 
 /**
  * Whether Barys sits in the corner: the × on him hides him, Settings turns him
@@ -160,6 +173,28 @@ function Widget({ pathname, onHide }: { pathname: string; onHide: () => void }) 
       window.removeEventListener("keydown", onKey);
     };
   }, [open]);
+
+  // openAssistant(): a new chat with the text typed in, unless an answer is still being written.
+  const busyRef = useRef(false);
+  busyRef.current = busy;
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const draft = (e as CustomEvent<string>).detail ?? "";
+      setOpen(true);
+      if (busyRef.current) return;
+      setMessages([]);
+      setConversationId(undefined);
+      setInput(draft);
+      window.setTimeout(() => {
+        const el = inputRef.current;
+        if (!el) return;
+        el.focus();
+        el.setSelectionRange(draft.length, draft.length);
+      }, 50);
+    };
+    window.addEventListener(OPEN, onOpen);
+    return () => window.removeEventListener(OPEN, onOpen);
+  }, []);
 
   // Leaving the site mid-answer: stop it (the server keeps what was written).
   useEffect(() => () => abortRef.current?.abort(), []);
