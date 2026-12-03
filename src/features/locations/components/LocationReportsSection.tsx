@@ -1,3 +1,5 @@
+import { EmptyState } from "@/shared/ui/EmptyState";
+import { SkeletonList } from "@/shared/ui/Skeleton";
 import { useLocale } from "@/i18n/LocaleContext";
 import type { TranslationKey } from "@/i18n/translations";
 import { cn } from "@/shared/lib/cn";
@@ -47,9 +49,9 @@ export function LocationReportsSection() {
         ))}
       </div>
       <p className="text-sm text-label">{t("mapReportsHint")}</p>
-      {isPending ? <p className="text-sm text-label">{t("loading")}</p> : null}
+      {isPending ? <SkeletonList rows={2} /> : null}
       {isError ? <p className="text-sm text-error">{t("insightsLoadFailed")}</p> : null}
-      {data && data.length === 0 ? <p className="text-sm text-label">{t("moderationEmpty")}</p> : null}
+      {data && data.length === 0 ? <EmptyState done={status === "open"} text={t(status === "open" ? "reportsNoneOpen" : "moderationEmpty")} /> : null}
       <ul className="space-y-2">
         {data?.map((r) => <MapReportCard key={r.id} report={r} />)}
       </ul>

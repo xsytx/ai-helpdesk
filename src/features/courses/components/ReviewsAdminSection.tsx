@@ -1,3 +1,5 @@
+import { EmptyState } from "@/shared/ui/EmptyState";
+import { SkeletonList } from "@/shared/ui/Skeleton";
 // Admin panel → "Reviews": course reviews the moderation held, and reviews
 // students reported. Publish (shown, reports closed), keep (reports closed)
 // or reject (hidden for good). Admins see who wrote each one.
@@ -16,9 +18,9 @@ export function ReviewsAdminSection() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-label">{t("reviewsAdminIntro")}</p>
-      {isPending ? <p className="text-sm text-label">{t("loading")}</p> : null}
+      {isPending ? <SkeletonList rows={2} /> : null}
       {isError ? <p className="text-sm text-error">{t("insightsLoadFailed")}</p> : null}
-      {data && data.length === 0 ? <p className="text-sm text-label">{t("reviewsAdminEmpty")}</p> : null}
+      {data && data.length === 0 ? <EmptyState done text={t("reviewsAdminEmpty")} /> : null}
       <ul className="space-y-2">
         {data?.map((r) => <AdminReview key={r.id} review={r} />)}
       </ul>

@@ -1,3 +1,5 @@
+import { EmptyState } from "@/shared/ui/EmptyState";
+import { SkeletonList } from "@/shared/ui/Skeleton";
 import { insightToFaqDraft, useChatInsights, type InsightKind } from "@/features/chat/insights";
 import type { FaqDraft } from "@/features/faq/api";
 import { useLocale } from "@/i18n/LocaleContext";
@@ -47,14 +49,14 @@ export function ChatInsightsSection({ onMakeFaq }: { onMakeFaq: (draft: FaqDraft
       </div>
       <p className="text-sm text-label">{t(current.hint)}</p>
 
-      {isPending ? <p className="text-sm text-label">{t("loading")}</p> : null}
+      {isPending ? <SkeletonList rows={2} /> : null}
       {isError ? <p className="text-sm text-error">{t("insightsLoadFailed")}</p> : null}
-      {!isPending && !isError && items.length === 0 ? <p className="text-sm text-label">{t("moderationEmpty")}</p> : null}
+      {!isPending && !isError && items.length === 0 ? <EmptyState text={t("moderationEmpty")} /> : null}
 
       <ul className="space-y-2">
         {items.map((item, i) => (
           <li key={`${item.at}-${i}`} className="rounded-2xl border border-surface/60 bg-surface p-4 shadow-sm">
-            <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0 flex-1">
                 <p className="text-xs text-label">
                   {formatRelativeTime(item.at, locale)}
@@ -73,7 +75,8 @@ export function ChatInsightsSection({ onMakeFaq }: { onMakeFaq: (draft: FaqDraft
                   </p>
                 ) : null}
               </div>
-              <Button size="sm" variant="secondary" disabled={!item.question} onClick={() => onMakeFaq(insightToFaqDraft(item, kind))}>
+              {/* Phones: under the text across the width (beside it, it squeezed the question to 2-3 words a line). */}
+              <Button size="sm" variant="secondary" className="max-sm:w-full" disabled={!item.question} onClick={() => onMakeFaq(insightToFaqDraft(item, kind))}>
                 <BookPlus className="h-4 w-4" />
                 {t("insightsMakeFaq")}
               </Button>

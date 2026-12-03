@@ -29,7 +29,7 @@ import { getErrorMessage } from "@/shared/api/client";
 import { Button } from "@/shared/ui/Button";
 import { Card } from "@/shared/ui/Card";
 import { useEffect, useRef, useState } from "react";
-import { Mascot } from "@/shared/ui/Mascot";
+import { EmptyState } from "@/shared/ui/EmptyState";
 import { SkeletonList } from "@/shared/ui/Skeleton";
 import { SlidersHorizontal } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -356,10 +356,7 @@ function ModerationSection() {
       {queue.isLoading ? <SkeletonList rows={2} /> : null}
       {queue.isError ? <p className="text-sm text-red-600">{t("moderationLoadFailed")}</p> : null}
       {queue.data && queue.data.items.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border py-8 text-center">
-          <Mascot mood={status === "pending" ? "happy" : "idle"} size="sm" />
-          <p className="text-sm font-medium text-label">{t(status === "pending" ? "moderationAllChecked" : "moderationEmpty")}</p>
-        </div>
+        <EmptyState done={status === "pending"} text={t(status === "pending" ? "moderationAllChecked" : "moderationEmpty")} />
       ) : null}
       <div className="space-y-3">
         {queue.data?.items.map((item) => <ModerationCard key={item.id} item={item} />)}

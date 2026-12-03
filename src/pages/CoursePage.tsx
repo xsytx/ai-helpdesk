@@ -89,10 +89,17 @@ export function CoursePage() {
 
         {/* No description: students see nothing; staff can add one here. */}
         {description ? <p className="whitespace-pre-wrap text-sm text-primary">{description}</p> : null}
-        {staff ? (
-          editing ? (
-            <DescriptionForm course={course} onCard onClose={() => setEditing(false)} />
-          ) : (
+        {staff && editing ? <DescriptionForm course={course} onCard onClose={() => setEditing(false)} /> : null}
+
+        {/* One row: "Discuss on the forum" and, for staff, the description link. */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Button asChild size="sm" variant="secondary">
+          <Link to={`/forum?q=${encodeURIComponent(course.code)}`} viewTransition>
+            <MessagesSquare className="h-4 w-4" />
+            {t("courseDiscuss")}
+          </Link>
+        </Button>
+        {staff && !editing ? (
             <button
               type="button"
               onClick={() => setEditing(true)}
@@ -101,15 +108,8 @@ export function CoursePage() {
               <PenLine className="h-3.5 w-3.5" />
               {t(description ? "courseEditDescription" : "courseAddDescription")}
             </button>
-          )
         ) : null}
-
-        <Button asChild size="sm" variant="secondary">
-          <Link to={`/forum?q=${encodeURIComponent(course.code)}`} viewTransition>
-            <MessagesSquare className="h-4 w-4" />
-            {t("courseDiscuss")}
-          </Link>
-        </Button>
+        </div>
       </Card>
 
       <Card>

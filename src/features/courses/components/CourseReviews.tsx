@@ -444,9 +444,17 @@ function ScorePicker({ id, label, low, high, value, missing, onChange }: {
 }) {
   const { t } = useLocale();
   return (
+    // Phones: "low → high" goes on the name's line and the buttons fill the width,
+    // so each score takes two rows, not three (the name beside the buttons didn't fit).
     <fieldset id={id} aria-describedby={missing ? `${id}-missing` : undefined} className="scroll-mt-24">
-      <legend className={cn("text-xs font-semibold", missing ? "text-error" : "text-label")}>{label}</legend>
-      <div className="mt-1 inline-flex flex-col">
+      <legend className={cn("text-xs font-semibold", missing ? "text-error" : "text-label")}>
+        {label}
+        <span className="font-normal text-label sm:hidden">
+          {" · "}
+          {low} → {high}
+        </span>
+      </legend>
+      <div className="mt-1 inline-flex flex-col max-sm:flex max-sm:w-full">
       <div className="flex items-center gap-1.5">
         {[1, 2, 3, 4, 5].map((n) => (
           <button
@@ -456,7 +464,7 @@ function ScorePicker({ id, label, low, high, value, missing, onChange }: {
             aria-label={`${label}: ${n}/5`}
             onClick={() => onChange(n)}
             className={cn(
-              "h-10 w-10 rounded-lg border text-sm font-semibold transition-colors sm:h-8 sm:w-8",
+              "h-10 w-10 rounded-lg border text-sm font-semibold transition-colors max-sm:flex-1 sm:h-8 sm:w-8",
               value === n ? "border-brand bg-brand text-white" : "border-border bg-surface text-primary hover:bg-background-2",
             )}
           >
@@ -464,7 +472,7 @@ function ScorePicker({ id, label, low, high, value, missing, onChange }: {
           </button>
         ))}
       </div>
-      <div className="mt-0.5 flex justify-between gap-2 text-[11px] leading-tight text-label">
+      <div className="mt-0.5 flex justify-between gap-2 text-[11px] leading-tight text-label max-sm:hidden">
         <span>{low}</span>
         <span className="text-right">{high}</span>
       </div>

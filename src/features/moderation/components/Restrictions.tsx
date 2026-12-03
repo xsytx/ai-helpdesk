@@ -1,3 +1,5 @@
+import { EmptyState } from "@/shared/ui/EmptyState";
+import { SkeletonList } from "@/shared/ui/Skeleton";
 import { useAuth } from "@/app/AuthContext";
 import { UserAvatar } from "@/features/profile/components/UserAvatar";
 import { useLocale } from "@/i18n/LocaleContext";
@@ -126,9 +128,9 @@ export function RestrictionPanel({ userId }: { userId: string }) {
 export function RestrictionsSection() {
   const { t, locale } = useLocale();
   const { data, isPending, isError } = useRestrictedUsers();
-  if (isPending) return <p className="text-sm text-label">{t("loading")}</p>;
+  if (isPending) return <SkeletonList rows={2} />;
   if (isError) return <p className="text-sm text-error">{t("serverUnavailable")}</p>;
-  if (data.length === 0) return <p className="text-sm text-label">{t("restrictNone")}</p>;
+  if (data.length === 0) return <EmptyState text={t("restrictNone")} />;
   return (
     <ul className="space-y-2">
       {data.map((u) => (

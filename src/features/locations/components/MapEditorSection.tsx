@@ -275,6 +275,9 @@ export function MapEditorSection() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-label">{t("mapEditorIntro")}</p>
+      <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900 dark:bg-amber-500/10 dark:text-amber-200 md:hidden">
+        {t("mapEditorPhoneNote")}
+      </p>
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="inline-flex rounded-xl border border-border bg-surface p-0.5 text-sm font-semibold" role="group" aria-label={t("mapEditorFloor")}>
@@ -309,13 +312,14 @@ export function MapEditorSection() {
           <Plus className="h-4 w-4" />
           {t("mapEditorAdd")}
         </Button>
-        <Button size="sm" variant={showLog ? "primary" : "secondary"} aria-pressed={showLog} onClick={() => setShowLog((v) => !v)}>
-          <History className="h-4 w-4" />
-          {t("mapEditorChanges")}
+        <Button size="sm" variant={showLog ? "primary" : "secondary"} aria-pressed={showLog} title={t("mapEditorChanges")} onClick={() => setShowLog((v) => !v)}>
+          <History className="h-4 w-4" aria-hidden />
+          {/* Phones: icons only, so the three buttons fit one row. */}
+          <span className="max-sm:sr-only">{t("mapEditorChanges")}</span>
         </Button>
-        <Button size="sm" variant={showBulk ? "primary" : "secondary"} aria-pressed={showBulk} onClick={() => setShowBulk((v) => !v)}>
-          <Images className="h-4 w-4" />
-          {t("mapBulkTitle")}
+        <Button size="sm" variant={showBulk ? "primary" : "secondary"} aria-pressed={showBulk} title={t("mapBulkTitle")} onClick={() => setShowBulk((v) => !v)}>
+          <Images className="h-4 w-4" aria-hidden />
+          <span className="max-sm:sr-only">{t("mapBulkTitle")}</span>
         </Button>
         <form onSubmit={find} className="flex min-w-[12rem] flex-1 items-center gap-1.5 rounded-xl border border-border bg-surface px-2.5">
           <Search className="h-4 w-4 shrink-0 text-label" />

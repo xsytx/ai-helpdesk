@@ -94,7 +94,7 @@ export function SignUpPage() {
         <Input
           label={t("username")}
           name="username"
-          autoComplete="username"
+          autoComplete="nickname"
           placeholder={t("usernamePlaceholder")}
           value={username}
           onChange={(e) => setUsername(e.target.value)}

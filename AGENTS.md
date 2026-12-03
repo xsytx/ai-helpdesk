@@ -971,6 +971,15 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   "Chats"; the chat list never scrolls sideways (`overflow-x-hidden`: the ⋯
   buttons' tap layer stuck out). Barys's open corner chat dims the page on
   phones, a tap there closes it. People lists load with `SkeletonRows`.
+  Empty admin lists use `shared/ui/EmptyState` (Barys + one line; `done` =
+  a queue checked to the end) and load with `SkeletonList`. "Make it an FAQ"
+  goes under the question on phones. The map editor on phones: a note that
+  it is easier on a computer, "Recent changes" and "Bulk upload" as icons.
+  The review form on phones: "low → high" on the score's name line and the
+  five buttons across the width. The course card's "Add description" (staff)
+  sits beside "Discuss on the forum". Sign-up's name field is a username
+  (no spaces), `autoComplete="nickname"` so password managers keep the e-mail
+  as the login.
 - **Browser storage** goes through `shared/lib/storage.ts` (`safeStorage`,
   `safeSession`), which never throws.
 - **Commit messages** have no AI co-author/attribution lines.
