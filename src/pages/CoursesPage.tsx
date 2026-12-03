@@ -404,11 +404,12 @@ const programLabel = (p: Program) => `${p.title} · ${p.lang}${p.tag ? ` · ${p.
  * level is never left to a group heading that may be scrolled away. */
 function ProgramMeta({ p }: { p: Program }) {
   const { t } = useLocale();
+  // Some programs (added by curriculum imports) have no school recorded.
+  const school = p.faculty ? facultyName(p.faculty, t) : "";
   return (
     <span className="block truncate text-xs text-label">
       <span className="font-semibold text-primary/80">{t(levelKey(p.level))}{p.tag ? ` ${p.tag}` : ""}</span>
-      {" · "}
-      {facultyName(p.faculty, t)}
+      {school ? ` · ${school}` : null}
     </span>
   );
 }
@@ -448,7 +449,7 @@ function ProgramList({ programs, current, onPick, onClose, autoFocus = false }: 
     if (ready.length > 0) out.set(t("coursesWithCourses"), ready);
     for (const p of programs) {
       if (p.years.length > 0 || !matches(p)) continue;
-      const key = `${t(levelKey(p.level))} · ${facultyName(p.faculty, t)}`;
+      const key = p.faculty ? `${t(levelKey(p.level))} · ${facultyName(p.faculty, t)}` : t(levelKey(p.level));
       out.set(key, [...(out.get(key) ?? []), p]);
     }
     return [...out.entries()];
