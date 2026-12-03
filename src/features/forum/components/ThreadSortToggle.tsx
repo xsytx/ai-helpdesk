@@ -1,12 +1,15 @@
 import { useLocale } from "@/i18n/LocaleContext";
 import type { ThreadSort } from "@/entities/forum";
+import { cn } from "@/shared/lib/cn";
 import type { ReactNode } from "react";
 
 export function ThreadSortToggle({
   sort,
   onSortChange,
   withUnanswered = false,
+  className,
 }: {
+  className?: string;
   sort: ThreadSort;
   onSortChange: (sort: ThreadSort) => void;
   /** Also offer "Unanswered" (the forum page; not the short list on the home page). */
@@ -14,7 +17,7 @@ export function ThreadSortToggle({
 }) {
   const { t } = useLocale();
   return (
-    <div className="flex rounded-lg bg-background-2 p-0.5 text-xs font-semibold" role="group" aria-label={t("sortLabel")}>
+    <div className={cn("flex w-fit rounded-lg bg-background-2 p-0.5 text-xs font-semibold", className)} role="group" aria-label={t("sortLabel")}>
       <SortButton active={sort === "top"} onClick={() => onSortChange("top")}>
         {t("top")}
       </SortButton>

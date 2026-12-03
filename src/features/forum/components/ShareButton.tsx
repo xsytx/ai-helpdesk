@@ -8,7 +8,14 @@ import { useEffect, useState } from "react";
  * Shares a question: on a phone the system's share sheet (Telegram, WhatsApp…),
  * elsewhere the link is copied ("Link copied" for a moment).
  */
-export function ShareButton({ path, title, label, className }: { path: string; title: string; label?: string; className?: string }) {
+export function ShareButton({ path, title, label, className, compact }: {
+  path: string;
+  title: string;
+  label?: string;
+  className?: string;
+  /** Phones: the icon only (the label stays for screen readers), so it fits the action row. */
+  compact?: boolean;
+}) {
   const { t } = useLocale();
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -45,7 +52,7 @@ export function ShareButton({ path, title, label, className }: { path: string; t
       )}
     >
       {copied ? <Check className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
-      <span>{copied ? t("faqLinkCopied") : t("share")}</span>
+      <span className={compact ? "max-sm:sr-only" : undefined}>{copied ? t("faqLinkCopied") : t("share")}</span>
     </button>
   );
 }

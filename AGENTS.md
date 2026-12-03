@@ -938,7 +938,13 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   the editor keep one-finger panning. Forum on phones (below `sm`): the author's avatar
   sits small on the name line and the post uses the full width (list cards,
   the question); an answer's like moves from its left column into the action
-  row and "Solution"/"Top answer" goes above the author. Course rows are clickable as a whole (the name's link
+  row and "Solution"/"Top answer" goes above the author. The forum list's top on
+  phones (2026-12-04): title + "New question", the search (44px), the sort
+  toggle, then the topics in one line that scrolls sideways. "Share" in the
+  list and under answers is an icon on phones (`ShareButton compact`); the
+  answer form is the box + one row of a small "Photo" button
+  (`PhotoPicker compact`) and Send; `PostEditor`'s "@ to mention" hint
+  shows only while writing. Course rows are clickable as a whole (the name's link
   `::after` covers the row); semester tabs are 40px.
 - **Browser storage** goes through `shared/lib/storage.ts` (`safeStorage`,
   `safeSession`), which never throws.

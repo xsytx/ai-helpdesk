@@ -90,7 +90,7 @@ export function ThreadCard({ thread, highlightWords = [] }: { thread: Thread; hi
                 {t("solved")}
               </span>
             ) : null}
-            {published ? <ShareButton path={`/forum/${thread.id}`} title={thread.title} className="relative z-[1] ml-auto" /> : null}
+            {published ? <ShareButton path={`/forum/${thread.id}`} title={thread.title} compact className="relative z-[1] ml-auto" /> : null}
           </div>
         </div>
       </div>

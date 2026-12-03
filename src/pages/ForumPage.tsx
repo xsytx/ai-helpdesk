@@ -76,11 +76,13 @@ export function ForumPage() {
     <div className="mx-auto max-w-3xl">
       {/* Phones: narrower sides, so the questions get the width. */}
       <Card className="max-sm:px-3">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        {/* Phones: title + "New question", the search, then sort and topics in one line each,
+            so the questions start on the first screen. */}
+        <div className="mb-3 flex items-center justify-between gap-3 sm:mb-4">
           <h1 className="text-xl font-bold text-primary">{t("discussionForum")}</h1>
-          <div className="flex flex-wrap items-center gap-2">
-            {!q ? <ThreadSortToggle sort={sort} onSortChange={setSort} withUnanswered /> : null}
-            <Button size="sm" onClick={() => setCreateOpen(true)}>
+          <div className="flex items-center gap-2">
+            {!q ? <ThreadSortToggle sort={sort} onSortChange={setSort} withUnanswered className="max-sm:hidden" /> : null}
+            <Button size="sm" onClick={() => setCreateOpen(true)} className="shrink-0">
               <Plus className="h-4 w-4" />
               {t("newQuestion")}
             </Button>
@@ -96,7 +98,7 @@ export function ForumPage() {
             placeholder={t("forumSearchPlaceholder")}
             aria-label={t("forumSearchPlaceholder")}
             maxLength={200}
-            className="h-10 w-full rounded-xl border border-border bg-surface pl-9 pr-9 text-sm text-primary placeholder:text-placeholder focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 [&::-webkit-search-cancel-button]:hidden"
+            className="h-11 w-full rounded-xl border border-border bg-surface pl-9 pr-9 text-sm text-primary placeholder:text-placeholder focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 [&::-webkit-search-cancel-button]:hidden"
           />
           {input ? (
             <button
@@ -113,17 +115,19 @@ export function ForumPage() {
           ) : null}
         </div>
 
+        {!q ? <ThreadSortToggle sort={sort} onSortChange={setSort} withUnanswered className="mb-3 sm:hidden" /> : null}
         {!q ? (
           // Every tag as a filter, the most used first; several = any of them.
-          <div className="mb-4 flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-label">{t("forumPopularTags")}</span>
+          // Phones: one line that scrolls sideways instead of five rows of chips.
+          <div className="-mx-3 mb-3 flex items-center gap-1.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:mb-4 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden">
+            <span className="mr-1 shrink-0 text-xs font-semibold uppercase tracking-wide text-label max-sm:hidden">{t("forumPopularTags")}</span>
             {tagsByUse.map((name) => (
               <button
                 key={name}
                 type="button"
                 aria-pressed={tags.includes(name)}
                 onClick={() => toggleTag(name)}
-                className="tap relative hover:opacity-80"
+                className="tap relative shrink-0 whitespace-nowrap hover:opacity-80"
               >
                 <TagChip tag={name} active={tags.includes(name)} />
               </button>
@@ -132,7 +136,7 @@ export function ForumPage() {
               <button
                 type="button"
                 onClick={() => setParams({}, { replace: true })}
-                className="inline-flex items-center gap-0.5 rounded-lg px-1.5 py-0.5 text-xs font-medium text-label hover:text-primary"
+                className="tap relative inline-flex shrink-0 items-center whitespace-nowrap gap-0.5 rounded-lg px-1.5 py-0.5 text-xs font-medium text-label hover:text-primary"
               >
                 <X className="h-3 w-3" />
                 {t("forumClearFilter")}

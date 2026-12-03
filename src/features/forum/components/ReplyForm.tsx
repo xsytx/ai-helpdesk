@@ -127,16 +127,19 @@ export function ReplyForm({
         {t("yourAnswer")}
       </label>
       <PostEditor id="reply-body" value={body} onChange={setBody} placeholder={t("answerPlaceholder")} rows={3} />
-      <PhotoPicker files={photos} onChange={setPhotos} max={MAX_ANSWER_PHOTOS} />
       {notice ? <ModerationNoticeCard notice={notice} /> : null}
       {error ? (
         <p className="text-xs text-error" role="alert">
           {error}
         </p>
       ) : null}
-      <Button type="submit" disabled={createAnswer.isPending || uploading}>
-        {uploading ? t("photoUploading") : createAnswer.isPending ? "…" : t("postAnswer")}
-      </Button>
+      {/* One row: photos (a small button, previews once chosen) and Send. */}
+      <div className="flex items-start justify-between gap-2">
+        <PhotoPicker files={photos} onChange={setPhotos} max={MAX_ANSWER_PHOTOS} compact />
+        <Button type="submit" className="shrink-0" disabled={createAnswer.isPending || uploading}>
+          {uploading ? t("photoUploading") : createAnswer.isPending ? "…" : t("postAnswer")}
+        </Button>
+      </div>
     </form>
   );
 }

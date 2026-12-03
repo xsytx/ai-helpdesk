@@ -367,6 +367,7 @@ function AnswerContent({
                   path={`/forum/${threadId}#answer-${answer.id}`}
                   title={plainText(answer.body).slice(0, 80)}
                   label={t("shareAnswer")}
+                  compact
                 />
               ) : null}
             </div>

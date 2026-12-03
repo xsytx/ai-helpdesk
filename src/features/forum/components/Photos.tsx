@@ -20,7 +20,12 @@ export function checkPhotos(files: File[], room: number): { ok: File[]; problem?
 }
 
 /** The "add photo" tile: opens the file picker (several files at once). */
-export function AddPhotoButton({ onFiles, disabled }: { onFiles: (files: File[]) => void; disabled?: boolean }) {
+export function AddPhotoButton({ onFiles, disabled, small }: {
+  onFiles: (files: File[]) => void;
+  disabled?: boolean;
+  /** A small "Photo" button (the answer form) instead of the square tile. */
+  small?: boolean;
+}) {
   const { t } = useLocale();
   const input = useRef<HTMLInputElement>(null);
   return (
@@ -29,10 +34,14 @@ export function AddPhotoButton({ onFiles, disabled }: { onFiles: (files: File[])
         type="button"
         disabled={disabled}
         onClick={() => input.current?.click()}
-        className="flex aspect-square w-20 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border text-label transition-colors hover:border-primary hover:text-primary disabled:pointer-events-none disabled:opacity-50"
+        className={
+          small
+            ? "inline-flex h-10 items-center gap-1.5 rounded-xl border border-border px-3 text-sm font-semibold text-label transition-colors hover:border-primary hover:text-primary disabled:pointer-events-none disabled:opacity-50"
+            : "flex aspect-square w-20 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border text-label transition-colors hover:border-primary hover:text-primary disabled:pointer-events-none disabled:opacity-50"
+        }
       >
         <ImagePlus className="h-5 w-5" aria-hidden />
-        <span className="text-[10px] font-semibold">{t("photoAdd")}</span>
+        <span className={small ? undefined : "text-[10px] font-semibold"}>{t(small ? "photosShort" : "photoAdd")}</span>
       </button>
       <input
         ref={input}
@@ -74,10 +83,13 @@ export function PhotoPicker({
   files,
   onChange,
   max = MAX_PHOTOS,
+  compact = false,
 }: {
   files: File[];
   onChange: (files: File[]) => void;
   max?: number;
+  /** The answer form: no heading or hint, a small "Photo" button (problems are still shown). */
+  compact?: boolean;
 }) {
   const { t } = useLocale();
   const [problem, setProblem] = useState<TranslationKey>();
@@ -91,13 +103,14 @@ export function PhotoPicker({
 
   return (
     <div className="space-y-1.5">
-      <p className="text-sm font-medium text-label">{t("photosLabel")}</p>
-      <div className="flex flex-wrap gap-2">
+      {compact ? null : <p className="text-sm font-medium text-label">{t("photosLabel")}</p>}
+      <div className="flex flex-wrap items-center gap-2">
         {previews.map((src, i) => (
           <PhotoThumb key={src} src={src} label={files[i]?.name ?? ""} onRemove={() => onChange(files.filter((_, j) => j !== i))} />
         ))}
         {files.length < max ? (
           <AddPhotoButton
+            small={compact}
             onFiles={(chosen) => {
               const { ok, problem } = checkPhotos(chosen, max - files.length);
               setProblem(problem);
@@ -108,7 +121,7 @@ export function PhotoPicker({
       </div>
       {problem ? (
         <p className="text-xs text-error">{t(problem).replace("{n}", String(max))}</p>
-      ) : (
+      ) : compact ? null : (
         <p className="text-xs text-label">{t("photosHint").replace("{n}", String(max))}</p>
       )}
     </div>

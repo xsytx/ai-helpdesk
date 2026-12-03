@@ -87,6 +87,8 @@ export function PostEditor({
   const [text, setText] = useState(() => plainText(value));
   const [mention, setMention] = useState<{ start: number; query: string } | null>(null);
   const [active, setActive] = useState(0);
+  // The "@ to mention" hint only while writing: an empty, untouched box stays short.
+  const [focused, setFocused] = useState(false);
   const suggestions = useUserSuggestions(mention?.query ?? "");
   const people = mention ? (suggestions.data ?? []) : [];
 
@@ -170,7 +172,11 @@ export function PostEditor({
           if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Home" || e.key === "End") findMention();
         }}
         onClick={findMention}
-        onBlur={() => window.setTimeout(() => setMention(null), 150)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => {
+          setFocused(false);
+          window.setTimeout(() => setMention(null), 150);
+        }}
         className="block w-full resize-y rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-primary placeholder:text-placeholder focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
       />
       {mention && (people.length > 0 || suggestions.isSuccess) ? (
@@ -201,7 +207,7 @@ export function PostEditor({
           )}
         </ul>
       ) : null}
-      <p className="mt-1 text-[11px] text-label">{t("formatHint")}</p>
+      {focused || text ? <p className="mt-1 text-[11px] text-label">{t("formatHint")}</p> : null}
     </div>
   );
 }
