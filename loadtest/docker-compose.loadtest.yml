@@ -1,0 +1,48 @@
+# Load test: the same stack, with the AI swapped for a stand-in (llm_stub.py)
+# and every container capped at the server's size (Azure B2s: 2 vCPU, 4 GB):
+# each may use up to 2 CPUs, as on the server when the others are idle, with
+# memory split as the server would. On the server they also compete for those
+# 2 CPUs, so it is somewhat slower when everything is busy at once. Use with:
+#   docker compose -f docker-compose.yml -f loadtest/docker-compose.loadtest.yml up -d
+# and go back to normal with:  docker compose up -d
+services:
+  llmstub:
+    image: python:3.11-slim
+    command: ["python", "-u", "/stub/llm_stub.py"]
+    volumes:
+      - ./loadtest/llm_stub.py:/stub/llm_stub.py:ro
+
+  ai_ml:
+    environment:
+      LLM_PROVIDER: openai
+      LLM_BASE_URL: http://llmstub:8000/v1
+      LLM_API_KEY: load-test-stub
+      LLM_MODEL: stub
+      LLM_FALLBACK_MODEL: ""
+      LLM_BACKUP_MODEL: ""
+      HF_HUB_OFFLINE: "1"
+    depends_on:
+      - llmstub
+    deploy:
+      resources:
+        limits: { cpus: "2.0", memory: 2g }
+
+  app:
+    environment:
+      # No real e-mail during the test: answers notify followers by e-mail, and
+      # hundreds of test answers must not reach real people. Without SMTP_HOST
+      # the mailer only writes the e-mails to the log.
+      SMTP_HOST: ""
+    deploy:
+      resources:
+        limits: { cpus: "2.0", memory: 512m }
+
+  db:
+    deploy:
+      resources:
+        limits: { cpus: "2.0", memory: 1g }
+
+  web:
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 128m }
