@@ -344,9 +344,45 @@ export function FloorPlan({
   // Highlighted and selected points last, so they are drawn on top.
   const ordered = [...onFloor].sort((a, b) => top(a) - top(b));
   const showCodes = k < 1.6;
-  // Two pins of one place side by side (the medical center): its name only once.
-  const named = new Set<string>();
   const pulse = !reducedMotion();
+  // Where each big pin's name goes. Pins of one place sit close together (the
+  // library's study rooms), and names drawn blindly piled up: each name goes
+  // above its pin, else below, else (both taken by a name or a pin) it is left
+  // out (the pin stays, and a tap still opens it). The same name only once
+  // (the medical center's two pins). Highlighted pins first, top to bottom.
+  const nameSpot = new Map<string, number>(); // point id -> text baseline y
+  {
+    const big = [...onFloor.filter((p) => hl.has(p.id)), ...onFloor.filter((p) => !hl.has(p.id) && sec.has(p.id))];
+    const at = (p: MapPoint) => (dragPos?.id === p.id ? dragPos : p);
+    type Box = { x1: number; y1: number; x2: number; y2: number; id?: string };
+    const taken: Box[] = big.map((p) => {
+      const q = at(p);
+      const pr = (hl.has(p.id) ? 9 : 8) * k;
+      return { x1: q.x - pr, y1: q.y - pr, x2: q.x + pr, y2: q.y + pr, id: p.id };
+    });
+    const seen = new Set<string>();
+    // Zoomed far out, several pins of one place (the library's rooms) are a
+    // dot or two: the place's own outline and tag name it, the room names
+    // would only cover the plan. Zooming in brings them back.
+    const crowd = sparse && onFloor.filter((p) => hl.has(p.id)).length > 1;
+    for (const p of crowd ? big.filter((q) => !hl.has(q.id)) : big) {
+      const name = pointLabel(p, t);
+      if (seen.has(name)) continue;
+      seen.add(name);
+      const q = at(p);
+      const size = (hl.has(p.id) ? 14 : 12) * k;
+      const half = (name.length * size * 0.56) / 2;
+      for (const y of [q.y - 16 * k, q.y + 16 * k + size * 0.8]) {
+        const box = { x1: q.x - half, y1: y - size * 0.85, x2: q.x + half, y2: y + size * 0.3 };
+        const clash = taken.some((o) => o.id !== p.id && o.x1 < box.x2 && box.x1 < o.x2 && o.y1 < box.y2 && box.y1 < o.y2);
+        if (!clash) {
+          taken.push(box);
+          nameSpot.set(p.id, y);
+          break;
+        }
+      }
+    }
+  }
   const label = (x: number, y: number, text: string, size = 13, color = "#1e2151") => (
     <text
       x={x} y={y} fontSize={size * k} fontWeight="700" textAnchor="middle" fill={color}
@@ -432,8 +468,7 @@ export function FloorPlan({
           const reports = reported[p.id] ?? 0;
           const r = (isHl ? 9 : isSec ? 8 : small ? 4.5 : 5.5) * k;
           const name = pointLabel(p, t);
-          const showName = (isHl || isSec) && !named.has(name);
-          if (showName) named.add(name);
+          const nameY = nameSpot.get(p.id);
           return (
             <g
               key={p.id}
@@ -465,8 +500,8 @@ export function FloorPlan({
                   <text x={pos.x + 12 * k} y={pos.y - 8.5 * k} fontSize={10 * k} fontWeight="700" textAnchor="middle" fill="#fff">{reports}</text>
                 </g>
               )}
-              {showName
-                ? label(pos.x, pos.y - 16 * k, name, isHl ? 14 : 12, isHl ? "#1e2151" : meta.color)
+              {nameY !== undefined
+                ? label(pos.x, nameY, name, isHl ? 14 : 12, isHl ? "#1e2151" : meta.color)
                 : !isHl && !isSec && showCodes && p.code
                   ? label(pos.x, pos.y - 9 * k, p.code, 11, meta.color)
                   : null}

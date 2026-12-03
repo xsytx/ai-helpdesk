@@ -532,7 +532,9 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   and opens on the plan's full height around the middle of the building (the
   fit button shows all); pinch, double-tap and trackpad pinch zoom; while
   zoomed out (`DECLUTTER_K`) the students' map draws only the place, marked
-  pins and entrances; a full-screen button (portalled to `<body>`); the
+  pins and entrances (several pins of one place: no room names, the place's
+  tag names it); pin names never overlap (`nameSpot` in `FloorPlan`: above
+  the pin, else below, else left out); a full-screen button (portalled to `<body>`); the
   legend folds; Barys waits while the plan or the pins load. The upstairs part of the
   route is the elevator → room walk (see split-level wings).
 - **Map extras (`020_map_extras.sql`).** Students: tapping a pin opens what it
