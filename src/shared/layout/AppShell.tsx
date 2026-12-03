@@ -119,7 +119,7 @@ export function AppShell() {
         <main
           className={cn(
             "flex-1 overflow-auto [view-transition-name:page] px-4 py-5 md:px-6 md:pb-6",
-            pathname.startsWith("/chat") ? "pb-24" : "pb-40",
+            pathname.startsWith("/chat") ? "pb-[calc(5.25rem+env(safe-area-inset-bottom))]" : "pb-40",
           )}
         >
           <Outlet />

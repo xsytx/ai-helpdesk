@@ -448,8 +448,11 @@ export function ChatPage() {
   };
   const inputDisabled = pendingKey !== null || notFound || historyLoading;
 
+  // Phones: the screen minus the header (61px), the page's top padding and
+  // the bottom bar (78px + the home-bar area), so the question box and the
+  // "N AI questions left" line stay above the bar and the page never scrolls.
   return (
-    <div className="mx-auto flex h-[calc(100dvh-8rem)] max-w-5xl gap-4 md:h-[calc(100dvh-6rem)]">
+    <div className="mx-auto flex h-[calc(100dvh-10.5rem-env(safe-area-inset-bottom))] max-w-5xl gap-4 md:h-[calc(100dvh-6rem)]">
       <Card className="hidden w-60 shrink-0 flex-col p-3 md:p-3 lg:flex xl:w-72">
         <h2 className="mb-2 px-2 text-sm font-bold text-primary">{t("chats")}</h2>
         <ConversationList activeId={conversationId} />
