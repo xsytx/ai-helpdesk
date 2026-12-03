@@ -4,9 +4,8 @@ import type { TranslationKey } from "@/i18n/translations";
 import { cn } from "@/shared/lib/cn";
 import { getErrorStatus } from "@/shared/api/client";
 import { Button } from "@/shared/ui/Button";
-import { prefersReducedMotion } from "@/shared/lib/motion";
 import { ShareButton } from "@/features/forum/components/ShareButton";
-import { Armchair, ArrowDown, ArrowUp, BookOpen, Building2, Camera, CheckCircle2, ChevronDown, Clock, ConciergeBell, Crosshair, DoorOpen, Flag, Footprints, Info, Lightbulb, MapPin, Navigation, Presentation, Rotate3d, UtensilsCrossed, X } from "lucide-react";
+import { Armchair, ArrowDown, ArrowUp, BookOpen, Building2, Camera, CheckCircle2, Clock, ConciergeBell, Crosshair, DoorOpen, Flag, Footprints, Info, Lightbulb, MapPin, Navigation, Presentation, Rotate3d, UtensilsCrossed, X } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useReportLocation, type MapSpot } from "../api";
 import { toursFor, type TourView } from "../tours";
@@ -15,7 +14,7 @@ import { FloorPlan } from "./FloorPlan";
 import { PlacePhotos } from "./PlacePhotos";
 import { TourViewer } from "./TourViewer";
 import { AddPhotoButton, checkPhotos, PhotoThumb } from "@/features/forum/components/Photos";
-import { uploadReportPhoto } from "../photos";
+import { photoCodesOfTarget, uploadReportPhoto, useLocationPhotos } from "../photos";
 import { blockOnFloor, blockPlace, ENTRANCE_KEY, floorsOfBlock, type Entrance, type Place, type PlaceKind, type RoomCode, type SchemeBlock } from "../places";
 
 export const KIND_ICON: Record<PlaceKind, typeof Building2> = {
@@ -45,6 +44,9 @@ export function schemeBlockOf(target: Place | RoomCode): SchemeBlock | undefined
 
 const fill = (s: string, vars: Record<string, string | number>) =>
   s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
+
+/** The place card's tabs. */
+type CardTab = "route" | "photos" | "tour";
 
 /** One step of the way; `floor` = the plan that shows it (tapping the step opens it). */
 interface Step { icon: ReactNode; title: string; note?: string; done?: boolean; floor: MapFloor; level?: string }
@@ -202,11 +204,18 @@ export function PlaceDetails({ target, from, start, startRoutable, mapFloor, onS
     level !== undefined && !blockFloors ? fill(t("mapsFloor"), { floor: level }) : "",
     room ? fill(t("mapsRoom"), { room: room.room }) : "",
   ].filter(Boolean);
-  const [moreTours, setMoreTours] = useState(false);
-  const scrollTo = (id: string) =>
-    document.getElementById(id)?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
   const sharePath = room ? `/navigation?q=${encodeURIComponent(room.code)}` : `/navigation?place=${encodeURIComponent(place!.code)}`;
-  const action = "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-center text-[11px] font-semibold leading-tight transition-colors sm:text-xs";
+  // How many photos the place has, for the "Photos" tab (the same query PlacePhotos uses).
+  const { data: photos } = useLocationPhotos(points ? photoCodesOfTarget(target, points) : []);
+  // Route / Photos / 3D: tabs, each shows only its own part (no scrolling down to it).
+  const tabs: { id: CardTab; label: string; icon: ReactNode }[] = [
+    ...(route ? [{ id: "route" as const, label: t("mapsRouteShow"), icon: <Navigation className="h-4 w-4" aria-hidden /> }] : []),
+    { id: "photos", label: photos?.length ? `${t("mapsPhotosShort")} · ${photos.length}` : t("mapsPhotosShort"), icon: <Camera className="h-4 w-4" aria-hidden /> },
+    ...(tours.length > 0 ? [{ id: "tour" as const, label: tours.length > 1 ? `3D · ${tours.length}` : "3D", icon: <Rotate3d className="h-4 w-4" aria-hidden /> }] : []),
+  ];
+  const [tab, setTab] = useState<CardTab>();
+  useEffect(() => setTab(undefined), [targetCode]);
+  const shownTab = tab && tabs.some((x) => x.id === tab) ? tab : tabs[0].id;
 
   return (
     <div className="space-y-4">
@@ -265,33 +274,6 @@ export function PlaceDetails({ target, from, start, startRoutable, mapFloor, onS
         </p>
       ) : null}
 
-      {/* The main actions in one row, as in map apps. */}
-      <div className="flex gap-2 sm:max-w-md">
-        {route && onShowMap ? (
-          <button type="button" onClick={onShowMap} className={cn(action, "bg-brand text-white hover:bg-brand-hover")}>
-            <Navigation className="h-5 w-5" aria-hidden />
-            {t("mapsRouteShow")}
-          </button>
-        ) : null}
-        {tours.length > 0 ? (
-          <button type="button" onClick={() => setTourAt(0)} className={cn(action, "bg-background-2 text-primary hover:bg-border/60")}>
-            <Rotate3d className="h-5 w-5" aria-hidden />
-            {t("mapsTourShort")}
-          </button>
-        ) : null}
-        <button type="button" onClick={() => scrollTo("place-photos")} className={cn(action, "bg-background-2 text-primary hover:bg-border/60")}>
-          <Camera className="h-5 w-5" aria-hidden />
-          {t("mapsPhotosShort")}
-        </button>
-        <ShareButton
-          path={sharePath}
-          title={title}
-          label={t("share")}
-          big
-          className={cn(action, "bg-background-2 hover:bg-border/60")}
-        />
-      </div>
-
       {room ? (
         <p className="flex items-start gap-2 rounded-xl bg-background-2 px-3 py-2.5 text-sm text-primary">
           <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
@@ -306,108 +288,137 @@ export function PlaceDetails({ target, from, start, startRoutable, mapFloor, onS
           {place!.contact && <p className="text-label">{place!.contact}</p>}
         </div>
       )}
-      {onStartHere ? (
-        <button
-          type="button"
-          onClick={onStartHere}
-          className="tap relative -mt-1 inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-semibold text-brand hover:bg-background-2 dark:text-primary"
-        >
-          <MapPin className="h-3.5 w-3.5" />
-          {t("mapsStartHere")}
-        </button>
-      ) : null}
-
-      {route && (
-        <section>
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-label">{t("mapsHowToGet")}</h3>
-          {/* Steps on more than one floor: tapping one shows its floor on the map; the floor on screen is highlighted. */}
-          <ol className="relative space-y-2 pl-10">
-            <span className="absolute bottom-3 left-[15px] top-3 w-px bg-border" aria-hidden />
-            {route.map((s, i) => {
-              const here = floorsInRoute > 1 && s.floor === mapFloor;
-              const body = (
-                <>
-                  <p className="text-sm font-semibold text-primary">{s.title}</p>
-                  {s.note && <p className="text-xs text-label">{s.note}</p>}
-                </>
-              );
-              return (
-                <li key={i} className="relative">
-                  <span className={cn(
-                    "absolute -left-10 top-1 flex h-8 w-8 items-center justify-center rounded-full",
-                    s.done ? "bg-green-50 text-green-700" : here ? "bg-brand text-white" : "bg-background-2 text-primary",
-                  )}>
-                    {s.icon}
-                  </span>
-                  {floorsInRoute > 1 && onShowFloor ? (
-                    <button
-                      type="button"
-                      onClick={() => onShowFloor(s.floor)}
-                      aria-current={here ? "step" : undefined}
-                      className={cn(
-                        "flex w-full items-start justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left transition-colors",
-                        here ? "bg-background-2" : "hover:bg-background-2",
-                      )}
-                    >
-                      <span className="min-w-0">{body}</span>
-                      <span className={cn(
-                        "mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                        here ? "bg-brand text-white" : "border border-border text-label",
-                      )}>
-                        {fill(t("mapsStepFloor"), { floor: s.level ?? s.floor })}
-                      </span>
-                    </button>
-                  ) : (
-                    <div className="px-2.5 py-1.5">{body}</div>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-      )}
-
-      {/* key: a new place starts with a fresh "add a photo" */}
-      <div id="place-photos" className="scroll-mt-20">
-        <PlacePhotos key={`photos-${room ? room.code : place!.code}`} target={target} />
+      <div className="-mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+        {onStartHere ? (
+          <button
+            type="button"
+            onClick={onStartHere}
+            className="tap relative inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-semibold text-brand hover:bg-background-2 dark:text-primary"
+          >
+            <MapPin className="h-3.5 w-3.5" />
+            {t("mapsStartHere")}
+          </button>
+        ) : null}
+        <ShareButton path={sharePath} title={title} label={t("share")} className="text-brand dark:text-primary" />
       </div>
 
-      {tours.length > 0 && (
-        <div>
-          {/* The first view is the "3D tour" button above; the others fold. */}
-          {tours.length > 1 ? (
-            <div className="border-t border-border/60 pt-2">
+      {tabs.length > 1 ? (
+        <div role="tablist" aria-label={title} className="flex gap-1 rounded-2xl bg-background-2 p-1 sm:max-w-md">
+          {tabs.map((x) => (
+            <button
+              key={x.id}
+              type="button"
+              role="tab"
+              id={`place-tab-${x.id}`}
+              aria-selected={shownTab === x.id}
+              aria-controls="place-tab-panel"
+              onClick={() => setTab(x.id)}
+              className={cn(
+                "flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-semibold transition-colors",
+                shownTab === x.id ? "bg-surface text-primary shadow-sm" : "text-label hover:text-primary",
+              )}
+            >
+              {x.icon}
+              <span className="truncate">{x.label}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      <div id="place-tab-panel" role={tabs.length > 1 ? "tabpanel" : undefined} aria-labelledby={tabs.length > 1 ? `place-tab-${shownTab}` : undefined}>
+        {shownTab === "route" && route ? (
+          <section>
+            {/* Steps on more than one floor: tapping one shows its floor on the map; the floor on screen is highlighted. */}
+            <ol className="relative space-y-2 pl-10">
+              <span className="absolute bottom-3 left-[15px] top-3 w-px bg-border" aria-hidden />
+              {route.map((s, i) => {
+                const here = floorsInRoute > 1 && s.floor === mapFloor;
+                const body = (
+                  <>
+                    <p className="text-sm font-semibold text-primary">{s.title}</p>
+                    {s.note && <p className="text-xs text-label">{s.note}</p>}
+                  </>
+                );
+                return (
+                  <li key={i} className="relative">
+                    <span className={cn(
+                      "absolute -left-10 top-1 flex h-8 w-8 items-center justify-center rounded-full",
+                      s.done ? "bg-green-50 text-green-700" : here ? "bg-brand text-white" : "bg-background-2 text-primary",
+                    )}>
+                      {s.icon}
+                    </span>
+                    {floorsInRoute > 1 && onShowFloor ? (
+                      <button
+                        type="button"
+                        onClick={() => onShowFloor(s.floor)}
+                        aria-current={here ? "step" : undefined}
+                        className={cn(
+                          "flex w-full items-start justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left transition-colors",
+                          here ? "bg-background-2" : "hover:bg-background-2",
+                        )}
+                      >
+                        <span className="min-w-0">{body}</span>
+                        <span className={cn(
+                          "mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                          here ? "bg-brand text-white" : "border border-border text-label",
+                        )}>
+                          {fill(t("mapsStepFloor"), { floor: s.level ?? s.floor })}
+                        </span>
+                      </button>
+                    ) : (
+                      <div className="px-2.5 py-1.5">{body}</div>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+            {onShowMap ? (
               <button
                 type="button"
-                onClick={() => setMoreTours((v) => !v)}
-                aria-expanded={moreTours}
-                className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg text-left text-sm font-semibold text-primary"
+                onClick={onShowMap}
+                className="tap relative mt-2 inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-semibold text-brand hover:bg-background-2 dark:text-primary"
               >
-                <span className="inline-flex items-center gap-2">
-                  <Rotate3d className="h-4 w-4 text-label" aria-hidden />
-                  {t("mapsTourMore")} · {tours.length - 1}
-                </span>
-                <ChevronDown className={cn("h-4 w-4 text-label transition-transform", moreTours && "rotate-180")} aria-hidden />
+                <Navigation className="h-3.5 w-3.5" aria-hidden />
+                {t("mapsRouteOnMap")}
               </button>
-              {moreTours ? <ul className="mt-1.5 flex flex-wrap gap-1.5">
-                {tours.slice(1).map((view, k) => (
-                  <li key={view.url}>
-                    <button
-                      type="button"
-                      onClick={() => setTourAt(k + 1)}
-                      className="tap relative inline-flex items-center gap-1 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-primary hover:bg-background-2"
-                    >
-                      <Rotate3d className="h-3 w-3 text-label" />
-                      {view.label[locale]}
-                    </button>
-                  </li>
-                ))}
-              </ul> : null}
-            </div>
-          ) : null}
-          {tourAt !== undefined ? <TourViewer title={title} views={tours} start={tourAt} onClose={closeTour} /> : null}
-        </div>
-      )}
+            ) : null}
+          </section>
+        ) : shownTab === "tour" ? (
+          <div className="space-y-3">
+            <button
+              type="button"
+              onClick={() => setTourAt(0)}
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover"
+            >
+              <Rotate3d className="h-4 w-4" />
+              {t("mapsOpenTour")}
+            </button>
+            {tours.length > 1 ? (
+              <div>
+                <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-label">{t("mapsTourMore")}</p>
+                <ul className="flex flex-wrap gap-1.5">
+                  {tours.slice(1).map((view, k) => (
+                    <li key={view.url}>
+                      <button
+                        type="button"
+                        onClick={() => setTourAt(k + 1)}
+                        className="tap relative inline-flex items-center gap-1 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-primary hover:bg-background-2"
+                      >
+                        <Rotate3d className="h-3 w-3 text-label" />
+                        {view.label[locale]}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          // key: a new place starts with a fresh "add a photo"
+          <PlacePhotos key={`photos-${room ? room.code : place!.code}`} target={target} />
+        )}
+      </div>
+      {tourAt !== undefined ? <TourViewer title={title} views={tours} start={tourAt} onClose={closeTour} /> : null}
 
       {/* key: a new place starts with a fresh form */}
       <ReportMistake key={`report-${room ? room.code : place!.code}`} target={target} placeCode={room ? room.code : place!.code} placeName={title} from={from} />

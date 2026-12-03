@@ -433,10 +433,12 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   card (on phones no title, subtitle or "Try:" line; categories in one line
   that scrolls sideways), the map right under it, then either the picked
   place's card (`PlaceDetails`: icon coloured by kind `KIND_TONE`, × closes
-  it, a "Entrance C → place" bar, one row of actions Route (scrolls to the
-  map) / 3D tour / Photos / Share (`ShareButton big`), the steps, photos,
-  the other 3D views folded, a small "Something wrong here? Report a
-  mistake" link) or, with nothing picked, tiles 2 per row: popular places,
+  it, a "Entrance C → place" bar, the description with "Start from here" and
+  "Share" links, then tabs Route / Photos · N / 3D · N (`CardTab`: each shows
+  only its part, the steps with "Show on the map", the gallery, or "Open 3D
+  tour" + every view; reset to the first tab when the place changes; one
+  tab = no tab row), and a small "Something wrong here? Report a mistake"
+  link) or, with nothing picked, tiles 2 per row: popular places,
   or a category's places. The Ask-AI button is on computers only; on phones
   the corner Barys is the way to ask.
   One map at the top ("Campus map", `CampusMap`, see "One campus map" below)

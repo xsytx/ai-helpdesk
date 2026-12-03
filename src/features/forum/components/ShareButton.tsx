@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
  * Shares a question: on a phone the system's share sheet (Telegram, WhatsApp…),
  * elsewhere the link is copied ("Link copied" for a moment).
  */
-export function ShareButton({ path, title, label, className, big }: { path: string; title: string; label?: string; className?: string; /** A bigger icon (the Maps place card's action row). */ big?: boolean }) {
+export function ShareButton({ path, title, label, className }: { path: string; title: string; label?: string; className?: string }) {
   const { t } = useLocale();
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -40,11 +40,11 @@ export function ShareButton({ path, title, label, className, big }: { path: stri
       title={copied ? t("faqLinkCopied") : (label ?? t("shareQuestion"))}
       className={cn(
         "tap relative inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-colors hover:bg-background-2",
-        copied ? "text-green-700 dark:text-green-400" : big ? "text-primary" : "text-label hover:text-primary",
+        copied ? "text-green-700 dark:text-green-400" : "text-label hover:text-primary",
         className,
       )}
     >
-      {copied ? <Check className={big ? "h-5 w-5" : "h-3.5 w-3.5"} /> : <Share2 className={big ? "h-5 w-5" : "h-3.5 w-3.5"} />}
+      {copied ? <Check className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
       <span>{copied ? t("faqLinkCopied") : t("share")}</span>
     </button>
   );
