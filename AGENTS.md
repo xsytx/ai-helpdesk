@@ -1024,10 +1024,14 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   in, Tab stays inside, and returns on closing. Barys's dimming
   on phones covers the header and bottom bar too.
 - **Installable ("Add to Home screen").** `public/manifest.json` (named .json:
-  nginx has no type for .webmanifest), icons `icon-192/512.png`,
-  `icon-maskable-512.png` (logo at 60% for round masks) and
+  nginx has no type for .webmanifest), icons `icon-192/512/1024.png`,
+  `icon-maskable-512/1024.png` (logo at 60% / 50% for round masks) and
   `apple-touch-icon.png`, made from the 1056px logo inside the old
-  `logo-icon.svg` (git history). No service worker, so no offline mode. The
+  `logo-icon.svg` (git history). An installed copy opens links in its own
+  window and Android shows a splash (the icon on `background_color`, white
+  like the icon) while the page loads: the 1024 px icons keep it sharp on
+  high-density phones (512 px was blurry). Phones pick up a manifest change
+  within about a day, or at once after reinstalling. No service worker, so no offline mode. The
   `theme-color` meta (the phone's browser bar) follows the site's theme:
   set in `public/theme-init.js` and `shared/lib/theme.ts` to the header's
   `--color-surface`; keep the two in step if that colour changes.
