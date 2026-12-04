@@ -10,6 +10,7 @@ import type { ModerationNotice } from "@/features/moderation/notice";
 import { useLocale } from "@/i18n/LocaleContext";
 import { Button } from "@/shared/ui/Button";
 import { FormEvent, useEffect, useRef, useState } from "react";
+import { safeSession } from "@/shared/lib/storage";
 
 /** Who a reply answers: it goes under answerId and starts with @authorName. */
 export interface ReplyTarget {
@@ -52,7 +53,15 @@ export function ReplyForm({
   const { t } = useLocale();
   const createAnswer = useCreateAnswer(threadId);
   const startText = replyTo && replyTo.authorId !== user?.id ? mentionOf(replyTo) : "";
-  const [body, setBody] = useState(startText);
+  // An answer (not a reply) keeps its draft for this tab: phones often reload a
+  // tab left in the background, and the text was lost.
+  const draftKey = replyTo ? undefined : `ai_helpdesk_draft_answer_${threadId}`;
+  const [body, setBody] = useState(() => (draftKey && safeSession.get(draftKey)) || startText);
+  useEffect(() => {
+    if (!draftKey) return;
+    if (body.trim()) safeSession.set(draftKey, body);
+    else safeSession.remove(draftKey);
+  }, [draftKey, body]);
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState<ModerationNotice>();
   const [restricted, setRestricted] = useState<Restriction>();

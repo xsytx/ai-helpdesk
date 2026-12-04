@@ -551,18 +551,19 @@ export function FloorPlan({
       ) : null}
 
       <div className="absolute right-2 top-2 z-[7] flex flex-col gap-1">
+        {/* + and − only with a mouse: touch screens pinch, and four buttons covered the plan. */}
         {[
-          { label: t("mapsZoomIn"), icon: Plus, run: () => zoom(1 / 1.4) },
-          { label: t("mapsZoomOut"), icon: Minus, run: () => zoom(1.4) },
-          { label: t("mapsZoomFit"), icon: Maximize2, run: fit },
-        ].map(({ label: l, icon: Icon, run }) => (
+          { label: t("mapsZoomIn"), icon: Plus, run: () => zoom(1 / 1.4), touch: false },
+          { label: t("mapsZoomOut"), icon: Minus, run: () => zoom(1.4), touch: false },
+          { label: t("mapsZoomFit"), icon: Maximize2, run: fit, touch: true },
+        ].map(({ label: l, icon: Icon, run, touch }) => (
           <button
             key={l}
             type="button"
             onClick={run}
             aria-label={l}
             title={l}
-            className="tap relative flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-primary shadow-sm hover:bg-background-2"
+            className={cn(!touch && "[@media(pointer:coarse)]:hidden", "tap relative flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-primary shadow-sm hover:bg-background-2")}
           >
             <Icon className="h-4 w-4" />
           </button>

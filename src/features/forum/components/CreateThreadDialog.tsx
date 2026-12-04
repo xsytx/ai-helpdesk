@@ -14,6 +14,10 @@ import { uploadPhoto } from "@/features/forum/api";
 import { TagPicker } from "./TagInput";
 import { PostEditor } from "./PostEditor";
 import { FormEvent, useEffect, useState } from "react";
+import { safeSession } from "@/shared/lib/storage";
+
+/** The unsent question, for this tab: closing the dialog by mistake or a reload keeps it. */
+const DRAFT_KEY = "ai_helpdesk_draft_question";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 
@@ -62,6 +66,31 @@ export function CreateThreadDialog({
     };
   }, [open, onClose]);
 
+  // Restore the draft first (the prefill below then wins for the title).
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    if (!open) {
+      setRestored(false);
+      return;
+    }
+    try {
+      const d = JSON.parse(safeSession.get(DRAFT_KEY) ?? "null") as { title?: string; body?: string; tags?: string[] } | null;
+      if (d) {
+        setTitle(d.title ?? "");
+        setBody(d.body ?? "");
+        setTags(Array.isArray(d.tags) ? d.tags : []);
+      }
+    } catch {
+      // A broken draft is just dropped.
+    }
+    setRestored(true);
+  }, [open]);
+  useEffect(() => {
+    if (!open || !restored) return;
+    if (title.trim() || body.trim() || tags.length > 0) safeSession.set(DRAFT_KEY, JSON.stringify({ title, body, tags }));
+    else safeSession.remove(DRAFT_KEY);
+  }, [open, restored, title, body, tags]);
+
   // Prefill once when the dialog opens (not on every re-render of the page,
   // which would overwrite what the student is typing).
   useEffect(() => {
@@ -90,6 +119,9 @@ export function CreateThreadDialog({
         body,
         tags,
       });
+      // Sent (published or held for review): the draft is done.
+      safeSession.remove(DRAFT_KEY);
+      setRestored(false);
       if (result.kind === "pending") {
         // Not published yet: tell the author instead of opening a thread that does not exist.
         setNotice(result.notice);

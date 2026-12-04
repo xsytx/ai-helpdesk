@@ -10,7 +10,8 @@ import { useLocale } from "@/i18n/LocaleContext";
 import { cn } from "@/shared/lib/cn";
 import { safeStorage } from "@/shared/lib/storage";
 import { Mascot } from "@/shared/ui/Mascot";
-import { ArrowDown, ArrowLeft, ArrowRight, ChevronDown, Eraser, Expand, Footprints, Layers, MapPin, Shrink, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ChevronDown, Eraser, Expand, Footprints, Layers, MapPin, MoreHorizontal, Shrink, X } from "lucide-react";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { prefersReducedMotion } from "@/shared/lib/motion";
 import { createPortal } from "react-dom";
@@ -310,6 +311,8 @@ export function CampusMap({ target, marked, from, start, showFloor, onFloorChang
               <X className="h-4 w-4" />
             </button>
           ) : null}
+          {/* Phones: these three go into the "⋯" menu next to the floors, so the map
+              isn't pushed down by two more rows of buttons. */}
           {(target ? HELPERS : []).map((h) => (
             <button
               key={h.id}
@@ -317,7 +320,7 @@ export function CampusMap({ target, marked, from, start, showFloor, onFloorChang
               aria-pressed={helper === h.id}
               onClick={() => setHelper(helper === h.id ? undefined : h.id)}
               className={cn(
-                "tap relative inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+                "tap relative max-sm:hidden inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
                 helper === h.id ? "border-brand bg-brand text-white" : "border-border bg-surface text-primary hover:bg-background-2",
               )}
             >
@@ -329,7 +332,7 @@ export function CampusMap({ target, marked, from, start, showFloor, onFloorChang
             <button
               type="button"
               onClick={onClear}
-              className="tap relative inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-primary hover:bg-background-2"
+              className="tap relative inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-primary hover:bg-background-2 max-sm:hidden"
             >
               <Eraser className="h-3.5 w-3.5" />
               {t("mapsClearRoute")}
@@ -337,6 +340,46 @@ export function CampusMap({ target, marked, from, start, showFloor, onFloorChang
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {target ? (
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger asChild>
+                <button
+                  type="button"
+                  aria-label={t("mapsMoreActions")}
+                  className={cn(
+                    "tap relative inline-flex h-8 w-9 items-center justify-center rounded-xl border sm:hidden",
+                    helper ? "border-brand bg-brand text-white" : "border-border bg-surface text-primary",
+                  )}
+                >
+                  <MoreHorizontal className="h-4 w-4" />
+                </button>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content className="z-[60] min-w-[12rem] rounded-xl border border-border bg-surface p-1 shadow-lg" sideOffset={6} align="start">
+                  {HELPERS.map((h) => (
+                    <DropdownMenu.CheckboxItem
+                      key={h.id}
+                      checked={helper === h.id}
+                      onSelect={() => setHelper(helper === h.id ? undefined : h.id)}
+                      className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-semibold text-primary outline-none data-[highlighted]:bg-background-2 data-[state=checked]:bg-background-2"
+                    >
+                      <span className="h-2.5 w-2.5 rounded-full" style={{ background: TYPE_META[h.types[0]].color }} />
+                      {t(h.key)}
+                    </DropdownMenu.CheckboxItem>
+                  ))}
+                  {onClear ? (
+                    <DropdownMenu.Item
+                      onSelect={onClear}
+                      className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-semibold text-primary outline-none data-[highlighted]:bg-background-2"
+                    >
+                      <Eraser className="h-4 w-4 text-label" />
+                      {t("mapsClearRoute")}
+                    </DropdownMenu.Item>
+                  ) : null}
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
+          ) : null}
           <button
             type="button"
             aria-pressed={showBlocks}

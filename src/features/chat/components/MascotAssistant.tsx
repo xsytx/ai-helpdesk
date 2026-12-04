@@ -283,11 +283,13 @@ function Widget({ pathname, onHide }: { pathname: string; onHide: () => void }) 
   return (
     <>
       {/* Phones: the page behind the open chat is dimmed (it read as part of the chat); a tap there closes it. */}
-      {open ? <div className="fixed inset-0 z-30 bg-black/30 md:hidden" onClick={() => setOpen(false)} aria-hidden /> : null}
+      {open ? <div className="fixed inset-0 z-[55] bg-black/30 md:hidden" onClick={() => setOpen(false)} aria-hidden /> : null}
     <div
       className={cn(
-        "sdu-assistant fixed bottom-[5.5rem] z-40 flex flex-col items-end gap-2 transition-[transform,opacity] duration-300 md:bottom-5 md:right-5",
+        "sdu-assistant fixed bottom-[5.5rem] flex flex-col items-end gap-2 transition-[transform,opacity] duration-300 md:bottom-5 md:right-5",
         "right-3",
+        // Open on a phone: above the dimming, which covers the header and bottom bar too.
+        open ? "z-[60] md:z-40" : "z-40",
         tucked && !open && "pointer-events-none translate-x-[120%] opacity-0",
       )}
     >

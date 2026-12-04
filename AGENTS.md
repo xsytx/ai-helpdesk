@@ -985,6 +985,14 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   sits beside "Discuss on the forum". Sign-up's name field is a username
   (no spaces), `autoComplete="nickname"` so password managers keep the e-mail
   as the login.
+  The Maps map on phones: "Nearest WC / stairs" and "Clear route" sit in a
+  "⋯" menu beside Blocks and the floors (one row above the map, not three);
+  touch screens get no + / − zoom buttons (they pinch), only full screen and
+  fit. Drafts survive a reload of the tab (`safeSession`): an answer per
+  question (`ai_helpdesk_draft_answer_<id>`, shown in the pinned box) and the
+  new question (`ai_helpdesk_draft_question`: title, text, tags; also kept
+  when the dialog is closed by mistake), removed once sent. Barys's dimming
+  on phones covers the header and bottom bar too.
 - **Installable ("Add to Home screen").** `public/manifest.json` (named .json:
   nginx has no type for .webmanifest), icons `icon-192/512.png`,
   `icon-maskable-512.png` (logo at 60% for round masks) and
