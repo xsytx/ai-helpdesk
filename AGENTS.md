@@ -1040,7 +1040,16 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   splash, so no empty frame shows while the code loads. A golden shine (the
   diamond's colour) runs over the logo, none with reduced motion; `main.tsx`
   fades it out (0.25 s) once the app has drawn and removes it. It never
-  waits longer than the code takes to load. No service worker, so no offline mode. The
+  waits longer than the code takes to load. Offline: a small service worker (`public/sw.js`,
+  registered in `main.tsx`, production builds only) stores nothing but the
+  offline page (`offline.html` + `offline.js`, `theme-init.js`,
+  `barys-sad.png`): a page that can't load shows sad Barys, "No internet
+  connection" and Try again in the site's language and theme, and reloads
+  by itself when the connection returns. Pages, code and API data always
+  come from the network (no stale versions after a deploy). Changing the
+  offline files = bump `VERSION` in `sw.js`. While the site is open,
+  `OfflineBanner` (`shared/ui`, in `AppProviders`) shows "No internet
+  connection" under the header and "Back online" for 2 s when it returns. The
   `theme-color` meta (the phone's browser bar) follows the site's theme:
   set in `public/theme-init.js` and `shared/lib/theme.ts` to the header's
   `--color-surface`; keep the two in step if that colour changes.

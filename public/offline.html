@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>SDU Helpdesk</title>
+    <!-- Shown by the service worker (sw.js) when a page can't load: no internet.
+         Plain HTML: the site's own code isn't available offline. Texts are
+         set by offline.js in the site's language; theme by theme-init.js. -->
+    <script src="/theme-init.js"></script>
+    <style>
+      :root { --bg: #ffffff; --text: #1e2151; --muted: #5b6190; --brand: #2b2f77; --badge-bg: #fde7d3; --badge: #c2621b; }
+      :root[data-theme="dark"] { --bg: #181b33; --text: #e4e6fb; --muted: #a3a8d6; --brand: #4b52c9; --badge-bg: #4a2f1c; --badge: #f5a66a; }
+      html, body { height: 100%; margin: 0; }
+      body { display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--text);
+        font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+      main { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 340px; padding: 24px; text-align: center; }
+      .badge { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--badge-bg); color: var(--badge); }
+      /* Barys, sad: 10 frames of 174 x 144 shown at 80 px tall (the site's "lg"). */
+      .barys { width: 97px; height: 80px; image-rendering: pixelated; background: url(/mascot/barys-sad.png) 0 0 / 970px 80px no-repeat;
+        animation: barys 3.6s steps(10) infinite; }
+      @keyframes barys { to { background-position: -970px 0; } }
+      h1 { margin: 4px 0 0; font-size: 20px; line-height: 1.3; }
+      p { margin: 0; color: var(--muted); }
+      button { margin-top: 10px; min-height: 44px; padding: 0 22px; border: 0; border-radius: 12px; background: var(--brand); color: #fff;
+        font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1; cursor: pointer; }
+      button:focus-visible { outline: 3px solid #f5a66a; outline-offset: 2px; }
+      @media (prefers-reduced-motion: reduce) { .barys { animation: none; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 2l20 20" /><path d="M8.5 16.5a5 5 0 0 1 7 0" /><path d="M5 12.86a10 10 0 0 1 5.17-2.69" />
+          <path d="M19 12.86a10 10 0 0 0-2.3-1.69" /><path d="M2 8.82a15 15 0 0 1 4.17-2.65" />
+          <path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76" /><path d="M12 20h.01" />
+        </svg>
+      </div>
+      <div class="barys" aria-hidden="true"></div>
+      <h1 id="title">No internet connection</h1>
+      <p id="text">Check your Wi-Fi or mobile data and try again.</p>
+      <button id="retry" type="button">Try again</button>
+    </main>
+    <script src="/offline.js"></script>
+  </body>
+</html>

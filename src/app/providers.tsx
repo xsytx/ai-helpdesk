@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "./AuthContext";
 import { LocaleProvider } from "@/i18n/LocaleContext";
 import { ThemeProvider } from "@/shared/lib/theme";
+import { OfflineBanner } from "@/shared/ui/OfflineBanner";
 import type { ReactNode } from "react";
 
 const queryClient = new QueryClient({
@@ -18,6 +19,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       <ThemeProvider>
         <LocaleProvider>
           <AuthProvider>{children}</AuthProvider>
+          <OfflineBanner />
         </LocaleProvider>
       </ThemeProvider>
     </QueryClientProvider>

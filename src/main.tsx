@@ -29,3 +29,11 @@ requestAnimationFrame(() =>
     setTimeout(() => boot.remove(), 300);
   }),
 );
+
+// The service worker only shows public/offline.html when a page can't load
+// (no internet); see public/sw.js. Not in `npm run dev` (Vite's own reloads).
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
+}
