@@ -24,11 +24,13 @@
     <script src="/theme-init.js"></script>
     <!-- Boot screen: what the first paint shows while the site's code loads.
          It looks like the installed app's splash (logo on white), so the
-         splash hands over to it without an empty frame; React replaces it. -->
+         splash hands over to it without an empty frame; a golden shine runs
+         over the logo, and main.tsx fades it out once the app has drawn. -->
     <link rel="stylesheet" href="/boot.css" />
   </head>
   <body>
-    <div id="root"><div id="boot"><img src="/logo-boot.webp" alt="" width="180" height="180" /><span>SDU Helpdesk</span></div></div>
+    <div id="boot" aria-hidden="true"><div class="boot-logo"><img class="boot-light" src="/logo-boot.webp" alt="" width="180" height="180" /><img class="boot-dark" src="/logo-boot-dark.webp" alt="" width="180" height="180" /></div><span>SDU Helpdesk</span></div>
+    <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

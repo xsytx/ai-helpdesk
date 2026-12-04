@@ -1032,10 +1032,14 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   like the icon) while the page loads: the 1024 px icons keep it sharp on
   high-density phones (512 px was blurry). Phones pick up a manifest change
   within about a day, or at once after reinstalling. The first paint is a
-  boot screen in `index.html` (`#boot`: `logo-boot.webp` + name, styled by
-  `public/boot.css`, a file because Vite can't build an inline `<style>`
-  there), like the splash, so no empty frame shows while the code loads;
-  React replaces it. No service worker, so no offline mode. The
+  boot screen in `index.html` (`#boot`, outside `#root`: the logo with
+  transparent background, `logo-boot.webp` navy / `logo-boot-dark.webp`
+  white wings in the dark theme, + the name; styled by `public/boot.css`,
+  a file because Vite can't build an inline `<style>` there), like the
+  splash, so no empty frame shows while the code loads. A golden shine (the
+  diamond's colour) runs over the logo, none with reduced motion; `main.tsx`
+  fades it out (0.25 s) once the app has drawn and removes it. It never
+  waits longer than the code takes to load. No service worker, so no offline mode. The
   `theme-color` meta (the phone's browser bar) follows the site's theme:
   set in `public/theme-init.js` and `shared/lib/theme.ts` to the header's
   `--color-surface`; keep the two in step if that colour changes.

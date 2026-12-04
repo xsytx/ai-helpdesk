@@ -1,7 +1,25 @@
-/* Boot screen (index.html): the first paint while the site's code loads. */
-#boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 20px; background: #ffffff; color: #1e2151;
+/* Boot screen (index.html): the first paint while the site's code loads.
+   main.tsx fades it out (.out) once React has drawn, then removes it. */
+#boot { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 20px; background: #ffffff; color: #1e2151;
   font: 600 20px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-#boot img { width: min(42vw, 180px); height: auto; }
+#boot.out { opacity: 0; transition: opacity .25s ease; pointer-events: none; }
+#boot .boot-logo { position: relative; width: min(42vw, 180px); aspect-ratio: 1; }
+#boot .boot-logo img { display: block; width: 100%; height: 100%; }
+#boot .boot-logo .boot-dark { display: none; }
+/* A narrow golden shine, the colour of the logo's diamond, cut to the logo's shape. */
+#boot .boot-logo::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(110deg, transparent 44%, rgba(255, 196, 120, .95) 50%, transparent 56%);
+  background-size: 300% 100%; animation: boot-shine 1.6s ease-in-out .15s infinite;
+  -webkit-mask: url(/logo-boot.webp) center / contain no-repeat; mask: url(/logo-boot.webp) center / contain no-repeat; }
+@keyframes boot-shine { from { background-position: 110% 0; } to { background-position: -10% 0; } }
+
+/* Dark theme: white wings, no tile. */
 :root[data-theme="dark"] #boot { background: #181b33; color: #e4e6fb; }
-:root[data-theme="dark"] #boot img { border-radius: 24px; }
+:root[data-theme="dark"] #boot .boot-logo .boot-light { display: none; }
+:root[data-theme="dark"] #boot .boot-logo .boot-dark { display: block; }
+
+@media (prefers-reduced-motion: reduce) {
+  #boot .boot-logo::after { display: none; }
+  #boot.out { transition: none; }
+}

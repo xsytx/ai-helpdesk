@@ -18,3 +18,14 @@ createRoot(document.getElementById("root")!).render(
     </AppProviders>
   </StrictMode>,
 );
+
+// The boot screen (index.html) covers the page until the app has drawn its
+// first frame, then fades out (boot.css) and is removed.
+requestAnimationFrame(() =>
+  requestAnimationFrame(() => {
+    const boot = document.getElementById("boot");
+    if (!boot) return;
+    boot.classList.add("out");
+    setTimeout(() => boot.remove(), 300);
+  }),
+);
