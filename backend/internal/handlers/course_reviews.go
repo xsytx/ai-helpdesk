@@ -118,7 +118,7 @@ func (h *Handlers) SaveCourseReview(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "not authenticated")
 		return
 	}
-	if !h.requireCanPost(w, r, uid) {
+	if !h.requireCanPost(w, r, uid) || !h.requireVerified(w, r, uid) {
 		return
 	}
 	code, ok := courseCode(r)

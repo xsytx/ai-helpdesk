@@ -12,6 +12,9 @@ var notificationEventsSQL string
 //go:embed migrations/033_content_events.sql
 var contentEventsSQL string
 
+//go:embed migrations/034_security.sql
+var securitySQL string
+
 // ContentChange: something on the site changed (033_content_events.sql):
 // Kind is thread (a question, its answers or likes), review, moderation,
 // report, map_report, faq or account (a mute/ban of UserID). No text.

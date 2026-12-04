@@ -9,13 +9,25 @@ import (
 	"math/big"
 	"net/http"
 	"net/mail"
+	"net/url"
 	"strings"
 	"time"
 
 	"campus-forum/internal/auth"
+	appmw "campus-forum/internal/middleware"
 	"campus-forum/internal/models"
 	"campus-forum/internal/store"
 )
+
+// dummyHash / dummySalt: a password hash nobody's password matches, checked
+// for unknown e-mails at login (see Login).
+var dummyHash, dummySalt = func() (string, string) {
+	h, s, err := auth.HashPassword("no account has this password")
+	if err != nil {
+		panic(err)
+	}
+	return h, s
+}()
 
 type registerReq struct {
 	Email       string `json:"email"`
@@ -95,10 +107,29 @@ func (h *Handlers) sendVerificationEmail(ctx context.Context, userID int64, emai
 	}
 	h.sendEmail(email, "Your SDU Helpdesk verification code",
 		fmt.Sprintf("Welcome to SDU Helpdesk! Your verification code is:\n\n%s\n\nEnter it on the site to verify your email. This code expires in 15 minutes.", code))
-	if h.Mailer.IsStub() {
+	if h.devMail() {
 		return code
 	}
 	return ""
+}
+
+// devMail: no mail server AND the site runs on this computer (BASE_URL is
+// localhost / 127.0.0.1). Only then are codes handed back in responses and
+// emails printed to the log. A reachable server that forgot SMTP_HOST must
+// never do that: anyone could ask for a reset code and read it.
+func (h *Handlers) devMail() bool {
+	if !h.Mailer.IsStub() {
+		return false
+	}
+	u, err := url.Parse(h.BaseURL)
+	if err != nil {
+		return false
+	}
+	switch u.Hostname() {
+	case "localhost", "127.0.0.1", "::1":
+		return true
+	}
+	return false
 }
 
 // sendEmail delivers an email in the background: through a real mail
@@ -110,6 +141,11 @@ func (h *Handlers) sendVerificationEmail(ctx context.Context, userID int64, emai
 // hands back stay in order.
 func (h *Handlers) sendEmail(to, subject, body string) {
 	if h.Mailer.IsStub() {
+		if !h.devMail() {
+			// Not on this computer: the stub would print the code to the log.
+			log.Printf("email %q to %s NOT sent: no SMTP_HOST configured", subject, maskEmail(to))
+			return
+		}
 		_ = h.Mailer.Send(to, subject, body)
 		return
 	}
@@ -201,13 +237,8 @@ func (h *Handlers) Register(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "could not create account")
 		return
 	}
-	if staffRole != "" {
-		if err := h.Store.SetStaffRole(r.Context(), u.ID, staffRole); err != nil {
-			log.Printf("could not give %s the %s role: %v", u.Email, staffRole, err)
-		} else {
-			u.Role = staffRole
-		}
-	}
+	// A staff address gets its role in VerifyEmail, once the code from its
+	// inbox proves the account belongs to that address's owner.
 	devCode := h.sendVerificationEmail(r.Context(), u.ID, u.Email)
 
 	token, err := auth.IssueToken(h.JWTSecret, u.ID, u.Email, 7*24*time.Hour)
@@ -233,6 +264,9 @@ func (h *Handlers) Login(w http.ResponseWriter, r *http.Request) {
 
 	u, err := h.Store.GetUserByEmail(r.Context(), req.Email)
 	if err != nil {
+		// Hash anyway, so an unknown e-mail answers as slowly as a wrong
+		// password and timing doesn't tell which addresses have accounts.
+		_, _ = auth.VerifyPassword(req.Password, dummyHash, dummySalt)
 		writeError(w, http.StatusUnauthorized, "invalid email or password")
 		return
 	}
@@ -305,6 +339,14 @@ func (h *Handlers) VerifyEmail(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "could not verify email")
 		return
 	}
+	// ADMIN_EMAILS: the address is proven now, so its staff role applies.
+	if u, err := h.Store.GetUserByID(r.Context(), uid); err == nil {
+		if role := h.StaffRoles[u.Email]; role != "" && u.Role != role && u.Role != "admin" {
+			if err := h.Store.SetStaffRole(r.Context(), uid, role); err != nil {
+				log.Printf("could not give %s the %s role: %v", maskEmail(u.Email), role, err)
+			}
+		}
+	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "verified"})
 }
 
@@ -356,7 +398,7 @@ func (h *Handlers) ForgotPassword(w http.ResponseWriter, r *http.Request) {
 			if err := h.Store.CreatePasswordReset(r.Context(), u.ID, code, time.Now().Add(15*time.Minute)); err == nil {
 				h.sendEmail(email, "Your SDU Helpdesk password reset code",
 					fmt.Sprintf("Your password reset code is:\n\n%s\n\nEnter it on the site to set a new password. This code expires in 15 minutes.\n\nIf you didn't ask to reset your password, you can ignore this email.", code))
-				if h.Mailer.IsStub() {
+				if h.devMail() {
 					resp["dev_reset_code"] = code
 				}
 			}
@@ -437,7 +479,14 @@ func (h *Handlers) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		writeStoreErr(w, err, "could not change password")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"status": "password changed"})
+	// Every older session (other devices, a stolen token) is logged out by
+	// the change; this one carries on with a fresh token.
+	token, err := auth.IssueToken(h.JWTSecret, u.ID, u.Email, 7*24*time.Hour)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "could not issue token")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "password changed", "token": token})
 }
 
 type resetPasswordReq struct {
@@ -476,4 +525,28 @@ func (h *Handlers) ResetPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "password reset"})
+}
+
+// CheckSession is the middleware's per-request account check (see
+// middleware.AuthChecked): a deleted account or a token issued before the
+// last password change is logged out (401, code "session_ended"); a banned
+// account gets the same 403 as /api/me, so no part of the site keeps working
+// for it with a token it got before the ban.
+func (h *Handlers) CheckSession(ctx context.Context, c *auth.Claims) error {
+	u, err := h.Store.GetUserByID(ctx, c.UserID)
+	if errors.Is(err, store.ErrNotFound) {
+		return &appmw.Rejection{Status: http.StatusUnauthorized, Body: map[string]string{"error": "invalid or expired token", "code": "session_ended"}}
+	}
+	if err != nil {
+		return err
+	}
+	if u.PasswordChangedAt != nil && c.Iat < u.PasswordChangedAt.Unix() {
+		return &appmw.Rejection{Status: http.StatusUnauthorized, Body: map[string]string{"error": "the password was changed: please log in again", "code": "session_ended"}}
+	}
+	if u.Banned(time.Now()) {
+		return &appmw.Rejection{Status: http.StatusForbidden, Body: map[string]any{
+			"error": "your account has been suspended", "code": "banned", "until": u.BanUntil, "reason": u.BanReason,
+		}}
+	}
+	return nil
 }

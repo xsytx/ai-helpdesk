@@ -86,6 +86,10 @@ type ModerationStore interface {
 	SetPostModerationStatus(ctx context.Context, kind string, id int64, status string) error
 	// PostModerationStatus reads it (ErrNotFound if the post is gone).
 	PostModerationStatus(ctx context.Context, kind string, id int64) (string, error)
+	// FinishPostCheck applies a background check's verdict only if the post
+	// is still being checked AND still has the text that was checked (an
+	// edit meanwhile starts its own check). ErrNotFound = not applied.
+	FinishPostCheck(ctx context.Context, p PostToCheck, status string) error
 	// PostsToCheck lists posts still in status "checking", oldest first.
 	PostsToCheck(ctx context.Context, limit int) ([]PostToCheck, error)
 }
@@ -291,6 +295,33 @@ func (s *PostgresStore) SetPostModerationStatus(ctx context.Context, kind string
 		return ErrInvalidTarget
 	}
 	tag, err := s.pool.Exec(ctx, `UPDATE `+table+` SET moderation_status = $2 WHERE id = $1`, id, status)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func (s *PostgresStore) FinishPostCheck(ctx context.Context, p PostToCheck, status string) error {
+	if status != "ok" && status != "held" {
+		return ErrInvalidTarget
+	}
+	var q string
+	args := []any{p.ID, status, p.Body}
+	switch p.Kind {
+	case "thread":
+		q = `UPDATE threads SET moderation_status = $2
+		     WHERE id = $1 AND moderation_status = 'checking' AND body = $3 AND title = $4`
+		args = append(args, p.Title)
+	case "comment":
+		q = `UPDATE comments SET moderation_status = $2
+		     WHERE id = $1 AND moderation_status = 'checking' AND body = $3`
+	default:
+		return ErrInvalidTarget
+	}
+	tag, err := s.pool.Exec(ctx, q, args...)
 	if err != nil {
 		return err
 	}

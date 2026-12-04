@@ -93,13 +93,18 @@ func TestByEmailLongIsPerAddress(t *testing.T) {
 	}
 }
 
-// A body longer than what the limiter looks at reaches the handler whole.
-func TestByEmailKeepsLongBody(t *testing.T) {
-	long := `{"email":"a@sdu.edu.kz","password":"` + strings.Repeat("p", maxAuthBody) + `"}`
+// A body longer than what the limiter looks at never reaches the handler:
+// padding a login (spaces before the JSON) must not move a password guess
+// out of its e-mail's bucket and still be accepted.
+func TestByEmailRefusesLongBody(t *testing.T) {
+	long := strings.Repeat(" ", maxAuthBody) + `{"email":"a@sdu.edu.kz","password":"guess"}`
 	r := httptest.NewRequest(http.MethodPost, "/api/login", strings.NewReader(long))
-	ByEmail(r)
-	b, _ := io.ReadAll(r.Body)
-	if string(b) != long {
-		t.Fatalf("handler got %d bytes, want %d", len(b), len(long))
+	r.RemoteAddr = "9.9.9.9:1"
+	if k := ByEmail(r); k != "ip:9.9.9.9" {
+		t.Fatalf("key %q, want the address", k)
+	}
+	if _, err := io.ReadAll(r.Body); err == nil {
+		t.Fatal("the handler must not be able to read an oversized login body")
 	}
 }
+

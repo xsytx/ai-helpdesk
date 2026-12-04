@@ -77,8 +77,14 @@ func (s *PostgresStore) SaveCourseReview(ctx context.Context, code string, userI
 			interest = EXCLUDED.interest, practical = EXCLUDED.practical, beginner = EXCLUDED.beginner,
 			recommend = EXCLUDED.recommend, text = EXCLUDED.text, taken_year = EXCLUDED.taken_year,
 			taken_term = EXCLUDED.taken_term, edited_at = now(),
-			status = CASE WHEN course_reviews.status = 'rejected' THEN 'held' ELSE EXCLUDED.status END,
-			moderation_reason = CASE WHEN course_reviews.status = 'rejected' THEN 'edited_after_reject' ELSE '' END
+			-- The same text again (only scores or the term changed) keeps its
+			-- verdict: no new AI check for every re-save.
+			status = CASE WHEN course_reviews.status = 'rejected' THEN 'held'
+			              WHEN course_reviews.text = EXCLUDED.text AND course_reviews.status IN ('ok', 'held') THEN course_reviews.status
+			              ELSE EXCLUDED.status END,
+			moderation_reason = CASE WHEN course_reviews.status = 'rejected' THEN 'edited_after_reject'
+			              WHEN course_reviews.text = EXCLUDED.text AND course_reviews.status IN ('ok', 'held') THEN course_reviews.moderation_reason
+			              ELSE '' END
 		RETURNING id`,
 		code, userID, in.Difficulty, in.Workload, in.Usefulness, in.Recommend, in.Text, in.TakenYear, in.TakenTerm, status,
 		in.Interest, in.Practical, in.Beginner).Scan(&id)

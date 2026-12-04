@@ -114,14 +114,25 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   answers for a login that changed. A logged-out visitor sent to /login from
   a page (`ProtectedRoute`) gets back to it (path, query, #answer) after login
   or signup + code (`features/auth/returnTo.ts`, this tab only); a logout
-  saves nothing. To be logged in as two accounts at once
+  saves nothing. Every signed-in request also checks the account
+  (`middleware.AuthChecked` + `CheckSession` in `handlers/auth.go`, one
+  user lookup): a token issued before the last password change or reset
+  (`users.password_changed_at`, `034_security.sql`) gets 401
+  `{code: "session_ended"}`, a banned account 403 `{code: "banned"}` on
+  every route (not only posting); the website then asks `/api/me` again and
+  logs out (`SESSION_ENDED_EVENT` in `shared/api/client.ts`). A password
+  change answers with a fresh `token` for the tab that made it and drops
+  pending reset codes. To be logged in as two accounts at once
   use two origins (`localhost:3000` and `127.0.0.1:3000`) or incognito.
 - **Emails** (codes, password reset, follower notices) are sent in the
   background (`sendEmail` in `handlers/auth.go`): the code is saved first,
   the page moves on at once, and each email has a 30 s limit
   (`mailer.go`). Result lines in `docker compose logs app`: `email "…" to
   a***@… sent in 2.1s` or `… failed after …`. The dev stub (no `SMTP_HOST`)
-  stays in line and hands the code back as `dev_verification_code`.
+  stays in line and hands the code back as `dev_verification_code` /
+  `dev_reset_code`, but only while `BASE_URL` is localhost/127.0.0.1
+  (`devMail`); on any other address without SMTP nothing is sent or
+  logged ("NOT sent: no SMTP_HOST"), so a server can't leak reset codes.
 - **Moderation (asynchronous, Story 10).** `backend/internal/handlers/moderation_queue.go`:
   1. instant word filter (`ai_ml` `/moderate` with `mode: "fast"`, no LLM);
      obvious swearing → never published, `202` + notice, queued;
@@ -863,10 +874,25 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   (the dorm's mobiles, emergency 101–103).
 - **Backend is the source of truth for who may register** — the frontend only
   checks the email format (`isValidEmail`), never the domain.
+- **Security rules (audit of 2026-12-04).** Staff powers need a verified
+  e-mail: `ADMIN_EMAILS` gives the role in `VerifyEmail` (and at startup only
+  to verified accounts), `IsModerator()` is false while unverified. The AI
+  chat and course reviews need a verified e-mail (the daily quota is per
+  account). Reports only on posts the reporter can see, and the student
+  gets `{id, status}`, never the staff view. A background AI verdict
+  applies only to the exact text it checked (`FinishPostCheck`; reviews:
+  `SetReviewStatus`); re-saving a review with the same text keeps its
+  verdict. Mute also blocks avatar photos and profile edits. Deleting a
+  question or answer deletes its photo files (`PostAttachmentPaths`).
+  Login hashes a dummy password for unknown e-mails (same timing).
+  `ByEmail` refuses bodies over 64 KiB (400). Accepted, not changed:
+  `/uploads/` files are public by random name (a held post's photo stays
+  reachable by someone who already has the link); registration says when
+  an e-mail is taken (students need that message).
 - **Every public SQL read must hide held posts**: use `threadVisible` /
   `commentVisible` in `backend/internal/store/postgres.go`.
 - **Schema changes** are idempotent SQL applied on every start
-  (`001_init.sql` + `003_chat.sql` + `004_faq.sql` + `005_search.sql` + `006_chat_feedback.sql` + `007_forum_extras.sql` + `008_reputation.sql` + `009_profiles.sql` + `010_tags.sql` + `011_forum_answers.sql` + `012_chat_followups.sql` + `013_chat_trust_share.sql` + `014_edits.sql` + `015_saved_restrict.sql` + `016_notification_events.sql` + `017_chat_source_comment.sql` + `018_location_reports.sql` + `019_map_points.sql` + `020_map_extras.sql` + `021_location_photos.sql` + `022_courses.sql` + `023_course_reviews.sql` + `024_floor4.sql` + `025_floor3.sql` + `026_map_tours.sql` + `027_review_axes.sql` + `028_review_ai_summaries.sql` + `029_chat_courses.sql` + `030_ai_usage.sql` + `031_ai_calls.sql` + `032_chat_unavailable.sql` + `033_content_events.sql` in `Migrate`, `002_moderation.sql` in
+  (`001_init.sql` + `003_chat.sql` + `004_faq.sql` + `005_search.sql` + `006_chat_feedback.sql` + `007_forum_extras.sql` + `008_reputation.sql` + `009_profiles.sql` + `010_tags.sql` + `011_forum_answers.sql` + `012_chat_followups.sql` + `013_chat_trust_share.sql` + `014_edits.sql` + `015_saved_restrict.sql` + `016_notification_events.sql` + `017_chat_source_comment.sql` + `018_location_reports.sql` + `019_map_points.sql` + `020_map_extras.sql` + `021_location_photos.sql` + `022_courses.sql` + `023_course_reviews.sql` + `024_floor4.sql` + `025_floor3.sql` + `026_map_tours.sql` + `027_review_axes.sql` + `028_review_ai_summaries.sql` + `029_chat_courses.sql` + `030_ai_usage.sql` + `031_ai_calls.sql` + `032_chat_unavailable.sql` + `033_content_events.sql` + `034_security.sql` in `Migrate`, `002_moderation.sql` in
   `MigrateModeration`): `CREATE ... IF NOT EXISTS` /
   `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`.
 - **Store interface**: adding a method to `store.Store` also needs a stub on

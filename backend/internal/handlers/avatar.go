@@ -45,6 +45,10 @@ func (h *Handlers) UploadAvatar(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "not authenticated")
 		return
 	}
+	// A photo is posting something: not while muted (or banned).
+	if !h.requireCanPost(w, r, uid) {
+		return
+	}
 	relPath, _, _, ok := h.saveUploadedImage(w, r, maxAvatarBytes, fmt.Sprintf("avatars/%d", uid))
 	if !ok {
 		return

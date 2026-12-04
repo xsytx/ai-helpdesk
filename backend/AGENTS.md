@@ -112,8 +112,11 @@ method on `store.Store` (`internal/store/store.go`).
   (recipient, thread, type) via a partial unique index; new activity on
   an already-unread notification updates that row (`ON CONFLICT ... DO
   UPDATE`) rather than creating a duplicate.
-- A ban is checked at login, post/comment creation, and voting; email
-  verification is checked at post/comment creation only. If you add a
-  new write path, decide deliberately whether it needs
-  `requireNotBanned`/`requireVerified` rather than assuming it's
-  already covered.
+- A ban is checked on every signed-in request (`middleware.AuthChecked`
+  with `Handlers.CheckSession`, which also refuses tokens issued before the
+  last password change); `cmd/server` wires it, while handler tests may
+  use the token-only `middleware.Auth`. Email verification is checked for
+  posting, reviews and the AI chat, and staff roles count only for a
+  verified e-mail. A mute is checked per write (`requireCanPost`): if you
+  add a new write path, decide deliberately whether it needs
+  `requireCanPost`/`requireVerified` rather than assuming it's covered.

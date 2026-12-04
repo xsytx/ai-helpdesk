@@ -178,6 +178,7 @@ func (h *Handlers) DeleteThread(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid thread id")
 		return
 	}
+	photos, _ := h.Store.PostAttachmentPaths(r.Context(), "thread", id)
 	if h.isModerator(r, uid) {
 		err = h.Store.AdminDeleteThread(r.Context(), id)
 	} else {
@@ -186,6 +187,11 @@ func (h *Handlers) DeleteThread(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeStoreErr(w, err, "could not delete thread")
 		return
+	}
+	// Its photos (and its answers' photos) go too: a deleted post's files
+	// must not stay reachable by their old links.
+	for _, p := range photos {
+		h.removeUpload(p)
 	}
 	// The post is gone: its reports have nothing left to review.
 	if err := h.Store.ResolveReportsFor(r.Context(), "thread", id); err != nil {
@@ -370,6 +376,7 @@ func (h *Handlers) DeleteComment(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid comment id")
 		return
 	}
+	photos, _ := h.Store.PostAttachmentPaths(r.Context(), "comment", id)
 	if h.isModerator(r, uid) {
 		err = h.Store.AdminDeleteComment(r.Context(), id)
 	} else {
@@ -378,6 +385,9 @@ func (h *Handlers) DeleteComment(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeStoreErr(w, err, "could not delete comment")
 		return
+	}
+	for _, p := range photos {
+		h.removeUpload(p)
 	}
 	if err := h.Store.ResolveReportsFor(r.Context(), "comment", id); err != nil {
 		log.Printf("resolve reports for deleted comment %d: %v", id, err)

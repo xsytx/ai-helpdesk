@@ -1,5 +1,5 @@
 import { useAuth } from "@/app/AuthContext";
-import { apiClient, getErrorStatus } from "@/shared/api/client";
+import { apiClient, getErrorStatus, setAuthToken } from "@/shared/api/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { safeStorage } from "@/shared/lib/storage";
 
@@ -180,10 +180,13 @@ export function usePasswordChange() {
   return useMutation({
     mutationFn: async (input: { currentPassword: string; newPassword: string }) => {
       try {
-        await apiClient.post("/me/password", {
+        const { data } = await apiClient.post<{ token?: string }>("/me/password", {
           current_password: input.currentPassword,
           new_password: input.newPassword,
         });
+        // The change logs out every older session, this one included: carry
+        // on with the fresh token the server sends back.
+        if (data.token) setAuthToken(data.token);
       } catch (err) {
         if (getErrorStatus(err) === 401) throw new Error(WRONG_CURRENT_PASSWORD);
         throw err;

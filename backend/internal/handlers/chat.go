@@ -134,6 +134,11 @@ func (h *Handlers) readChatAsk(w http.ResponseWriter, r *http.Request) (uid int6
 		writeError(w, http.StatusUnauthorized, "not authenticated")
 		return 0, "", nil, false
 	}
+	// The AI's quota is per account: an account must own its inbox first,
+	// or made-up addresses would each get a fresh daily allowance.
+	if !h.requireVerified(w, r, uid) {
+		return 0, "", nil, false
+	}
 	var req chatAskReq
 	if err := decodeJSON(r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON body")

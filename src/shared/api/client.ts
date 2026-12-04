@@ -21,6 +21,18 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+/** Fired when the server ends this login (password changed elsewhere, ban):
+ * AuthContext then asks /api/me again and logs out with the reason. */
+export const SESSION_ENDED_EVENT = "ai_helpdesk:session-ended";
+
+apiClient.interceptors.response.use(undefined, (err) => {
+  if (isAxiosError(err)) {
+    const code = (err.response?.data as { code?: unknown } | undefined)?.code;
+    if (code === "session_ended" || code === "banned") window.dispatchEvent(new Event(SESSION_ENDED_EVENT));
+  }
+  return Promise.reject(err);
+});
+
 export function setAuthToken(token: string | null) {
   if (token) safeStorage.set(TOKEN_KEY, token);
   else safeStorage.remove(TOKEN_KEY);

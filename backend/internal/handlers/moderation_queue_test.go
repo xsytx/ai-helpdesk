@@ -694,7 +694,8 @@ func TestResumeFinishesInterruptedChecks(t *testing.T) {
 
 func TestStaffEmailMayRegisterFromAnyDomain(t *testing.T) {
 	e := newModEnv(t)
-	h := New(e.pg, e.secret, mailer.New(), t.TempDir(), "http://test", []string{"sdu.edu.kz"})
+	// localhost: the dev mailer hands the code back, as on a laptop.
+	h := New(e.pg, e.secret, mailer.New(), t.TempDir(), "http://localhost:3000", []string{"sdu.edu.kz"})
 	n := time.Now().UnixNano() % 1_000_000_000
 	staff := fmt.Sprintf("helpdesk%d@gmail.com", n)
 	h.StaffRoles = map[string]string{staff: "admin"}
@@ -718,8 +719,28 @@ func TestStaffEmailMayRegisterFromAnyDomain(t *testing.T) {
 	if code != http.StatusCreated {
 		t.Fatalf("staff gmail: %d %v", code, body)
 	}
-	if role := body["user"].(map[string]any)["role"]; role != "admin" {
-		t.Fatalf("staff should be an admin right away, role=%v", role)
+	// Not before the address is proven: anyone could sign up with it.
+	if role := body["user"].(map[string]any)["role"]; role != "user" {
+		t.Fatalf("an unverified staff address must not be staff yet, role=%v", role)
+	}
+	token, _ := body["token"].(string)
+	devCode, _ := body["dev_verification_code"].(string)
+	verify := httptest.NewServer(middleware.Auth(e.secret)(http.HandlerFunc(h.VerifyEmail)))
+	t.Cleanup(verify.Close)
+	b, _ := json.Marshal(map[string]string{"code": devCode})
+	req, _ := http.NewRequest(http.MethodPost, verify.URL, bytes.NewReader(b))
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("verify: %d", resp.StatusCode)
+	}
+	id := int64(body["user"].(map[string]any)["id"].(float64))
+	if u, err := e.pg.GetUserByID(context.Background(), id); err != nil || u.Role != "admin" || !u.IsModerator() {
+		t.Fatalf("after verifying, staff should be an admin: %+v %v", u.Role, err)
 	}
 	if code, _ := register(fmt.Sprintf("s%d@sdu.edu.kz", n), fmt.Sprintf("sdu%d", n)); code != http.StatusCreated {
 		t.Fatalf("an sdu.edu.kz student must still register, got %d", code)

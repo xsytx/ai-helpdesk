@@ -67,6 +67,9 @@ func (s *chatTestStore) GetAttachment(context.Context, int64) (models.Attachment
 func (s *chatTestStore) DeleteAttachment(context.Context, int64) (models.Attachment, string, error) {
 	return models.Attachment{}, "", store.ErrNotFound
 }
+func (s *chatTestStore) PostAttachmentPaths(context.Context, string, int64) ([]string, error) {
+	return nil, nil
+}
 func (s *chatTestStore) ChatInsights(context.Context, string, time.Time, int) ([]models.ChatInsight, error) {
 	return nil, nil
 }
@@ -80,8 +83,9 @@ func (s *chatTestStore) CreateUser(context.Context, string, string, string, stri
 func (s *chatTestStore) GetUserByEmail(context.Context, string) (models.User, error) {
 	return models.User{}, store.ErrNotFound
 }
-func (s *chatTestStore) GetUserByID(context.Context, int64) (models.User, error) {
-	return models.User{}, store.ErrNotFound
+func (s *chatTestStore) GetUserByID(_ context.Context, id int64) (models.User, error) {
+	verified := time.Unix(1_700_000_000, 0)
+	return models.User{ID: id, Role: "user", EmailVerifiedAt: &verified}, nil
 }
 func (s *chatTestStore) ListThreadsByUser(context.Context, int64, int, int) ([]models.Thread, int, error) {
 	return nil, 0, nil

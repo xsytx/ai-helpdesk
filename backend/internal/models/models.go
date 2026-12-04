@@ -23,6 +23,8 @@ type User struct {
 	MutedAt    *time.Time `json:"-"`
 	MuteUntil  *time.Time `json:"-"`
 	MuteReason string     `json:"-"`
+	// PasswordChangedAt: tokens issued before it are refused (nil = never changed).
+	PasswordChangedAt *time.Time `json:"-"`
 }
 
 // Banned: a ban is in force (can't log in or use the site).
@@ -51,7 +53,8 @@ type RestrictedUser struct {
 // (deleting others' posts, locking threads, banning users, resolving
 // reports). Admins implicitly have every moderator privilege.
 func (u User) IsModerator() bool {
-	return u.Role == "moderator" || u.Role == "admin"
+	// A staff role counts only with a verified e-mail (034_security.sql).
+	return (u.Role == "moderator" || u.Role == "admin") && u.EmailVerifiedAt != nil
 }
 
 // Stats is a snapshot of platform-wide counts, for the home feed's

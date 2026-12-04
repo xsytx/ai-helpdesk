@@ -192,7 +192,9 @@ func (h *Handlers) reportTarget(w http.ResponseWriter, r *http.Request, targetTy
 		writeError(w, http.StatusInternalServerError, "could not file report")
 		return
 	}
-	writeJSON(w, http.StatusCreated, rep)
+	// Only a receipt: the full report (its preview of the post, the
+	// reporter's name) is for staff, in /api/admin/reports.
+	writeJSON(w, http.StatusCreated, map[string]any{"id": rep.ID, "status": rep.Status})
 }
 
 func (h *Handlers) ReportThread(w http.ResponseWriter, r *http.Request) {

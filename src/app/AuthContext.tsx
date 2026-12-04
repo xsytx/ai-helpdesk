@@ -2,7 +2,7 @@ import { clearDrafts } from "@/shared/lib/drafts";
 import { rememberBan, restrictionFrom } from "@/features/moderation/restrictions";
 import type { User } from "@/entities/user";
 import { fetchMe, toUser } from "@/features/auth/api";
-import { getAuthToken, getErrorStatus, setAuthToken, TOKEN_KEY } from "@/shared/api/client";
+import { getAuthToken, getErrorStatus, SESSION_ENDED_EVENT, setAuthToken, TOKEN_KEY } from "@/shared/api/client";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
@@ -102,6 +102,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     refreshMe();
+  }, [refreshMe]);
+
+  // A request was refused because this login ended (password changed on
+  // another device, a ban): confirm with /api/me, which logs out.
+  useEffect(() => {
+    window.addEventListener(SESSION_ENDED_EVENT, refreshMe);
+    return () => window.removeEventListener(SESSION_ENDED_EVENT, refreshMe);
   }, [refreshMe]);
 
   useEffect(() => {

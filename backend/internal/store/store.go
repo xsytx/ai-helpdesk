@@ -336,6 +336,10 @@ type Store interface {
 	// DeleteAttachment removes a photo's row and returns it (for the file path
 	// and its thread); ErrNotFound if it doesn't exist.
 	DeleteAttachment(ctx context.Context, id int64) (models.Attachment, string, error)
+	// PostAttachmentPaths: the photo files of a question (with its answers)
+	// or of an answer (with its replies), to remove once the post is deleted
+	// (the rows go with it by ON DELETE CASCADE, the files don't).
+	PostAttachmentPaths(ctx context.Context, kind string, id int64) ([]string, error)
 	// ResolveReportsFor closes all open reports about one post.
 	ResolveReportsFor(ctx context.Context, targetType string, targetID int64) error
 	// ChatInsights: "disliked", "unanswered" or "frequent" (see chat_feedback.go).

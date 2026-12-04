@@ -150,6 +150,9 @@ func (s *PostgresStore) Migrate(ctx context.Context) error {
 	if _, err := s.pool.Exec(ctx, contentEventsSQL); err != nil {
 		return err
 	}
+	if _, err := s.pool.Exec(ctx, securitySQL); err != nil {
+		return err
+	}
 	if _, err := s.pool.Exec(ctx, floor4SQL); err != nil {
 		return err
 	}
@@ -174,12 +177,12 @@ func isPgErrorCode(err error, code string) bool {
 
 // --- Users ---
 
-const userColumns = "id, email, display_name, role, banned_at, email_verified_at, major, bio, avatar, created_at, ban_until, ban_reason, muted_at, mute_until, mute_reason"
+const userColumns = "id, email, display_name, role, banned_at, email_verified_at, major, bio, avatar, created_at, ban_until, ban_reason, muted_at, mute_until, mute_reason, password_changed_at"
 
 func scanUser(row pgx.Row) (models.User, error) {
 	var u models.User
 	err := row.Scan(&u.ID, &u.Email, &u.DisplayName, &u.Role, &u.BannedAt, &u.EmailVerifiedAt, &u.Major, &u.Bio, &u.Avatar, &u.CreatedAt,
-		&u.BanUntil, &u.BanReason, &u.MutedAt, &u.MuteUntil, &u.MuteReason)
+		&u.BanUntil, &u.BanReason, &u.MutedAt, &u.MuteUntil, &u.MuteReason, &u.PasswordChangedAt)
 	return u, err
 }
 
@@ -209,7 +212,7 @@ func (s *PostgresStore) GetUserByEmail(ctx context.Context, email string) (model
 	var u models.User
 	err := s.pool.QueryRow(ctx, q, email).Scan(&u.PasswordHash, &u.Salt,
 		&u.ID, &u.Email, &u.DisplayName, &u.Role, &u.BannedAt, &u.EmailVerifiedAt, &u.Major, &u.Bio, &u.Avatar, &u.CreatedAt,
-		&u.BanUntil, &u.BanReason, &u.MutedAt, &u.MuteUntil, &u.MuteReason)
+		&u.BanUntil, &u.BanReason, &u.MutedAt, &u.MuteUntil, &u.MuteReason, &u.PasswordChangedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return models.User{}, ErrNotFound
 	}
@@ -224,7 +227,7 @@ func (s *PostgresStore) GetUserByID(ctx context.Context, id int64) (models.User,
 	var u models.User
 	err := s.pool.QueryRow(ctx, q, id).Scan(&u.PasswordHash, &u.Salt,
 		&u.ID, &u.Email, &u.DisplayName, &u.Role, &u.BannedAt, &u.EmailVerifiedAt, &u.Major, &u.Bio, &u.Avatar, &u.CreatedAt,
-		&u.BanUntil, &u.BanReason, &u.MutedAt, &u.MuteUntil, &u.MuteReason)
+		&u.BanUntil, &u.BanReason, &u.MutedAt, &u.MuteUntil, &u.MuteReason, &u.PasswordChangedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return models.User{}, ErrNotFound
 	}
@@ -273,7 +276,9 @@ func (s *PostgresStore) PromoteAdmins(ctx context.Context, emails []string) erro
 	if len(emails) == 0 {
 		return nil
 	}
-	_, err := s.pool.Exec(ctx, `UPDATE users SET role = 'admin' WHERE email = ANY($1)`, emails)
+	// Only verified addresses: an unverified account with a staff address
+	// could belong to anyone (the role follows in VerifyEmail).
+	_, err := s.pool.Exec(ctx, `UPDATE users SET role = 'admin' WHERE email = ANY($1) AND email_verified_at IS NOT NULL`, emails)
 	return err
 }
 
@@ -281,7 +286,7 @@ func (s *PostgresStore) SetStaffRole(ctx context.Context, userID int64, role str
 	if role != "moderator" && role != "admin" {
 		return ErrInvalidTarget
 	}
-	_, err := s.pool.Exec(ctx, `UPDATE users SET role = $2 WHERE id = $1 AND role <> 'admin'`, userID, role)
+	_, err := s.pool.Exec(ctx, `UPDATE users SET role = $2 WHERE id = $1 AND role <> 'admin' AND email_verified_at IS NOT NULL`, userID, role)
 	return err
 }
 
@@ -947,6 +952,21 @@ func (s *PostgresStore) MarkAllNotificationsRead(ctx context.Context, userID int
 
 // --- Moderation ---
 
+func (s *PostgresStore) PostAttachmentPaths(ctx context.Context, kind string, id int64) ([]string, error) {
+	q := `SELECT path FROM attachments WHERE thread_id = $1`
+	if kind == "comment" {
+		q = `SELECT path FROM attachments
+		     WHERE comment_id IN (SELECT id FROM comments WHERE id = $1 OR parent_comment_id = $1)`
+	} else if kind != "thread" {
+		return nil, ErrInvalidTarget
+	}
+	rows, err := s.pool.Query(ctx, q, id)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
 func (s *PostgresStore) AdminDeleteThread(ctx context.Context, id int64) error {
 	tag, err := s.pool.Exec(ctx, `DELETE FROM threads WHERE id = $1`, id)
 	if err != nil {
@@ -985,12 +1005,19 @@ func (s *PostgresStore) CreateReport(ctx context.Context, reporterID int64, targ
 	if targetType != "thread" && targetType != "comment" {
 		return models.Report{}, ErrInvalidTarget
 	}
-	table := "threads"
+	// Only posts the reporter can see: a held or rejected post (or one under
+	// a hidden question or answer) is "not found", as on its page.
+	visibleQ := `SELECT EXISTS (SELECT 1 FROM threads t WHERE t.id = $1 AND ` + threadVisible + `)`
 	if targetType == "comment" {
-		table = "comments"
+		visibleQ = `SELECT EXISTS (
+			SELECT 1 FROM comments c JOIN threads t ON t.id = c.thread_id
+			WHERE c.id = $1 AND ` + commentVisible + ` AND ` + threadVisible + `
+			  AND (c.parent_comment_id IS NULL OR EXISTS (
+			        SELECT 1 FROM comments pc WHERE pc.id = c.parent_comment_id
+			          AND pc.moderation_status IN ('ok', 'checking'))))`
 	}
 	var exists bool
-	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM `+table+` WHERE id = $1)`, targetID).Scan(&exists); err != nil {
+	if err := s.pool.QueryRow(ctx, visibleQ, targetID).Scan(&exists); err != nil {
 		return models.Report{}, err
 	}
 	if !exists {
@@ -1437,7 +1464,7 @@ func (s *PostgresStore) ResetPassword(ctx context.Context, email, code, newPassw
 	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE users SET password_hash = $1, salt = $2 WHERE id = $3`, newPasswordHash, newSalt, userID); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE users SET password_hash = $1, salt = $2, password_changed_at = date_trunc('second', now()) WHERE id = $3`, newPasswordHash, newSalt, userID); err != nil {
 		return err
 	}
 	// Single-use: the code can't be replayed once it has set a password.
@@ -1450,14 +1477,26 @@ func (s *PostgresStore) ResetPassword(ctx context.Context, email, code, newPassw
 // ChangePassword sets userID's password directly — the authenticated,
 // already-logged-in flow (the handler verifies the current password
 // first), as opposed to ResetPassword's token-based forgot-password flow.
+//
+// Both set password_changed_at (whole seconds, like a token's iat), which
+// logs out every session started before it, and drop pending reset codes.
 func (s *PostgresStore) ChangePassword(ctx context.Context, userID int64, newPasswordHash, newSalt string) error {
-	tag, err := s.pool.Exec(ctx,
-		`UPDATE users SET password_hash = $1, salt = $2 WHERE id = $3`, newPasswordHash, newSalt, userID)
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	tag, err := tx.Exec(ctx,
+		`UPDATE users SET password_hash = $1, salt = $2, password_changed_at = date_trunc('second', now()) WHERE id = $3`,
+		newPasswordHash, newSalt, userID)
 	if err != nil {
 		return err
 	}
 	if tag.RowsAffected() == 0 {
 		return ErrNotFound
 	}
-	return nil
+	if _, err := tx.Exec(ctx, `DELETE FROM password_resets WHERE user_id = $1`, userID); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }

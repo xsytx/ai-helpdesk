@@ -229,13 +229,13 @@ func (h *Handlers) runBackgroundCheck(p store.PostToCheck) {
 	if !ok {
 		verdict = mlclient.ModerationResult{Decision: "review", Reason: "moderation_unavailable"}
 	}
-	// The post may have been deleted meanwhile.
-	if status, err := h.Mod.PostModerationStatus(ctx, p.Kind, p.ID); err != nil || status != "checking" {
-		return
-	}
+	// The verdict is about this text only: if the post was deleted, decided
+	// by staff or edited meanwhile (the edit has its own check), it is dropped.
 	if verdict.Decision == "allow" && verdict.PublishAllowed {
-		if err := h.Mod.SetPostModerationStatus(ctx, p.Kind, p.ID, "ok"); err != nil {
-			log.Printf("moderation: could not mark %s %d as ok: %v", p.Kind, p.ID, err)
+		if err := h.Mod.FinishPostCheck(ctx, p, "ok"); err != nil {
+			if !errors.Is(err, store.ErrNotFound) {
+				log.Printf("moderation: could not mark %s %d as ok: %v", p.Kind, p.ID, err)
+			}
 			return
 		}
 		if p.Kind == "comment" && p.ThreadID != nil {
@@ -246,8 +246,10 @@ func (h *Handlers) runBackgroundCheck(p store.PostToCheck) {
 	if verdict.Decision != "block" {
 		verdict.Decision = "review" // "review", or anything unexpected: a human looks at it
 	}
-	if err := h.Mod.SetPostModerationStatus(ctx, p.Kind, p.ID, "held"); err != nil {
-		log.Printf("moderation: could not hide %s %d: %v", p.Kind, p.ID, err)
+	if err := h.Mod.FinishPostCheck(ctx, p, "held"); err != nil {
+		if !errors.Is(err, store.ErrNotFound) {
+			log.Printf("moderation: could not hide %s %d: %v", p.Kind, p.ID, err)
+		}
 		return
 	}
 	in := store.ModerationInput{

@@ -222,8 +222,10 @@ func main() {
 	}()
 
 	mux := http.NewServeMux()
-	authMw := middleware.Auth(secret)
-	optionalAuthMw := middleware.OptionalAuth(secret)
+	// Every signed-in request also checks the account: gone, banned, or a
+	// password changed after the token was issued = refused at once.
+	authMw := middleware.AuthChecked(secret, h.CheckSession)
+	optionalAuthMw := middleware.OptionalAuthChecked(secret, h.CheckSession)
 	// Limits refill gradually (token buckets, see middleware.RateLimitBy).
 	// The whole campus reaches the server from one public address, so
 	// per-address limits only stop floods; the tight limits are per account:

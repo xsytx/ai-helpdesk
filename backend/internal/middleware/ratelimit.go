@@ -3,6 +3,7 @@ package middleware
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"strconv"
@@ -46,15 +47,22 @@ func ByEmail(r *http.Request) string {
 	if r.Body == nil {
 		return ByIP(r)
 	}
-	body, err := io.ReadAll(io.LimitReader(r.Body, maxAuthBody))
-	// The handler reads what was looked at, then the rest of a longer body.
+	body, err := io.ReadAll(io.LimitReader(r.Body, maxAuthBody+1))
+	if err != nil || len(body) > maxAuthBody {
+		// Too big to be a login (or unreadable): the handler gets a body that
+		// fails to read, so it answers 400. Padding the JSON past what is
+		// looked at here can't move a password guess out of its e-mail's bucket.
+		r.Body = struct {
+			io.Reader
+			io.Closer
+		}{errReader{}, r.Body}
+		return ByIP(r)
+	}
+	// The handler reads exactly what was looked at.
 	r.Body = struct {
 		io.Reader
 		io.Closer
-	}{io.MultiReader(bytes.NewReader(body), r.Body), r.Body}
-	if err != nil {
-		return ByIP(r)
-	}
+	}{bytes.NewReader(body), r.Body}
 	// Read like the handlers do (decodeJSON: the first JSON value), so extra
 	// data after it ({...}{}) can't move the request to another bucket.
 	var v struct {
@@ -69,6 +77,11 @@ func ByEmail(r *http.Request) string {
 	}
 	return "email:" + email
 }
+
+// errReader: a request body that can't be read.
+type errReader struct{}
+
+func (errReader) Read([]byte) (int, error) { return 0, errors.New("request body too large") }
 
 type bucket struct {
 	lim  *rate.Limiter

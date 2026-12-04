@@ -77,6 +77,10 @@ func (h *Handlers) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "not authenticated")
 		return
 	}
+	// The name and bio are public text: not while muted.
+	if !h.requireCanPost(w, r, uid) {
+		return
+	}
 	var req updateProfileReq
 	if err := decodeJSON(r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
