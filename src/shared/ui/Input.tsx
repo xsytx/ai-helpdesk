@@ -1,13 +1,15 @@
 import { cn } from "@/shared/lib/cn";
-import { forwardRef, type InputHTMLAttributes } from "react";
+import { forwardRef, type InputHTMLAttributes, type ReactNode } from "react";
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
+  /** A quiet note under the field (e.g. "Did you mean …?"); shown with or without an error. */
+  hint?: ReactNode;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ className, label, error, id, ...props }, ref) => {
+  ({ className, label, error, hint, id, ...props }, ref) => {
     const inputId = id ?? props.name;
     return (
       <div className="space-y-1.5">
@@ -26,7 +28,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             className,
           )}
           aria-invalid={Boolean(error)}
-          aria-describedby={error ? `${inputId}-error` : undefined}
+          aria-describedby={[error ? `${inputId}-error` : "", hint ? `${inputId}-hint` : ""].join(" ").trim() || undefined}
           {...props}
         />
         {error ? (
@@ -34,6 +36,13 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             {error}
           </p>
         ) : null}
+        <div aria-live="polite">
+          {hint ? (
+            <p id={`${inputId}-hint`} className="text-sm text-label">
+              {hint}
+            </p>
+          ) : null}
+        </div>
       </div>
     );
   },

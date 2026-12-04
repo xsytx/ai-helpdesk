@@ -11,6 +11,7 @@ import { getErrorStatus } from "@/shared/api/client";
 import { useLocale } from "@/i18n/LocaleContext";
 import { AuthLayout } from "@/shared/layout/AuthLayout";
 import { isValidEmail } from "@/shared/lib/format";
+import { focusField } from "@/shared/lib/focusField";
 import { Button } from "@/shared/ui/Button";
 import { Input } from "@/shared/ui/Input";
 import { PasswordField } from "@/shared/ui/PasswordField";
@@ -24,9 +25,11 @@ export function LoginPage() {
   usePageTitle(t("login"));
   const navigate = useNavigate();
   const location = useLocation();
-  const notice = (location.state as { notice?: string } | null)?.notice;
+  const routeState = location.state as { notice?: string; email?: string } | null;
+  const notice = routeState?.notice;
 
-  const [email, setEmail] = useState("");
+  // "Log in" from sign-up's "already registered" comes with the address typed.
+  const [email, setEmail] = useState(routeState?.email ?? "");
   const [password, setPassword] = useState("");
   const [emailError, setEmailError] = useState<string>();
   const [passwordError, setPasswordError] = useState<string>();
@@ -49,10 +52,17 @@ export function LoginPage() {
 
     if (!isValidEmail(email)) {
       setEmailError(t("emailInvalidFormat"));
+      focusField("email");
+      return;
+    }
+    if (!password) {
+      setPasswordError(t("enterPassword"));
+      focusField("password");
       return;
     }
     if (password.length < 6) {
       setPasswordError(t("invalidCredentials"));
+      focusField("password");
       return;
     }
 
@@ -69,7 +79,10 @@ export function LoginPage() {
       navigate(returnToPath(), { viewTransition: true });
     } catch (err) {
       const status = getErrorStatus(err);
-      if (status === 401) setPasswordError(t("invalidCredentials"));
+      if (status === 401) {
+        setPasswordError(t("invalidCredentials"));
+        focusField("password", true);
+      }
       else if (status === 403) {
         const ban = restrictionFrom(err);
         setFormError(ban ? restrictionText(ban, t, locale) : t("accountSuspended"));
@@ -83,7 +96,8 @@ export function LoginPage() {
 
   return (
     <AuthLayout>
-      <h1 className="mb-6 text-2xl font-bold text-primary">{t("login")}</h1>
+      <h1 className="text-2xl font-bold text-primary">{t("loginTitle")}</h1>
+      <p className="mb-6 mt-1 text-sm text-label">{t("loginSubtitle")}</p>
       {notice ? (
         <p className="mb-4 rounded-xl bg-background-2 px-3 py-2 text-sm text-primary">{notice}</p>
       ) : null}
@@ -95,7 +109,10 @@ export function LoginPage() {
           autoComplete="email"
           placeholder={t("emailPlaceholder")}
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setEmailError(undefined);
+          }}
           error={emailError}
         />
         <PasswordField
@@ -104,7 +121,10 @@ export function LoginPage() {
           autoComplete="current-password"
           placeholder={t("passwordPlaceholder")}
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            setPasswordError(undefined);
+          }}
           error={passwordError}
         />
 

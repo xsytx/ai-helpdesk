@@ -9,12 +9,15 @@ export function OtpInput({
   onChange,
   error,
   shakeKey = 0,
+  focusKey = 0,
 }: {
   value: string;
   onChange: (next: string) => void;
   error?: boolean;
   /** Bump this number to shake the boxes, e.g. after each wrong code. */
   shakeKey?: number;
+  /** The first box gets the cursor when the page opens and whenever this changes. */
+  focusKey?: number;
 }) {
   const refs = useRef<Array<HTMLInputElement | null>>([]);
   const groupRef = useRef<HTMLDivElement>(null);
@@ -22,6 +25,9 @@ export function OtpInput({
   useEffect(() => {
     if (shakeKey > 0) shake(groupRef.current);
   }, [shakeKey]);
+  useEffect(() => {
+    refs.current[0]?.focus();
+  }, [focusKey]);
   const digits = Array.from({ length: LENGTH }, (_, i) => value[i] ?? "");
 
   function setDigit(index: number, char: string) {
@@ -80,7 +86,7 @@ export function OtpInput({
           onPaste={handlePaste}
           aria-invalid={error}
           className={cn(
-            "h-12 w-10 rounded-lg border bg-surface text-center text-lg font-semibold text-primary sm:h-14 sm:w-11",
+            "h-12 min-w-0 max-w-10 flex-1 rounded-lg border bg-surface text-center text-lg font-semibold text-primary sm:h-14 sm:max-w-11",
             "border-border focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20",
             error && "border-error",
           )}

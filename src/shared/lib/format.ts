@@ -14,6 +14,39 @@ export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }
 
+const SDU_DOMAIN = "sdu.edu.kz";
+/** Near-misses too far apart for the letter count below. */
+const SDU_DOMAIN_SLIPS = new Set(["sdu.kz", "sdu.edu", "edu.sdu.kz", "sdu.edu.com", "sdu.edu.kz.kz"]);
+
+function editDistance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/**
+ * "240103115@sdu.edu.k" → "240103115@sdu.edu.kz": the address with the SDU
+ * domain when the typed one is a slip of it (1–2 letters off), else null.
+ * Only a suggestion for the sign-up form; it never decides who may register.
+ */
+export function suggestSduEmail(email: string): string | null {
+  const value = email.trim();
+  const at = value.lastIndexOf("@");
+  if (at < 1) return null;
+  const domain = value.slice(at + 1).toLowerCase();
+  if (!domain || domain === SDU_DOMAIN) return null;
+  if (SDU_DOMAIN_SLIPS.has(domain) || editDistance(domain, SDU_DOMAIN) <= 2) {
+    return `${value.slice(0, at)}@${SDU_DOMAIN}`;
+  }
+  return null;
+}
+
 /** 3–20 letters (any alphabet), digits, "_", "." or "-"; no spaces. */
 export function isValidUsername(username: string): boolean {
   return /^[\p{L}\p{N}_.-]{3,20}$/u.test(username);

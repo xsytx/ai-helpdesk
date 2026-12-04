@@ -3,8 +3,9 @@ import { getErrorMessage, getErrorStatus } from "@/shared/api/client";
 import { useAuth } from "@/app/AuthContext";
 import { useLocale } from "@/i18n/LocaleContext";
 import { AuthLayout } from "@/shared/layout/AuthLayout";
-import { isValidEmail, isValidUsername } from "@/shared/lib/format";
+import { isValidEmail, isValidUsername, suggestSduEmail } from "@/shared/lib/format";
 import { checkPassword, emailName } from "@/shared/lib/password";
+import { focusField } from "@/shared/lib/focusField";
 import { Button } from "@/shared/ui/Button";
 import { Input } from "@/shared/ui/Input";
 import { PasswordField } from "@/shared/ui/PasswordField";
@@ -24,6 +25,11 @@ export function SignUpPage() {
   const [password, setPassword] = useState("");
   const [usernameError, setUsernameError] = useState<string>();
   const [emailError, setEmailError] = useState<string>();
+  // "Did you mean …@sdu.edu.kz?" for a slip in the domain, shown once the
+  // field is left (or the server refused the address); a tap fixes it.
+  const [suggestion, setSuggestion] = useState<string | null>(null);
+  const [emailTaken, setEmailTaken] = useState(false);
+  const didYouMean = t("emailDidYouMean").split("{email}");
   const [passwordError, setPasswordError] = useState<string>();
   const [formError, setFormError] = useState<string>();
   const [loading, setLoading] = useState(false);
@@ -39,24 +45,30 @@ export function SignUpPage() {
     setPasswordError(undefined);
     setFormError(undefined);
 
-    let invalid = false;
+    setEmailTaken(false);
+
+    // The first wrong field gets the cursor.
+    let invalid: string | undefined;
     if (!username.trim()) {
       setUsernameError(t("createUsername"));
-      invalid = true;
+      invalid = "username";
     } else if (!isValidUsername(username.trim())) {
       setUsernameError(t("usernameFormat"));
-      invalid = true;
+      invalid = "username";
     }
     if (!isValidEmail(email)) {
       setEmailError(t("emailInvalidFormat"));
-      invalid = true;
+      invalid ??= "email";
     }
     const passwordProblem = checkPassword(password, [emailName(email), username]);
     if (passwordProblem) {
       setPasswordError(t(passwordProblemMessage[passwordProblem]));
-      invalid = true;
+      invalid ??= "password";
     }
-    if (invalid) return;
+    if (invalid) {
+      focusField(invalid);
+      return;
+    }
 
     setLoading(true);
     try {
@@ -73,12 +85,20 @@ export function SignUpPage() {
       if (status === 400 && getErrorMessage(err)?.includes("email must")) {
         // Only staff emails may register outside @sdu.edu.kz (backend decides).
         setEmailError(t("invalidEmail"));
+        setSuggestion(suggestSduEmail(email));
+        focusField("email");
       } else if (status === 429) {
         setFormError(t("tooManyRequests"));
       } else if (status === 409) {
         // The backend reports which field collided in its error message.
-        if (getErrorMessage(err)?.includes("display name")) setUsernameError(t("usernameTaken"));
-        else setEmailError(t("emailAlreadyUsed"));
+        if (getErrorMessage(err)?.includes("display name")) {
+          setUsernameError(t("usernameTaken"));
+          focusField("username", true);
+        } else {
+          setEmailError(t("emailAlreadyUsed"));
+          setEmailTaken(true);
+          focusField("email");
+        }
       } else {
         setFormError(t("signUpFailed"));
       }
@@ -97,7 +117,10 @@ export function SignUpPage() {
           autoComplete="nickname"
           placeholder={t("usernamePlaceholder")}
           value={username}
-          onChange={(e) => setUsername(e.target.value)}
+          onChange={(e) => {
+            setUsername(e.target.value);
+            setUsernameError(undefined);
+          }}
           maxLength={20}
           error={usernameError}
         />
@@ -108,8 +131,54 @@ export function SignUpPage() {
           autoComplete="email"
           placeholder={t("emailPlaceholder")}
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setSuggestion(null);
+            setEmailError(undefined);
+            setEmailTaken(false);
+          }}
+          onBlur={() => setSuggestion(suggestSduEmail(email))}
           error={emailError}
+          hint={
+            suggestion ? (
+              <>
+                {didYouMean[0]}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmail(suggestion);
+                    setSuggestion(null);
+                    setEmailError(undefined);
+                  }}
+                  className="tap relative break-words font-semibold text-primary-light underline underline-offset-2"
+                >
+                  {suggestion}
+                </button>
+                {didYouMean[1]}
+              </>
+            ) : emailTaken ? (
+              // Already registered: the two ways on, with the address kept.
+              <>
+                <Link
+                  viewTransition
+                  to="/login"
+                  state={{ email: email.trim() }}
+                  className="tap relative font-semibold text-primary-light hover:underline"
+                >
+                  {t("logIn")}
+                </Link>
+                {" · "}
+                <Link
+                  viewTransition
+                  to="/forgot-password"
+                  state={{ email: email.trim() }}
+                  className="tap relative font-semibold text-primary-light hover:underline"
+                >
+                  {t("forgotPassword")}
+                </Link>
+              </>
+            ) : undefined
+          }
         />
         <PasswordField
           label={t("password")}

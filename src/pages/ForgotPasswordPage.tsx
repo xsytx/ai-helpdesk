@@ -7,15 +7,18 @@ import { isValidEmail } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/Button";
 import { Input } from "@/shared/ui/Input";
 import { FormEvent, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { usePageTitle } from "@/shared/lib/pageTitle";
+import { focusField } from "@/shared/lib/focusField";
 
 export function ForgotPasswordPage() {
   const { isAuthenticated } = useAuth();
   const { t } = useLocale();
   usePageTitle(t("forgotPassword").replace(/\?$/, ""));
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
+  // "Wrong address?" on the code page comes back here with the address typed.
+  const typed = (useLocation().state as { email?: string } | null)?.email;
+  const [email, setEmail] = useState(typed ?? "");
   const [emailError, setEmailError] = useState<string>();
   const [formError, setFormError] = useState<string>();
   const [loading, setLoading] = useState(false);
@@ -30,6 +33,7 @@ export function ForgotPasswordPage() {
     setFormError(undefined);
     if (!isValidEmail(email)) {
       setEmailError(t("emailInvalidFormat"));
+      focusField("email");
       return;
     }
 
@@ -60,7 +64,10 @@ export function ForgotPasswordPage() {
           autoComplete="email"
           placeholder={t("emailPlaceholder")}
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setEmailError(undefined);
+          }}
           error={emailError}
         />
         {formError ? (

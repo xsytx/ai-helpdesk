@@ -961,6 +961,25 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   (a first part can be "hello" of "hello_by_me123"; a long name wraps only
   after "_", "." or "-", via <wbr>), then the question box. Only the site's
   own colours: coloured tiles were mocked up and dropped as out of style.
+- **Login and sign-up pages** (`AuthLayout`, 2026-12-04, chosen from mockups:
+  "wide card" on computers, "heading + one line" on phones). One card: a
+  pale `bg-background-2` panel (logo, "Help for SDU students in one place",
+  on computers four lines with icons of what the site has, on phones one
+  line) and the page's form; language and theme top right. The login
+  heading is "Log in to your account", not "Welcome back" (first visitors
+  see it too). No photos or extra colours. As in big sites: sign-up
+  suggests "Did you mean …@sdu.edu.kz?" for a slip in the domain
+  (`suggestSduEmail`, only a hint, never a refusal); login and forgot
+  password give no hint, and the reset code page says "if there is an
+  account with …" (the server answers the same for any address, so the
+  form can't reveal who is registered), with "Wrong address?" back to
+  the form. All five pages: the first wrong field gets the cursor
+  (`shared/lib/focusField`), an error goes as soon as that field is edited;
+  a taken e-mail at sign-up offers "Log in · Forgot password?" with the
+  address kept; the code page puts the cursor in the first box, checks the
+  code at the sixth digit, clears the boxes after a wrong one, and "Resend
+  code" waits 60 s with a countdown and says when a new code went out; an
+  expired reset code links to "Request a new code".
 - **Keyboard and forms.** The first Tab shows "Skip to content" (`AppShell`;
   it focuses `<main id="main">` without a hash in the address: a hash
   means "jump to a post"). The computer sidebar starts with Home, like the
