@@ -4,13 +4,22 @@ import { Card } from "@/shared/ui/Card";
 import { Mascot } from "@/shared/ui/Mascot";
 import { ArrowUp } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 export function AskAnythingSection() {
   const { t } = useLocale();
   const { user } = useAuth();
-  // Usernames have no spaces ("Aigerim_N", "aigerim.n"): greet by the first part.
-  const first = user?.name.split(/[_.\-\s]+/).find((part) => part.length >= 2) ?? user?.name;
+  // The whole username ("hello_by_me123" has no first name to pick out); a long
+  // one may wrap after "_", "." or "-", never in the middle of a word.
+  const [before, after] = t("homeGreeting").split("{name}");
+  const name = user?.name
+    ? user.name.split(/(?<=[_.-])/).map((part, i) => (
+        <Fragment key={i}>
+          {i > 0 ? <wbr /> : null}
+          {part}
+        </Fragment>
+      ))
+    : null;
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
 
@@ -33,7 +42,15 @@ export function AskAnythingSection() {
         <Mascot mood="hello" once />
         <div className="min-w-0">
           <h2 className="break-words text-lg font-bold text-primary sm:text-xl">
-            {first ? t("homeGreeting").replace("{name}", first) : t("askAnything")}
+            {name ? (
+              <>
+                {before}
+                {name}
+                {after}
+              </>
+            ) : (
+              t("askAnything")
+            )}
           </h2>
           <p className="mt-0.5 text-sm text-label">{t("homeGreetingSub")}</p>
         </div>

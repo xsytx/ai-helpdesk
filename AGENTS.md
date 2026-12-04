@@ -957,8 +957,9 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   in `AppShell` (keyed by path): a new page opens at the top, back/forward
   returns to the old position, `?q=`/`?tags=` changes don't scroll.
 - **Home greeting.** The top card of Home (`AskAnythingSection`) is Barys
-  waving once (`Mascot once`) and "Hi, {name}!" with the first part of the
-  username ("Aigerim_N" = Aigerim), then the question box. Only the site's
+  waving once (`Mascot once`) and "Hi, {name}!" with the whole username
+  (a first part can be "hello" of "hello_by_me123"; a long name wraps only
+  after "_", "." or "-", via <wbr>), then the question box. Only the site's
   own colours: coloured tiles were mocked up and dropped as out of style.
 - **Keyboard and forms.** The first Tab shows "Skip to content" (`AppShell`;
   it focuses `<main id="main">` without a hash in the address: a hash
