@@ -4,6 +4,14 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Installable: "Add to Home screen" opens the site like an app (no address bar). -->
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="SDU Helpdesk" />
+    <!-- The browser bar takes the header's colour; theme-init.js and theme.ts set it to the site's theme. -->
+    <meta name="theme-color" content="#ffffff" />
     <title>SDU Helpdesk</title>
     <!-- Link previews: pages get their own card from the backend (nginx sends preview bots to /api/preview). -->
     <meta name="description" content="AI assistant, forum, campus map and courses for SDU students" />

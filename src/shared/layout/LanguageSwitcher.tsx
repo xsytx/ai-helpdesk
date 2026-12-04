@@ -20,7 +20,8 @@ export function LanguageSwitcher() {
           type="button"
           data-tour="language"
           className="tap relative inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-semibold text-primary hover:bg-background-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-          aria-label={t("languageLabel")}
+          // The name starts with what the button shows ("RU"), so voice control finds it by that.
+          aria-label={`${labels[locale]} · ${t("languageLabel")}`}
         >
           {labels[locale]}
           <ChevronDown className="h-4 w-4 opacity-70" />

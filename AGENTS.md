@@ -985,6 +985,16 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   sits beside "Discuss on the forum". Sign-up's name field is a username
   (no spaces), `autoComplete="nickname"` so password managers keep the e-mail
   as the login.
+- **Installable ("Add to Home screen").** `public/manifest.json` (named .json:
+  nginx has no type for .webmanifest), icons `icon-192/512.png`,
+  `icon-maskable-512.png` (logo at 60% for round masks) and
+  `apple-touch-icon.png`, made from the 1056px logo inside the old
+  `logo-icon.svg` (git history). No service worker, so no offline mode. The
+  `theme-color` meta (the phone's browser bar) follows the site's theme:
+  set in `public/theme-init.js` and `shared/lib/theme.ts` to the header's
+  `--color-surface`; keep the two in step if that colour changes.
+  `public/robots.txt` keeps crawlers off `/api/`. Lighthouse (mobile, /login,
+  2026-12-04): performance ~88, accessibility, best practices and SEO 100.
 - **Browser storage** goes through `shared/lib/storage.ts` (`safeStorage`,
   `safeSession`), which never throws.
 - **Commit messages** have no AI co-author/attribution lines.
@@ -1096,7 +1106,7 @@ profile pages.
 Courses: story 16 (catalogue) and reviews (17-18) done, with an AI summary
 of each course's reviews (2026-11-25). Maps: floors on the site are 1, 2, 3, 4 (students say 3A/3B);
 routes go to the wing elevator and on to the room upstairs. Ideas: search suggestions, Ctrl+K
-search everywhere, PWA, admin stats page, scheduled backups, CI checks on
+search everywhere, admin stats page, scheduled backups, CI checks on
 GitHub. Optional: stop admins approving their own flagged
 posts. The 4B model is weak in Kazakh (a Kazakh follow-up understood the
 topic but missed the stored answer).

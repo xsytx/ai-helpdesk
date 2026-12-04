@@ -40,6 +40,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const apply = () => {
       const theme = resolve(choice);
       document.documentElement.dataset.theme = theme;
+      // Same colours as public/theme-init.js: the header's --color-surface.
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#181b33" : "#ffffff");
       setResolved(theme);
     };
     apply();
