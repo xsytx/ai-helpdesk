@@ -7,6 +7,7 @@ import { NotificationBell } from "@/features/notifications/components/Notificati
 import { MascotAssistant } from "@/features/chat/components/MascotAssistant";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
+import { GlobalSearch } from "@/features/search/components/GlobalSearch";
 import { Logo } from "./Logo";
 import { useEffect } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from "react-router-dom";
@@ -128,6 +129,7 @@ export function AppShell() {
             by path, so a search or filter in the address (?q=, ?tags=) doesn't jump. */}
         <ScrollRestoration getKey={(location) => location.pathname} />
         <MascotAssistant />
+        <GlobalSearch />
 
         <nav
           className="fixed inset-x-0 bottom-0 z-40 flex items-end border-t border-border/50 bg-surface px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 md:hidden"

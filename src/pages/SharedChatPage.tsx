@@ -9,6 +9,8 @@ import { Logo } from "@/shared/layout/Logo";
 import { ThemeToggle } from "@/shared/layout/ThemeToggle";
 import { Button } from "@/shared/ui/Button";
 import { Card } from "@/shared/ui/Card";
+import { EmptyState } from "@/shared/ui/EmptyState";
+import { SkeletonList } from "@/shared/ui/Skeleton";
 import { MessageCircle } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { usePageTitle } from "@/shared/lib/pageTitle";
@@ -35,11 +37,11 @@ export function SharedChatPage() {
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-10">
         <Card>
           {isLoading ? (
-            <p className="text-sm text-label">{t("loading")}</p>
+            <SkeletonList rows={3} />
           ) : isError && !data && !gone ? (
             <LoadError onRetry={() => void query.refetch()} retrying={query.isFetching} />
           ) : isError || !data ? (
-            <p className="text-sm text-label">{t("sharedChatNotFound")}</p>
+            <EmptyState text={t("sharedChatNotFound")} />
           ) : (
             <>
               <p className="text-xs font-semibold uppercase tracking-wide text-label">{t("sharedChatTitle")}</p>
@@ -63,7 +65,7 @@ export function SharedChatPage() {
             </>
           )}
           <div className="mt-6 border-t border-border/50 pt-4">
-            <Button asChild>
+            <Button asChild className="w-full sm:w-auto">
               <Link to="/chat">
                 <MessageCircle className="h-4 w-4" />
                 {t("sharedChatAskYourOwn")}

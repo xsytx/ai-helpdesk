@@ -387,8 +387,8 @@ function Widget({ pathname, onHide }: { pathname: string; onHide: () => void }) 
 
           {usedUp ? (
             // Today's AI questions are used up: say when they come back and where else to look.
-            <div className="flex items-start gap-2 border-t border-border/50 bg-amber-50 p-3 text-sm dark:bg-amber-950/30" role="status">
-              <Hourglass className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden />
+            <div className="flex items-start gap-2 border-t border-border/50 bg-amber-50 p-3 text-sm" role="status">
+              <Hourglass className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-primary">{t("chatDailyLimitTitle").replace("{n}", String(daily?.limit ?? ""))}</p>
                 <p className="text-xs text-label">{t("chatDailyLimitBody").replace("{time}", dailyResetTime(locale))}</p>

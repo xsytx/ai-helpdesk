@@ -363,6 +363,18 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   matching words (`shared/lib/highlight.tsx`), shows matching FAQ entries
   above the results, and offers "ask the AI / ask on the forum" with the
   search text.
+- **Search everywhere (Ctrl+K / ⌘K, `features/search/`).** A keyboard
+  shortcut only: a search box in the header (computers) and a magnifier
+  (phones) were tried and removed as out of place; every page keeps its own
+  search. `GlobalSearch` (in `AppShell`) listens for the shortcut and loads
+  `SearchDialog` on the first opening (its code carries the places list).
+  One box for forum questions (`useThreadSearch` → `/api/search`), FAQ
+  (`faqMatches`, every language), places and room codes (`searchPlaces` +
+  `pointPlaces`, `parseRoomCode`) and courses (`/api/courses?q=`), at most 3
+  per group plus "All results" (`/forum?q=`, `/faq?q=`, `/navigation?q=`). A room code
+  puts places first, a course code courses first, otherwise FAQ, forum,
+  places, courses. ↑/↓ + Enter; "Ask the AI" /
+  "Ask on the forum" at the bottom carry the text (short labels on phones).
 - **Forum: similar, solved, unanswered, reports (`007_forum_extras.sql`,
   `store/forum_extras.go`).** The new-question dialog shows "maybe this was
   already asked" from `GET /api/threads/similar?q=` (topic words of the
@@ -868,6 +880,9 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   (Russian needs all four). So a key ending in `One`, `Few` or `Many` counts
   as a plural form and needs the other three: don't name a plain key that way. Kazakh is `kk` for `Intl`/`<html lang>`.
   Watch for mixed alphabets in texts (a Cyrillic "С" + Latin letters).
+  Dates go through `formatDate` (`shared/lib/dates.ts`), never
+  `toLocaleString`: Chrome and Android have no Kazakh month names ("kk"
+  prints "2026 M12"), so Kazakh dates are built from our own names.
 - **No internal phone extensions** ("ext. 333", "внутр.", "ішкі нөмір") in
   anything students see: places, FAQ entries, the AI's knowledge base. Students
   can't dial them; give e-mails, websites, rooms, or real phone numbers
@@ -1165,8 +1180,8 @@ profile pages.
 
 Courses: story 16 (catalogue) and reviews (17-18) done, with an AI summary
 of each course's reviews (2026-11-25). Maps: floors on the site are 1, 2, 3, 4 (students say 3A/3B);
-routes go to the wing elevator and on to the room upstairs. Ideas: search suggestions, Ctrl+K
-search everywhere, admin stats page, scheduled backups, CI checks on
+routes go to the wing elevator and on to the room upstairs. Search everywhere (Ctrl+K) done
+2026-12-04. Ideas: search suggestions, admin stats page, scheduled backups, CI checks on
 GitHub. Optional: stop admins approving their own flagged
 posts. The 4B model is weak in Kazakh (a Kazakh follow-up understood the
 topic but missed the stored answer).

@@ -66,11 +66,11 @@ export function MissingDescriptions() {
               <li key={c.code} className="bg-surface px-3 py-2 text-sm">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="w-[4.5rem] shrink-0 font-mono text-xs font-semibold text-label">{c.code}</span>
-                  <span className="min-w-0 flex-1 text-primary">{c.name}</span>
+                  <span className="min-w-0 flex-[1_1_10rem] text-primary">{c.name}</span>
                   <span className="text-xs text-label">{fill(t("coursesMissingPrograms"), { n: c.programs })}</span>
                   <span className="flex gap-1">
                     {c.missing.map((lang) => (
-                      <span key={lang} className="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                      <span key={lang} className="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-800">
                         {lang}
                       </span>
                     ))}

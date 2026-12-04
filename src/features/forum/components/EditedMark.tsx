@@ -1,4 +1,5 @@
 import { useLocale } from "@/i18n/LocaleContext";
+import { formatDate } from "@/shared/lib/dates";
 import { apiClient } from "@/shared/api/client";
 import { formatRelativeTime } from "@/shared/lib/format";
 import { RichText } from "@/shared/ui/RichText";
@@ -32,7 +33,7 @@ export function EditedMark({
   const { t, locale } = useLocale();
   const [open, setOpen] = useState(false);
   if (!editedAt) return null;
-  const when = new Date(editedAt).toLocaleString(locale === "kz" ? "kk" : locale);
+  const when = formatDate(editedAt, locale, "dateTime");
   const label = `${t("postEdited")} ${formatRelativeTime(editedAt, locale)}`;
   return (
     <>
@@ -97,7 +98,7 @@ function HistoryDialog({ kind, id, onClose }: { kind: "thread" | "comment"; id: 
             data!.map((r, i) => (
               <div key={i} className="rounded-xl border border-border/60 bg-background-2/40 p-3">
                 <p className="mb-1 text-xs text-label">
-                  {t("postHistoryUntil").replace("{time}", new Date(r.replaced_at).toLocaleString(locale === "kz" ? "kk" : locale))}
+                  {t("postHistoryUntil").replace("{time}", formatDate(r.replaced_at, locale, "dateTime"))}
                 </p>
                 {r.title ? <p className="mb-1 text-sm font-semibold text-primary">{r.title}</p> : null}
                 <RichText text={r.body} className="text-sm text-primary/90" />

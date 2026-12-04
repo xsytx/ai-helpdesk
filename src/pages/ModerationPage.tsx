@@ -1,4 +1,5 @@
 import { ReviewsAdminSection } from "@/features/courses/components/ReviewsAdminSection";
+import { formatDate } from "@/shared/lib/dates";
 import { useAdminReviews } from "@/features/courses/api";
 import { CoursesAdminSection } from "@/features/courses/components/CoursesAdminSection";
 import { RestrictionsSection } from "@/features/moderation/components/Restrictions";
@@ -46,7 +47,7 @@ const TABS: {
 ];
 
 function ModerationCard({ item }: { item: ModerationItem }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const categoryLabel = useCategoryLabel();
   const review = useReviewModerationItem();
   const [note, setNote] = useState("");
@@ -82,7 +83,7 @@ function ModerationCard({ item }: { item: ModerationItem }) {
           {item.kind === "thread" ? t("moderationQuestion") : t("moderationAnswer")}
         </span>
         <span className="ml-auto text-label">
-          {item.authorName} · {new Date(item.createdAt).toLocaleString()}
+          {item.authorName} · {formatDate(item.createdAt, locale, "dateTime")}
         </span>
       </div>
 
@@ -133,7 +134,7 @@ function ModerationCard({ item }: { item: ModerationItem }) {
         <div className="space-y-1 text-xs text-label">
           <p>
             {t("moderationReviewedBy")}: {item.reviewerName ?? "—"}
-            {item.reviewedAt ? ` · ${new Date(item.reviewedAt).toLocaleString()}` : ""}
+            {item.reviewedAt ? ` · ${formatDate(item.reviewedAt, locale, "dateTime")}` : ""}
           </p>
           {item.adminNote ? <p className="whitespace-pre-wrap">“{item.adminNote}”</p> : null}
           {item.publishedThreadId ? (

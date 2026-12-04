@@ -549,18 +549,18 @@ export function MapEditorSection() {
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {i.matched.length > 0 || i.block || i.report.suggested ? (
-                      <Button size="sm" variant="secondary" className="h-8 px-2.5" onClick={() => showReport(i)}>
+                      <Button size="sm" variant="secondary" className="tap relative h-8 px-2.5" onClick={() => showReport(i)}>
                         <MapPin className="h-4 w-4" />
                         {t("mapEditorShow")}
                       </Button>
                     ) : null}
                     {i.report.suggested ? (
-                      <Button size="sm" className="h-8 px-2.5" disabled={save.isPending || setReport.isPending} onClick={() => applySuggestion(i)}>
+                      <Button size="sm" className="tap relative h-8 px-2.5" disabled={save.isPending || setReport.isPending} onClick={() => applySuggestion(i)}>
                         <Wand2 className="h-4 w-4" />
                         {t("mapEditorApply")}
                       </Button>
                     ) : (
-                      <Button size="sm" className="h-8 px-2.5" disabled={setReport.isPending} onClick={() => setReport.mutate({ id: i.report.id, status: "fixed" })}>
+                      <Button size="sm" className="tap relative h-8 px-2.5" disabled={setReport.isPending} onClick={() => setReport.mutate({ id: i.report.id, status: "fixed" })}>
                         <Check className="h-4 w-4" />
                         {t("mapReportsMarkFixed")}
                       </Button>
@@ -568,7 +568,7 @@ export function MapEditorSection() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-8 w-8 px-0"
+                      className="tap relative h-8 w-8 px-0"
                       disabled={setReport.isPending}
                       aria-label={t("mapReportsReject")}
                       title={t("mapReportsReject")}

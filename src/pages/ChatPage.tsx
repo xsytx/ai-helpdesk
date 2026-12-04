@@ -136,8 +136,8 @@ function ChatListSheet({ activeId, onClose }: { activeId?: string; onClose: () =
 function DailyLimitNotice({ limit, onForum }: { limit: number; onForum: () => void }) {
   const { t, locale } = useLocale();
   return (
-    <div className="mb-2 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm dark:border-amber-900/60 dark:bg-amber-950/30" role="status">
-      <Hourglass className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden />
+    <div className="mb-2 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm" role="status">
+      <Hourglass className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden />
       <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
         <div className="min-w-0 flex-1">
           <p className="font-semibold text-primary">{t("chatDailyLimitTitle").replace("{n}", String(limit))}</p>

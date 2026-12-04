@@ -1,4 +1,5 @@
 import type { Locale, TranslationKey } from "@/i18n/translations";
+import { formatDate } from "@/shared/lib/dates";
 import { apiClient, getErrorData, getErrorStatus } from "@/shared/api/client";
 import { safeSession } from "@/shared/lib/storage";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -33,7 +34,6 @@ export function isActive(r: Restriction | undefined): r is Restriction {
   return Boolean(r && (!r.until || new Date(r.until) > new Date()));
 }
 
-const INTL: Record<Locale, string> = { en: "en", ru: "ru", kz: "kk" };
 
 /** "You can't post until 3 November, 14:00. Reason: …" in the site language. */
 export function restrictionText(r: Restriction, t: (key: TranslationKey) => string, locale: Locale): string {
@@ -50,7 +50,7 @@ export function restrictionSummary(r: Restriction, t: (key: TranslationKey) => s
 
 function formatUntil(r: Restriction, locale: Locale): string {
   return r.until
-    ? new Date(r.until).toLocaleString(INTL[locale], { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })
+    ? formatDate(r.until, locale, "dayTime")
     : "";
 }
 

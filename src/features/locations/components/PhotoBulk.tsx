@@ -56,7 +56,7 @@ export function PhotoSuggestions({ placeName }: { placeName: (code: string) => s
                 <Button
                   size="sm"
                   variant="secondary"
-                  className="h-8 px-2.5"
+                  className="tap relative h-8 px-2.5"
                   disabled={busy}
                   onClick={() => {
                     setProblem(undefined);
@@ -69,7 +69,7 @@ export function PhotoSuggestions({ placeName }: { placeName: (code: string) => s
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="h-8 w-8 px-0"
+                  className="tap relative h-8 w-8 px-0"
                   disabled={busy}
                   aria-label={t("mapReportPhotoRemove")}
                   title={t("mapReportPhotoRemove")}

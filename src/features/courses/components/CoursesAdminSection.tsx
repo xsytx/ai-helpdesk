@@ -85,7 +85,7 @@ function PreviewCard({ p }: { p: CurriculumPreview }) {
           );
         })}
         {Object.entries(p.electives).map(([k, list]) => (
-          <li key={k} className="rounded-lg bg-amber-50 px-2 py-1 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+          <li key={k} className="rounded-lg bg-amber-50 px-2 py-1 text-amber-800">
             {k}: {list.length}
           </li>
         ))}
@@ -408,7 +408,7 @@ function ImportedList() {
             <Button
               size="sm"
               variant="ghost"
-              className="h-8 w-8 px-0"
+              className="tap relative h-8 w-8 px-0"
               aria-label={t("coursesAdminDelete")}
               title={t("coursesAdminDelete")}
               disabled={remove.isPending}

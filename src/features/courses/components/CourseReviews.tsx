@@ -272,7 +272,7 @@ function AIPoints({ title, items, good, caret }: { title: string; items: string[
   if (items.length === 0) return null;
   return (
     <div>
-      <p className={cn("flex items-center gap-1 text-xs font-semibold", good ? "text-green-700 dark:text-green-400" : "text-amber-800 dark:text-amber-300")}>
+      <p className={cn("flex items-center gap-1 text-xs font-semibold", good ? "text-green-700 dark:text-green-400" : "text-amber-800")}>
         {good ? <ThumbsUp className="h-3.5 w-3.5" /> : <TriangleAlert className="h-3.5 w-3.5" />}
         {title}
       </p>
@@ -325,7 +325,7 @@ function ReviewItem({ review, code, onEdit }: { review: CourseReview; code: stri
       </div>
 
       {review.mine && review.status !== "ok" ? (
-        <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-800">
           {review.status === "checking" ? <Clock className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
           {t(review.status === "checking" ? "reviewsChecking" : review.status === "held" ? "reviewsHeld" : "reviewsRejected")}
         </p>
@@ -646,7 +646,7 @@ function ReviewForm({ code, initial, onDone }: { code: string; initial?: CourseR
         <p
           className={cn(
             "flex items-start gap-1.5 rounded-xl px-3 py-2 text-xs",
-            tried ? "bg-red-50 font-semibold text-red-800 dark:bg-red-950/40 dark:text-red-200" : "bg-background-2/70 text-label",
+            tried ? "bg-red-50 font-semibold text-red-800" : "bg-background-2/70 text-label",
           )}
           role="status"
         >

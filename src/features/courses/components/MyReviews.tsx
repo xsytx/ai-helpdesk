@@ -52,7 +52,7 @@ export function MyReviews() {
                   {t(r.recommend ? "reviewsRecommends" : "reviewsNotRecommends")}
                 </span>
                 {r.status !== "ok" ? (
-                  <span className="inline-flex items-center gap-1 font-semibold text-amber-800 dark:text-amber-300">
+                  <span className="inline-flex items-center gap-1 font-semibold text-amber-800">
                     {r.status === "checking" ? <Clock className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
                     {t(r.status === "checking" ? "reviewsChecking" : r.status === "held" ? "reviewsHeld" : "reviewsRejected")}
                   </span>

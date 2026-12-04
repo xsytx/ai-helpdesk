@@ -215,7 +215,7 @@ export function ReportPhoto({ report }: { report: LocationReport }) {
             <Button
               size="sm"
               variant="secondary"
-              className="h-8 px-2.5"
+              className="tap relative h-8 px-2.5"
               disabled={busy}
               onClick={() => approve.mutate({ id: photo.id }, { onError: (err) => setProblem(getErrorStatus(err) === 409 ? "mapPhotosFull" : "mapPhotosFailed") })}
             >
@@ -225,7 +225,7 @@ export function ReportPhoto({ report }: { report: LocationReport }) {
             <Button
               size="sm"
               variant="ghost"
-              className="h-8 px-2.5"
+              className="tap relative h-8 px-2.5"
               disabled={busy}
               onClick={() => remove.mutate(photo.id, { onError: () => setProblem("mapPhotosFailed") })}
             >

@@ -82,7 +82,7 @@ export function RestrictionPanel({ userId }: { userId: string }) {
               aria-pressed={kind === k}
               onClick={() => setKind(k)}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold",
+                "inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold",
                 kind === k ? "border-brand bg-brand text-white" : "border-border bg-surface text-primary hover:bg-background-2",
               )}
             >
@@ -97,7 +97,7 @@ export function RestrictionPanel({ userId }: { userId: string }) {
           <select
             value={days}
             onChange={(e) => setDays(Number(e.target.value))}
-            className="ml-2 rounded-lg border border-border bg-surface px-2 py-1 text-sm text-primary"
+            className="ml-2 min-h-10 rounded-lg border border-border bg-surface px-2 py-2 text-sm text-primary"
           >
             {DURATIONS.map((d) => (
               <option key={d} value={d}>

@@ -137,7 +137,7 @@ export function SignUpPage() {
       </form>
       <p className="mt-5 text-center text-sm text-label">
         {t("alreadyHaveAccount")}{" "}
-        <Link viewTransition to="/login" className="font-semibold text-primary hover:underline">
+        <Link viewTransition to="/login" className="tap relative font-semibold text-primary hover:underline">
           {t("logIn")}
         </Link>
       </p>

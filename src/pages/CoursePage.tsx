@@ -140,7 +140,7 @@ export function CoursePage() {
                         key={i}
                         className={
                           x.kind
-                            ? "rounded-lg bg-amber-50 px-2 py-0.5 text-xs text-amber-800 dark:bg-amber-950/30 dark:text-amber-300"
+                            ? "rounded-lg bg-amber-50 px-2 py-0.5 text-xs text-amber-800"
                             : "rounded-lg bg-green-50 px-2 py-0.5 text-xs text-green-700"
                         }
                       >

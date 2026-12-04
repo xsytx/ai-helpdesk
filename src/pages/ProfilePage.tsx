@@ -1,4 +1,5 @@
 import { LoadError } from "@/shared/ui/LoadError";
+import { formatDate } from "@/shared/lib/dates";
 import { useSavedThreads } from "@/features/forum/api";
 import { isStaffRole } from "@/features/moderation/api";
 import { RestrictionPanel } from "@/features/moderation/components/Restrictions";
@@ -21,7 +22,6 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { usePageTitle } from "@/shared/lib/pageTitle";
 
-const INTL_LOCALE = { en: "en", kz: "kk", ru: "ru" } as const;
 
 /** /users/:userId — a student's public page: level, points, questions and answers. */
 export function ProfilePage() {
@@ -43,7 +43,7 @@ export function ProfilePage() {
 
   const p = profile.data;
   const isMe = user?.id === p.id;
-  const joined = new Date(p.joinedAt).toLocaleDateString(INTL_LOCALE[locale], { month: "long", year: "numeric" });
+  const joined = formatDate(p.joinedAt, locale, "monthYear");
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">

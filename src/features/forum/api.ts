@@ -217,6 +217,22 @@ export function useThreads(sort: ThreadSort, filter: ThreadFilter = {}) {
   });
 }
 
+/** The first few questions for a search (the search box over the whole site). */
+export function useThreadSearch(q: string, limit = 5) {
+  const query = q.trim();
+  return useQuery({
+    queryKey: [...forumKeys.all, "quick-search", query, limit],
+    enabled: query.length >= 2,
+    placeholderData: (previous) => previous,
+    staleTime: 30_000,
+    queryFn: async () => {
+      if (USE_MOCK_API) return (await fetchThreads("top", { q: query })).slice(0, limit);
+      const { data } = await apiClient.get<{ threads: ApiThread[] }>("/search", { params: { q: query, page_size: limit } });
+      return data.threads.map(toThread);
+    },
+  });
+}
+
 export interface TrendingTag {
   name: string;
   count: number;

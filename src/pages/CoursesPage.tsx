@@ -548,9 +548,9 @@ function ItemRow({ item, ratings, order }: { item: CurriculumItem; ratings?: Rec
     );
   }
   return (
-    <li className="bg-amber-50/60 px-3 py-2.5 text-sm dark:bg-amber-950/20">
+    <li className="bg-amber-50/60 px-3 py-2.5 text-sm">
       <div className="flex items-center gap-3">
-        <span className="w-[4.5rem] shrink-0 text-xs font-semibold text-amber-800 dark:text-amber-300">{item.kind || "—"}</span>
+        <span className="w-[4.5rem] shrink-0 text-xs font-semibold text-amber-800">{item.kind || "—"}</span>
         <span className="min-w-0 flex-1 font-medium text-primary">
           {item.label}
           <span className="ml-1.5 text-xs font-normal text-label">· {t(kindKey(item.kind ?? ""))}</span>

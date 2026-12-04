@@ -115,7 +115,7 @@ export function LoginPage() {
         ) : null}
 
         <div className="flex justify-end">
-          <Link viewTransition to="/forgot-password" className="text-sm font-medium text-primary-light hover:underline">
+          <Link viewTransition to="/forgot-password" className="tap relative text-sm font-medium text-primary-light hover:underline">
             {t("forgotPassword")}
           </Link>
         </div>
@@ -126,7 +126,7 @@ export function LoginPage() {
       </form>
       <p className="mt-5 text-center text-sm text-label">
         {t("noAccount")}{" "}
-        <Link viewTransition to="/signup" className="font-semibold text-primary hover:underline">
+        <Link viewTransition to="/signup" className="tap relative font-semibold text-primary hover:underline">
           {t("signUp")}
         </Link>
       </p>

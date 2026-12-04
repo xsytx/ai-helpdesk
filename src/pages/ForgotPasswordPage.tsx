@@ -73,7 +73,7 @@ export function ForgotPasswordPage() {
         </Button>
       </form>
       <p className="mt-5 text-center text-sm text-label">
-        <Link viewTransition to="/login" className="font-semibold text-primary hover:underline">
+        <Link viewTransition to="/login" className="tap relative font-semibold text-primary hover:underline">
           {t("backToLogin")}
         </Link>
       </p>

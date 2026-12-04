@@ -2,6 +2,7 @@
 // are used in the last 7 / 30 / 90 days, the questions students ask most and
 // the ones nobody answered yet, without student names. "Make it an FAQ" opens
 // the FAQ editor with the question filled in (like the "AI chat" section).
+import { formatDate } from "@/shared/lib/dates";
 import { insightToFaqDraft } from "@/features/chat/insights";
 import { courseSlug } from "@/features/courses/api";
 import type { FaqDraft } from "@/features/faq/api";
@@ -372,9 +373,8 @@ function DailyChart({ daily }: { daily: DashboardDay[] }) {
   const [hover, setHover] = useState<number | null>(null);
   const totals = SERIES.map((sr) => daily.reduce((n, d) => n + d[sr.key], 0));
   const max = niceMax(Math.max(0, ...daily.map((d) => d.answered + d.faq + d.unanswered)));
-  const intl = locale === "kz" ? "kk" : locale;
   const dayLabel = (iso: string, long = false) =>
-    new Date(`${iso}T12:00:00`).toLocaleDateString(intl, long ? { weekday: "short", day: "numeric", month: "long" } : { day: "numeric", month: "short" });
+    formatDate(new Date(`${iso}T12:00:00`), locale, long ? "dayWeekday" : "dayShort");
   // Dates under the bars: about 7 on a computer, 3 on a phone (more would run into each other).
   const labelEvery = Math.ceil(daily.length / (useIsPhone() ? 3 : 7));
   const shown = hover !== null ? daily[hover] : null;
