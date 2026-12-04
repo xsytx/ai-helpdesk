@@ -1,0 +1,7 @@
+/* Boot screen (index.html): the first paint while the site's code loads. */
+#boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 20px; background: #ffffff; color: #1e2151;
+  font: 600 20px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+#boot img { width: min(42vw, 180px); height: auto; }
+:root[data-theme="dark"] #boot { background: #181b33; color: #e4e6fb; }
+:root[data-theme="dark"] #boot img { border-radius: 24px; }

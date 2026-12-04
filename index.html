@@ -22,9 +22,13 @@
     <meta name="twitter:card" content="summary_large_image" />
     <!-- Theme before the first paint (a file, not inline: the CSP forbids inline scripts). -->
     <script src="/theme-init.js"></script>
+    <!-- Boot screen: what the first paint shows while the site's code loads.
+         It looks like the installed app's splash (logo on white), so the
+         splash hands over to it without an empty frame; React replaces it. -->
+    <link rel="stylesheet" href="/boot.css" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div id="boot"><img src="/logo-boot.webp" alt="" width="180" height="180" /><span>SDU Helpdesk</span></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
