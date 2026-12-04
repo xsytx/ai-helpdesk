@@ -186,9 +186,12 @@ body {
   }
 }
 
-/* Barys in the corner (MascotAssistant): out of the way while the tour runs. */
+/* Barys in the corner (MascotAssistant) during the tour: in place (not slid away by
+   the tour's own scrolling), since a step points at him; the tour's dimming covers
+   him on the other steps. */
 body.driver-active .sdu-assistant {
-  display: none;
+  translate: none !important;
+  opacity: 1 !important;
 }
 @keyframes assistant-in {
   from {

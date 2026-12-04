@@ -35,18 +35,26 @@ function clearTourRequest() {
  * The visible element for a tour target. Desktop and mobile layouts both mark
  * their version (e.g. sidebar vs bottom-bar "New chat"); only one is shown.
  */
-function visibleTarget(name: string): Element | undefined {
-  return [...document.querySelectorAll<HTMLElement>(`[data-tour="${name}"]`)].find(
-    (el) => el.offsetParent !== null,
-  );
+function visibleTarget(names: string | string[]): Element | undefined {
+  for (const name of typeof names === "string" ? [names] : names) {
+    const el = [...document.querySelectorAll<HTMLElement>(`[data-tour="${name}"]`)].find((e) => e.offsetParent !== null);
+    if (el) return el;
+  }
+  return undefined;
 }
 
 /** mascot: Barys greets on the first tip and cheers on the last. */
-const STEPS: { target?: string; title: TranslationKey; body: TranslationKey; mascot?: MascotMood }[] = [
+// target: several names = the first one on screen. Forum: on phones the bottom bar's
+// tab (the home page's forum card is taller than the screen, so its spotlight showed nothing).
+const STEPS: { target?: string | string[]; title: TranslationKey; body: TranslationKey; mascot?: MascotMood }[] = [
   { title: "tourWelcomeTitle", body: "tourWelcomeBody", mascot: "hello" },
   { target: "ask", title: "tourAskTitle", body: "tourAskBody" },
   { target: "new-chat", title: "tourChatTitle", body: "tourChatBody" },
-  { target: "forum", title: "tourForumTitle", body: "tourForumBody" },
+  { target: ["forum-tab", "forum"], title: "tourForumTitle", body: "tourForumBody" },
+  { target: "maps", title: "tourMapsTitle", body: "tourMapsBody" },
+  { target: "courses", title: "tourCoursesTitle", body: "tourCoursesBody" },
+  // Skipped when he is hidden in Settings.
+  { target: "assistant", title: "tourAssistantTitle", body: "tourAssistantBody" },
   { target: "language", title: "tourLanguageTitle", body: "tourLanguageBody" },
   { target: "settings", title: "tourSettingsTitle", body: "tourSettingsBody" },
   { title: "tourDoneTitle", body: "tourDoneBody", mascot: "happy" },
@@ -58,7 +66,10 @@ export async function startTour(t: (key: TranslationKey) => string) {
   // Loaded only when a tour runs, to keep it out of the main bundle.
   const [{ driver }] = await Promise.all([import("driver.js"), import("driver.js/dist/driver.css")]);
 
-  const steps: DriveStep[] = STEPS.flatMap(({ target, title, body, mascot }) => {
+  // Start at the top of the home page (it may have been scrolled before "Replay tour").
+  window.scrollTo({ top: 0 });
+
+  const steps: DriveStep[] = STEPS.flatMap(({ target, title, body, mascot }, i) => {
     const element = target ? visibleTarget(target) : undefined;
     // Skip a step whose target isn't on screen rather than pointing at nothing.
     if (target && !element) return [];
@@ -68,6 +79,8 @@ export async function startTour(t: (key: TranslationKey) => string) {
         title: t(title),
         description: t(body),
         popoverClass: mascot ? "sdu-tour sdu-tour-mascot" : "sdu-tour",
+        // The first tip has nothing to go back to: no greyed-out "Back".
+        ...(i === 0 ? { showButtons: ["next", "close"] as ("next" | "close")[] } : {}),
         onPopoverRender: mascot ? (popover) => popover.title.before(mascotElement(mascot, "lg")) : undefined,
       },
     }];

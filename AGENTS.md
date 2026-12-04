@@ -918,7 +918,12 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   `data-tour="..."`; keep those attributes when restyling the shell. The
   tour uses the first *visible* match, so phones and computers can mark
   different elements (the "settings" step: the sidebar link on computers,
-  the header avatar on phones). Phone bottom bar (`AppShell`): Home, Forum,
+  the header avatar on phones). Steps: welcome, ask, new chat, forum (on phones the
+  bottom bar's tab, `forum-tab`; a step may list several targets, the first
+  on screen wins), maps, courses, Barys (`assistant`; skipped when he is
+  hidden), language, settings, done. The tour starts at the top of the page,
+  the first tip has no Back, and Barys stays in place (not slid away) while it
+  runs. Phone bottom bar (`AppShell`): Home, Forum,
   New chat, Maps, Courses; settings are reached through the avatar → your
   profile → Settings.
 - **Phones (2026-12-02 check).** Barys floats in the corner on every page but

@@ -69,7 +69,7 @@ export function AppShell() {
               key={to}
               // The admin panel opens on its dashboard; with posts waiting, straight on the moderation queue.
               to={to === "/admin" && pending > 0 ? "/admin?section=moderation" : to}
-              data-tour={to === "/settings" ? "settings" : undefined}
+              data-tour={to === "/settings" ? "settings" : to === "/navigation" ? "maps" : to === "/courses" ? "courses" : undefined}
               className={({ isActive }) =>
                 cn(
                   "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-primary/80 transition-colors hover:bg-background-2",
@@ -134,7 +134,7 @@ export function AppShell() {
           aria-label={t("mainNavigation")}
         >
           <MobileTab to="/" label={t("home")} icon={Home} />
-          <MobileTab to="/forum" label={t("forum")} icon={MessageSquare} />
+          <MobileTab to="/forum" label={t("forum")} icon={MessageSquare} tour="forum-tab" />
           <button
             type="button"
             onClick={() => navigate("/chat", { viewTransition: true })}
@@ -149,8 +149,8 @@ export function AppShell() {
           {/* Maps instead of FAQ here: the FAQ is also on the home page. Courses
               instead of Settings: the avatar above opens your profile, which
               has the Settings button. */}
-          <MobileTab to="/navigation" label={t("navigation")} icon={MapPin} />
-          <MobileTab to="/courses" label={t("courses")} icon={GraduationCap} />
+          <MobileTab to="/navigation" label={t("navigation")} icon={MapPin} tour="maps" />
+          <MobileTab to="/courses" label={t("courses")} icon={GraduationCap} tour="courses" />
         </nav>
       </div>
     </div>

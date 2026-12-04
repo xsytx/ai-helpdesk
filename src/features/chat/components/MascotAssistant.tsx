@@ -475,6 +475,7 @@ function Widget({ pathname, onHide }: { pathname: string; onHide: () => void }) 
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-label={t("assistantAsk")}
+          data-tour="assistant"
           className={cn(
             "flex items-center justify-center border border-border/60 bg-surface shadow-lg transition-transform",
             // Laptops: a big round button. Phones: a small one (48px), the
