@@ -921,7 +921,8 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   input hints, `bg-danger` (not `bg-error`, pale in dark) for filled delete
   buttons, `bg-brand` (not `bg-primary`) for
   filled buttons/bubbles with white text, `text-primary` for text; `dark:`
-  classes follow the theme. The choice (Settings → Оформление:
+  classes follow the theme. The logo (`Logo.tsx`) is navy on light and
+  `logo-icon-dark.webp` (white wings, orange diamond, no tile) on dark. The choice (Settings → Оформление:
   system/light/dark; the header's sun/moon `ThemeToggle` switches light/dark)
   is `ai_helpdesk_theme` in `shared/lib/theme.ts`;
   `index.html` sets it before the first paint. Animations go through

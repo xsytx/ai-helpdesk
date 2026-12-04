@@ -25,8 +25,17 @@ export function Logo({ className, showText = true, textClassName, to = "/" }: Lo
         alt=""
         width={36}
         height={36}
-        // Navy on a dark page would vanish: a light tile behind it in the dark theme.
-        className="h-9 w-9 shrink-0 rounded-sm object-contain dark:rounded-lg dark:bg-white/90 dark:p-0.5"
+        className="h-9 w-9 shrink-0 object-contain dark:hidden"
+        decoding="async"
+      />
+      {/* Navy on a dark page would vanish: white wings (the diamond stays
+          orange), like the boot screen, instead of a light tile. */}
+      <img
+        src="/logo-icon-dark.webp"
+        alt=""
+        width={36}
+        height={36}
+        className="hidden h-9 w-9 shrink-0 object-contain dark:block"
         decoding="async"
       />
       {showText ? (
