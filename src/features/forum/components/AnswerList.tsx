@@ -136,7 +136,7 @@ export function AnswerList({
   });
 
   if (answers.length === 0) {
-    return <p className="text-sm text-label">{t("noAnswersYet")}</p>;
+    return <p className="text-sm text-label">{t(isAuthor ? "noAnswersYetMine" : "noAnswersYet")}</p>;
   }
 
   return (

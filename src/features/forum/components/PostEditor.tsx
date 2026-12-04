@@ -70,8 +70,11 @@ export function PostEditor({
   ariaLabel,
   className,
   autoFocus = false,
+  invalid = false,
 }: {
   autoFocus?: boolean;
+  /** Marked red (a "too short" message is shown by the form). */
+  invalid?: boolean;
   id?: string;
   value: string;
   onChange: (value: string) => void;
@@ -184,7 +187,11 @@ export function PostEditor({
           blurTimer.current = window.setTimeout(() => setFocused(false), 250);
           window.setTimeout(() => setMention(null), 150);
         }}
-        className="block w-full resize-y rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-primary placeholder:text-placeholder focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+        aria-invalid={invalid || undefined}
+        className={cn(
+          "block w-full resize-y rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-primary placeholder:text-placeholder focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20",
+          invalid && "border-error focus-visible:border-error focus-visible:ring-error/20",
+        )}
       />
       {mention && (people.length > 0 || suggestions.isSuccess) ? (
         <ul

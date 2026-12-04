@@ -26,6 +26,7 @@ import { cn } from "@/shared/lib/cn";
 import { Button } from "@/shared/ui/Button";
 
 const desktopNav = [
+  { to: "/", key: "home" as const, icon: Home },
   { to: "/forum", key: "forum" as const, icon: MessageSquare },
   { to: "/faq", key: "faq" as const, icon: BookOpen },
   { to: "/navigation", key: "navigation" as const, icon: MapPin },
@@ -52,6 +53,18 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-page md:flex-row">
+      {/* Keyboard users: the first Tab offers to jump past the sidebar and header. */}
+      <a
+        href="#main"
+        onClick={(e) => {
+          // Focus the page without "#main" in the address (a hash there means "jump to a post").
+          e.preventDefault();
+          document.getElementById("main")?.focus();
+        }}
+        className="fixed left-3 top-3 z-[90] -translate-y-[200%] rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-lg focus:translate-y-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      >
+        {t("skipToContent")}
+      </a>
       <aside className="hidden w-56 shrink-0 flex-col gap-4 border-r border-border/40 bg-surface px-4 py-5 md:flex">
         <Logo />
         <Button
@@ -68,6 +81,7 @@ export function AppShell() {
             <NavLink
               viewTransition
               key={to}
+              end={to === "/"}
               // The admin panel opens on its dashboard; with posts waiting, straight on the moderation queue.
               to={to === "/admin" && pending > 0 ? "/admin?section=moderation" : to}
               data-tour={to === "/settings" ? "settings" : to === "/navigation" ? "maps" : to === "/courses" ? "courses" : undefined}
@@ -118,8 +132,10 @@ export function AppShell() {
         {/* Phones: room at the end of a page so its last lines scroll above Barys
             (bottom right); the chat page has no Barys and sizes itself to the screen. */}
         <main
+          id="main"
+          tabIndex={-1}
           className={cn(
-            "flex-1 overflow-auto [view-transition-name:page] px-4 py-5 md:px-6 md:pb-6",
+            "flex-1 overflow-auto outline-none [view-transition-name:page] px-4 py-5 md:px-6 md:pb-6",
             pathname.startsWith("/chat") ? "pb-[calc(5.25rem+env(safe-area-inset-bottom))]" : "pb-40",
           )}
         >

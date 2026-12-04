@@ -956,6 +956,16 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   full-screen overlays must be portalled to `document.body`). `ScrollRestoration`
   in `AppShell` (keyed by path): a new page opens at the top, back/forward
   returns to the old position, `?q=`/`?tags=` changes don't scroll.
+- **Home greeting.** The top card of Home (`AskAnythingSection`) is Barys
+  waving once (`Mascot once`) and "Hi, {name}!" with the first part of the
+  username ("Aigerim_N" = Aigerim), then the question box. Only the site's
+  own colours: coloured tiles were mocked up and dropped as out of style.
+- **Keyboard and forms.** The first Tab shows "Skip to content" (`AppShell`;
+  it focuses `<main id="main">` without a hash in the address: a hash
+  means "jump to a post"). The computer sidebar starts with Home, like the
+  phone bar. Forms mark the field that is wrong (red border + its message
+  under it, focused), not one line at the end of the form: `Input error=`,
+  `PostEditor invalid`.
 - **Onboarding tour** (`features/onboarding/tour.ts`) points at elements with
   `data-tour="..."`; keep those attributes when restyling the shell. The
   tour uses the first *visible* match, so phones and computers can mark

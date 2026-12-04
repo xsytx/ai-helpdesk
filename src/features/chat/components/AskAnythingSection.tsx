@@ -1,11 +1,16 @@
+import { useAuth } from "@/app/AuthContext";
 import { useLocale } from "@/i18n/LocaleContext";
 import { Card } from "@/shared/ui/Card";
+import { Mascot } from "@/shared/ui/Mascot";
 import { ArrowUp } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 
 export function AskAnythingSection() {
   const { t } = useLocale();
+  const { user } = useAuth();
+  // Usernames have no spaces ("Aigerim_N", "aigerim.n"): greet by the first part.
+  const first = user?.name.split(/[_.\-\s]+/).find((part) => part.length >= 2) ?? user?.name;
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
 
@@ -23,7 +28,16 @@ export function AskAnythingSection() {
 
   return (
     <Card className="border-none bg-surface shadow-sm" data-tour="ask">
-      <h2 className="mb-4 text-xl font-bold text-primary">{t("askAnything")}</h2>
+      {/* Barys waves once and greets the student by name. */}
+      <div className="mb-4 flex items-center gap-3 sm:gap-4">
+        <Mascot mood="hello" once />
+        <div className="min-w-0">
+          <h2 className="break-words text-lg font-bold text-primary sm:text-xl">
+            {first ? t("homeGreeting").replace("{name}", first) : t("askAnything")}
+          </h2>
+          <p className="mt-0.5 text-sm text-label">{t("homeGreetingSub")}</p>
+        </div>
+      </div>
       <div className="relative">
         <textarea
           value={query}

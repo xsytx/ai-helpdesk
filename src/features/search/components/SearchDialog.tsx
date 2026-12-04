@@ -12,6 +12,7 @@ import { cn } from "@/shared/lib/cn";
 import { highlight, searchWords } from "@/shared/lib/highlight";
 import { useModalFocus } from "@/shared/lib/modalFocus";
 import { Button } from "@/shared/ui/Button";
+import { LoadError } from "@/shared/ui/LoadError";
 import {
   Armchair, ArrowRight, BookOpen, Building2, CheckCircle2, ConciergeBell, CornerDownLeft, DoorOpen, GraduationCap,
   HelpCircle, Loader2, MapPin, MessageSquare, MessageSquarePlus, Presentation, Rotate3d, Search, Sparkles,
@@ -194,12 +195,16 @@ export default function SearchDialog({ open, onClose }: { open: boolean; onClose
 
   const flat = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const loading = searching && (forum.isFetching || courses.isFetching || text !== serverQ);
-  const nothing = searching && !loading && flat.length === 0;
+  // A part that failed to load is said so (with Retry), never shown as "nothing found".
+  const failed = searching && !loading && ((forum.isError && !forum.data) || (courses.isError && !courses.data));
+  const nothing = searching && !loading && !failed && flat.length === 0;
+  // Results can change under the highlight (an answer arrives): keep it on an existing row.
+  const current = flat.length ? Math.min(active, flat.length - 1) : 0;
 
   useEffect(() => setActive(0), [text]);
   useEffect(() => {
-    listRef.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });
-  }, [active]);
+    listRef.current?.querySelector<HTMLElement>(`[data-index="${current}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [current]);
 
   const go = (to: string) => {
     onClose();
@@ -220,13 +225,13 @@ export default function SearchDialog({ open, onClose }: { open: boolean; onClose
       onClose();
     } else if (e.key === "ArrowDown" && flat.length) {
       e.preventDefault();
-      setActive((i) => (i + 1) % flat.length);
+      setActive(() => (current + 1) % flat.length);
     } else if (e.key === "ArrowUp" && flat.length) {
       e.preventDefault();
-      setActive((i) => (i - 1 + flat.length) % flat.length);
+      setActive(() => (current - 1 + flat.length) % flat.length);
     } else if (e.key === "Enter" && e.target === inputRef.current) {
       e.preventDefault();
-      const item = flat[active];
+      const item = flat[current];
       if (item) go(item.to);
     }
   };
@@ -241,6 +246,7 @@ export default function SearchDialog({ open, onClose }: { open: boolean; onClose
             <div className="fixed inset-0 z-[80] flex justify-center bg-brand/30 dark:bg-black/60 md:items-start md:p-4 md:pt-[10vh]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
               <div
                 ref={boxRef}
+                data-global-search
                 role="dialog"
                 aria-modal="true"
                 aria-label={t("searchAllTitle")}
@@ -259,7 +265,7 @@ export default function SearchDialog({ open, onClose }: { open: boolean; onClose
                     aria-expanded={flat.length > 0}
                     aria-controls={listId}
                     aria-autocomplete="list"
-                    aria-activedescendant={flat.length ? optionId(active) : undefined}
+                    aria-activedescendant={flat.length ? optionId(current) : undefined}
                     enterKeyHint="search"
                     autoComplete="off"
                     spellCheck={false}
@@ -306,7 +312,7 @@ export default function SearchDialog({ open, onClose }: { open: boolean; onClose
                       {g.items.map((item) => {
                         const i = index++;
                         const Icon = item.icon;
-                        const selected = i === active;
+                        const selected = i === current;
                         return (
                           <a
                             key={item.key}
@@ -348,6 +354,11 @@ export default function SearchDialog({ open, onClose }: { open: boolean; onClose
                     </div>
                   ))}
 
+                  {failed ? (
+                    <div className="px-4 pt-3">
+                      <LoadError onRetry={() => { void forum.refetch(); void courses.refetch(); }} retrying={forum.isFetching || courses.isFetching} />
+                    </div>
+                  ) : null}
                   {nothing ? <p className="px-4 pb-1 pt-5 text-sm text-label">{t("searchAllNothing").replace("{q}", text)}</p> : null}
                 </div>
 

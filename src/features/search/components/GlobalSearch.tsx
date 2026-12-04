@@ -28,7 +28,11 @@ export function GlobalSearch() {
       setOpen(true);
     };
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
+      // e.code: the K key on any layout (on a Russian or Kazakh one e.key is "л").
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.code === "KeyK" || e.key.toLowerCase() === "k")) {
+        // Not over another open dialog: its Escape and Tab handling would fight this one's.
+        const other = [...document.querySelectorAll('[aria-modal="true"]')].some((el) => !el.closest("[data-global-search]"));
+        if (other) return;
         e.preventDefault();
         show();
       }

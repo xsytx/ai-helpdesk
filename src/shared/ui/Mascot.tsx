@@ -83,7 +83,18 @@ export function mascotElement(mood: MascotMood, size: MascotSize = "md"): HTMLEl
   return el;
 }
 
-export function Mascot({ mood, size = "md", className }: { mood: MascotMood; size?: MascotSize; className?: string }) {
+export function Mascot({
+  mood,
+  size = "md",
+  className,
+  once = false,
+}: {
+  mood: MascotMood;
+  size?: MascotSize;
+  className?: string;
+  /** Play the animation once (a greeting), then stay on the first frame. */
+  once?: boolean;
+}) {
   const { sheet, w, h, backgroundSize } = geometry(mood, size);
   const [frame, setFrame] = useState(0);
 
@@ -96,12 +107,13 @@ export function Mascot({ mood, size = "md", className }: { mood: MascotMood; siz
       timer = setTimeout(() => {
         i = (i + 1) % sheet.durations.length;
         setFrame(i);
+        if (once && i === 0) return;
         next();
       }, sheet.durations[i]);
     };
     next();
     return () => clearTimeout(timer);
-  }, [sheet]);
+  }, [sheet, once]);
 
   return (
     <span

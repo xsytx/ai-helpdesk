@@ -13,7 +13,8 @@ import { PhotoPicker } from "./Photos";
 import { uploadPhoto } from "@/features/forum/api";
 import { TagPicker } from "./TagInput";
 import { PostEditor } from "./PostEditor";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
+import { useModalFocus } from "@/shared/lib/modalFocus";
 import { safeSession } from "@/shared/lib/storage";
 import { questionDraftKey } from "@/shared/lib/drafts";
 import { createPortal } from "react-dom";
@@ -39,9 +40,14 @@ export function CreateThreadDialog({
   const [photos, setPhotos] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string>();
+  /** A field the last "Publish" found too short: marked red, with its message under it. */
+  const [fieldError, setFieldError] = useState<"title" | "body">();
   const [notice, setNotice] = useState<ModerationNotice>();
   // Muted (or banned) since the page loaded: the server says so when posting.
   const [restricted, setRestricted] = useState<Restriction>();
+  // Focus goes into the form (the title first), Tab stays inside, and returns on closing.
+  const boxRef = useRef<HTMLDivElement>(null);
+  useModalFocus(boxRef, open, () => document.getElementById("thread-title"));
 
   useEffect(() => {
     if (!open) {
@@ -50,6 +56,7 @@ export function CreateThreadDialog({
       setTags([]);
       setPhotos([]);
       setError(undefined);
+      setFieldError(undefined);
       setNotice(undefined);
       return;
     }
@@ -94,7 +101,10 @@ export function CreateThreadDialog({
   // Prefill once when the dialog opens (not on every re-render of the page,
   // which would overwrite what the student is typing).
   useEffect(() => {
-    if (open && initialTitle) setTitle(initialTitle);
+    if (open && initialTitle) {
+      setTitle(initialTitle);
+      setFieldError(undefined);
+    }
   }, [open, initialTitle]);
 
   if (!open) return null;
@@ -103,13 +113,18 @@ export function CreateThreadDialog({
     e.preventDefault();
     if (!user) return;
     if (title.trim().length < 5) {
-      setError(t("threadTitleTooShort"));
+      setError(undefined);
+      setFieldError("title");
+      document.getElementById("thread-title")?.focus();
       return;
     }
     if (body.trim().length < 10) {
-      setError(t("threadBodyTooShort"));
+      setError(undefined);
+      setFieldError("body");
+      document.getElementById("thread-body")?.focus();
       return;
     }
+    setFieldError(undefined);
     setError(undefined);
     try {
       const result = await createThread.mutateAsync({
@@ -154,6 +169,7 @@ export function CreateThreadDialog({
         onClick={onClose}
       />
       <div
+        ref={boxRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-thread-title"
@@ -167,7 +183,7 @@ export function CreateThreadDialog({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-label hover:bg-background-2"
+            className="tap relative rounded-lg p-1.5 text-label hover:bg-background-2"
             aria-label={t("close")}
           >
             <X className="h-5 w-5" />
@@ -186,9 +202,14 @@ export function CreateThreadDialog({
           <MutedNotice restriction={restricted} />
           <Input
             label={t("threadTitle")}
+            id="thread-title"
             name="title"
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              if (fieldError === "title") setFieldError(undefined);
+            }}
+            error={fieldError === "title" ? t("threadTitleTooShort") : undefined}
             placeholder={t("threadTitlePlaceholder")}
             maxLength={120}
           />
@@ -197,7 +218,21 @@ export function CreateThreadDialog({
             <label htmlFor="thread-body" className="text-sm font-medium text-label">
               {t("threadDetails")}
             </label>
-            <PostEditor id="thread-body" value={body} onChange={setBody} placeholder={t("threadBodyPlaceholder")} />
+            <PostEditor
+              id="thread-body"
+              value={body}
+              onChange={(v) => {
+                setBody(v);
+                if (fieldError === "body") setFieldError(undefined);
+              }}
+              placeholder={t("threadBodyPlaceholder")}
+              invalid={fieldError === "body"}
+            />
+            {fieldError === "body" ? (
+              <p className="text-xs text-error" role="alert">
+                {t("threadBodyTooShort")}
+              </p>
+            ) : null}
           </div>
           <TagPicker id="thread-tags" tags={tags} onChange={setTags} />
           <PhotoPicker files={photos} onChange={setPhotos} />
