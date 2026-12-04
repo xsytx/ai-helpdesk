@@ -413,10 +413,12 @@ export function PlaceDetails({ target, from, start, startRoutable, mapFloor, onS
               </div>
             ) : null}
           </div>
-        ) : (
-          // key: a new place starts with a fresh "add a photo"
+        ) : null}
+        {/* Photos stay mounted while another tab is shown: photos chosen to send (or
+            being sent) survive a look at the route. key: a new place starts fresh. */}
+        <div hidden={(shownTab === "route" && Boolean(route)) || shownTab === "tour"}>
           <PlacePhotos key={`photos-${room ? room.code : place!.code}`} target={target} />
-        )}
+        </div>
       </div>
       {tourAt !== undefined ? <TourViewer title={title} views={tours} start={tourAt} onClose={closeTour} /> : null}
 

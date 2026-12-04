@@ -15,9 +15,7 @@ import { TagPicker } from "./TagInput";
 import { PostEditor } from "./PostEditor";
 import { FormEvent, useEffect, useState } from "react";
 import { safeSession } from "@/shared/lib/storage";
-
-/** The unsent question, for this tab: closing the dialog by mistake or a reload keeps it. */
-const DRAFT_KEY = "ai_helpdesk_draft_question";
+import { questionDraftKey } from "@/shared/lib/drafts";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 
@@ -66,7 +64,9 @@ export function CreateThreadDialog({
     };
   }, [open, onClose]);
 
-  // Restore the draft first (the prefill below then wins for the title).
+  // The unsent question, for this tab and account: closing the dialog by
+  // mistake or a reload keeps it. Restored first (the prefill below then wins for the title).
+  const DRAFT_KEY = questionDraftKey(user?.id ?? "anon");
   const [restored, setRestored] = useState(false);
   useEffect(() => {
     if (!open) {

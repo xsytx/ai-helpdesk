@@ -11,6 +11,7 @@ import { useLocale } from "@/i18n/LocaleContext";
 import { Button } from "@/shared/ui/Button";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { safeSession } from "@/shared/lib/storage";
+import { answerDraftKey } from "@/shared/lib/drafts";
 
 /** Who a reply answers: it goes under answerId and starts with @authorName. */
 export interface ReplyTarget {
@@ -55,7 +56,8 @@ export function ReplyForm({
   const startText = replyTo && replyTo.authorId !== user?.id ? mentionOf(replyTo) : "";
   // An answer (not a reply) keeps its draft for this tab: phones often reload a
   // tab left in the background, and the text was lost.
-  const draftKey = replyTo ? undefined : `ai_helpdesk_draft_answer_${threadId}`;
+  // (The page keys this form by question, so another question starts fresh.)
+  const draftKey = replyTo || !user ? undefined : answerDraftKey(user.id, threadId);
   const [body, setBody] = useState(() => (draftKey && safeSession.get(draftKey)) || startText);
   useEffect(() => {
     if (!draftKey) return;

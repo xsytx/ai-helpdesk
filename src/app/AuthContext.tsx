@@ -1,3 +1,4 @@
+import { clearDrafts } from "@/shared/lib/drafts";
 import { rememberBan, restrictionFrom } from "@/features/moderation/restrictions";
 import type { User } from "@/entities/user";
 import { fetchMe, toUser } from "@/features/auth/api";
@@ -56,6 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient]);
 
   const logout = useCallback(() => {
+    clearDrafts();
     setAuthToken(null);
     safeStorage.remove(USER_KEY);
     queryClient.clear();

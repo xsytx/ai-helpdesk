@@ -988,10 +988,14 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   The Maps map on phones: "Nearest WC / stairs" and "Clear route" sit in a
   "⋯" menu beside Blocks and the floors (one row above the map, not three);
   touch screens get no + / − zoom buttons (they pinch), only full screen and
-  fit. Drafts survive a reload of the tab (`safeSession`): an answer per
-  question (`ai_helpdesk_draft_answer_<id>`, shown in the pinned box) and the
-  new question (`ai_helpdesk_draft_question`: title, text, tags; also kept
-  when the dialog is closed by mistake), removed once sent. Barys's dimming
+  fit. Drafts survive a reload of the tab (`safeSession`, keys in
+  `shared/lib/drafts.ts` carry the account's id; logging out removes them
+  all): an answer per question (shown in the pinned box) and the new question
+  (title, text, tags; also kept when the dialog is closed by mistake), removed
+  once sent. The question page mounts only one answer form (computers: under
+  the answers, from 768px; phones: `AnswerComposer`), keyed by question.
+  Our own sheets use `useModalFocus` (`shared/lib/modalFocus.ts`): focus goes
+  in, Tab stays inside, and returns on closing. Barys's dimming
   on phones covers the header and bottom bar too.
 - **Installable ("Add to Home screen").** `public/manifest.json` (named .json:
   nginx has no type for .webmanifest), icons `icon-192/512.png`,

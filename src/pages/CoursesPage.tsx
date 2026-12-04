@@ -1,3 +1,4 @@
+import { useModalFocus } from "@/shared/lib/modalFocus";
 // Courses (Sprint 6, story 16): a program's courses by semester. Opens on the
 // student's own program and current semester; other programs can be browsed;
 // any course can be found by code or name. Each course links to its card.
@@ -408,6 +409,9 @@ function ProgramSheet({ programs, current, currentYear, mine, onView, onSaved, o
   const [year, setYear] = useState(Math.min(currentYear, years[0]));
   const already = Boolean(mine && mine.program_code === code && mine.entry_year === year);
   const yearsRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  // Focus into the sheet (the chosen year), Tab stays inside, back to "Change" on closing.
+  useModalFocus(sheetRef, true, () => yearsRef.current?.querySelector<HTMLElement>('[aria-checked="true"]') ?? null);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -424,10 +428,12 @@ function ProgramSheet({ programs, current, currentYear, mine, onView, onSaved, o
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-brand/30 sm:items-center sm:p-4 dark:bg-black/60">
       <div className="absolute inset-0" aria-hidden onClick={onClose} />
       <div
+        ref={sheetRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="program-sheet-title"
-        className="relative z-10 w-full max-w-lg rounded-t-3xl bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl sm:p-5"
+        // Never taller than the screen (320×568, or with the keyboard up): it scrolls inside.
+        className="relative z-10 max-h-[calc(100dvh-0.5rem)] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl sm:p-5"
       >
         <span className="mx-auto mb-3 block h-1.5 w-10 rounded-full bg-border sm:hidden" aria-hidden />
         <div className="mb-3 flex items-center justify-between gap-2">

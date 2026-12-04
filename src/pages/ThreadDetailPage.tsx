@@ -9,6 +9,8 @@ import { ShareButton } from "@/features/forum/components/ShareButton";
 import { useAuth } from "@/app/AuthContext";
 import { Bell, BellRing, Bookmark, PenLine, X } from "lucide-react";
 import { createPortal } from "react-dom";
+import { useMediaQuery } from "@/shared/lib/media";
+import { useModalFocus } from "@/shared/lib/modalFocus";
 import { cn } from "@/shared/lib/cn";
 import { DeleteConfirm, PostActionErrorText, PostMenu, usePostPermissions } from "@/features/forum/components/PostMenu";
 import { TagChip, TagPicker } from "@/features/forum/components/TagInput";
@@ -36,6 +38,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { usePageTitle } from "@/shared/lib/pageTitle";
 
 export function ThreadDetailPage() {
+  const wide = useMediaQuery("(min-width: 768px)");
   const { threadId = "" } = useParams();
   const { t } = useLocale();
   const threadQuery = useThread(threadId);
@@ -115,11 +118,16 @@ export function ThreadDetailPage() {
         )}
       </Card>
 
-      {/* Computers: the answer form under the answers. Phones: the composer pinned at the bottom. */}
-      <Card id="answer-form" className="hidden scroll-mt-20 md:block">
-        <ReplyForm threadId={threadId} />
-      </Card>
-      <AnswerComposer threadId={threadId} />
+      {/* Computers: the answer form under the answers. Phones: the composer pinned at the bottom.
+          Only one is mounted, so there is one draft (two forms kept two texts and photo lists);
+          keyed by question, so the next question starts from its own draft. */}
+      {wide ? (
+        <Card id="answer-form" className="scroll-mt-20">
+          <ReplyForm key={threadId} threadId={threadId} />
+        </Card>
+      ) : (
+        <AnswerComposer key={threadId} threadId={threadId} />
+      )}
     </div>
   );
 }
@@ -137,13 +145,21 @@ function AnswerComposer({ threadId }: { threadId: string }) {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [lift, setLift] = useState(0);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  // Focus into the sheet (the text box), Tab stays inside, back to the pinned box on closing.
+  useModalFocus(sheetRef, open, () => document.getElementById("reply-body-phone"));
+  // The pinned box is gone while the sheet is open, so focus goes back to it by hand.
+  const pinRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open) wasOpen.current = true;
+    else if (wasOpen.current) pinRef.current?.focus({ preventScroll: true });
+  }, [open]);
   // An unfinished answer shows in the pinned box, so closing the sheet never looks like losing it.
   const [draft, setDraft] = useState("");
   const draftText = plainText(draft).replace(/\s+/g, " ").trim();
   useEffect(() => {
     if (!open) return;
-    const box = document.getElementById("reply-body-phone") as HTMLTextAreaElement | null;
-    box?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener("keydown", onKey);
     const vv = window.visualViewport;
@@ -160,9 +176,10 @@ function AnswerComposer({ threadId }: { threadId: string }) {
   if (!user) return null;
   // On <body>: the page area is its own layer (page transitions).
   return createPortal(
-    <div className="md:hidden">
+    <div>
       {!open ? (
         <button
+          ref={pinRef}
           type="button"
           onClick={() => setOpen(true)}
           className={cn(
@@ -183,6 +200,7 @@ function AnswerComposer({ threadId }: { threadId: string }) {
       <div className={open ? "fixed inset-0 z-50" : "hidden"}>
         <div className="absolute inset-0 bg-brand/30 dark:bg-black/60" aria-hidden onClick={() => setOpen(false)} />
         <div
+          ref={sheetRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="composer-title"
