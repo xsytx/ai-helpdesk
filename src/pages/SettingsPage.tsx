@@ -12,7 +12,7 @@ import { useTheme, type ThemeChoice } from "@/shared/lib/theme";
 import { cn } from "@/shared/lib/cn";
 import { useAssistantVisible } from "@/features/chat/components/MascotAssistant";
 import { Mascot } from "@/shared/ui/Mascot";
-import { Award, ChevronDown, Compass, Image as ImageIcon, KeyRound, Monitor, Moon, ShieldCheck, Sun } from "lucide-react";
+import { Award, ChevronDown, Compass, Image as ImageIcon, KeyRound, LogOut, Monitor, Moon, ShieldCheck, Sun } from "lucide-react";
 import { useMyReputation } from "@/features/reputation/api";
 import type { TranslationKey } from "@/i18n/translations";
 import { useState, type ReactNode } from "react";
@@ -172,7 +172,9 @@ export function SettingsPage() {
       <Fold icon={KeyRound} title={t("changePassword")}>
         <PasswordChangeForm bare />
       </Fold>
-      <Button variant="secondary" className="w-full" onClick={logout}>
+      {/* Red text, neutral background (as in iOS/Telegram): leaving isn't destructive, so no red fill. */}
+      <Button variant="secondary" className="w-full text-error hover:bg-error/10" onClick={logout}>
+        <LogOut className="h-4 w-4" />
         {t("logOut")}
       </Button>
     </div>
