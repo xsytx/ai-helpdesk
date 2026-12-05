@@ -38,6 +38,7 @@ func newForumEnv(t *testing.T) *modEnv {
 	mux.HandleFunc("GET /api/users/{id}", e.h.GetUserProfile)
 	mux.HandleFunc("GET /api/users/{id}/comments", e.h.ListUserComments)
 	mux.Handle("GET /api/me", authMw(http.HandlerFunc(e.h.Me)))
+	mux.Handle("PATCH /api/me", authMw(http.HandlerFunc(e.h.UpdateProfile)))
 	mux.Handle("PUT /api/me/avatar", authMw(http.HandlerFunc(e.h.SetAvatar)))
 	mux.Handle("POST /api/me/avatar", authMw(http.HandlerFunc(e.h.UploadAvatar)))
 	mux.Handle("POST /api/comments/{id}/attachments", authMw(http.HandlerFunc(e.h.UploadAnswerAttachment)))

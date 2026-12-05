@@ -126,3 +126,30 @@ func TestAnswerPhotos(t *testing.T) {
 		t.Fatalf("the answer's author deletes its photo: %d", code)
 	}
 }
+
+func TestChangeUsername(t *testing.T) {
+	e := newForumEnv(t)
+	u, other := e.user("user"), e.user("user")
+	e.call(u, http.MethodPatch, "/api/me", map[string]any{"display_name": u.name, "major": "Computer Science", "bio": "Hello"})
+
+	// Only the name is sent: the major and bio stay.
+	name := fmt.Sprintf("new_%d", u.id)
+	code, out := e.call(u, http.MethodPatch, "/api/me", map[string]any{"display_name": "  " + name + " "})
+	if code != http.StatusOK || out["display_name"] != name || out["major"] != "Computer Science" || out["bio"] != "Hello" {
+		t.Fatalf("rename: %d %v", code, out)
+	}
+	// Same rule as sign-up.
+	for _, bad := range []string{"ab", "has space", "way_too_long_username_x", "bad!name", ""} {
+		if code, out := e.call(u, http.MethodPatch, "/api/me", map[string]any{"display_name": bad}); code != http.StatusBadRequest || out["code"] != "invalid_username" {
+			t.Fatalf("name %q: %d %v, want 400 invalid_username", bad, code, out)
+		}
+	}
+	// Taken, in any letter case.
+	if code, _ := e.call(other, http.MethodPatch, "/api/me", map[string]any{"display_name": strings.ToUpper(name)}); code != http.StatusConflict {
+		t.Fatalf("taken name: %d, want 409", code)
+	}
+	// Kazakh and Russian letters are fine.
+	if code, out := e.call(other, http.MethodPatch, "/api/me", map[string]any{"display_name": fmt.Sprintf("Әлия_%d", other.id)}); code != http.StatusOK {
+		t.Fatalf("kazakh name: %d %v", code, out)
+	}
+}

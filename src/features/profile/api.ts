@@ -173,6 +173,29 @@ export function useUserAnswers(userId: string) {
   });
 }
 
+/**
+ * Change your username (`PATCH /api/me` with the name alone: the major and
+ * bio stay). Errors keep their status: 409 = taken, 400 = breaks the rule,
+ * 403 = muted.
+ */
+export function useChangeUsername() {
+  const { user, updateUser } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (name: string): Promise<User> => {
+      const { data } = await apiClient.patch<ApiUser>("/me", { display_name: name });
+      return toUser(data);
+    },
+    onSuccess: (next) => {
+      if (user) updateUser({ ...user, ...next });
+      // Posts, top helpers and profiles on screen carry the old name.
+      void qc.invalidateQueries({ queryKey: ["forum"] });
+      void qc.invalidateQueries({ queryKey: ["reputation"] });
+      void qc.invalidateQueries({ queryKey: ["users"] });
+    },
+  });
+}
+
 /** Thrown when the server rejects the current password. */
 export const WRONG_CURRENT_PASSWORD = "wrong-current-password";
 

@@ -217,6 +217,11 @@ func (h *Handlers) Register(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "display_name is required")
 		return
 	}
+	if !validUsername(req.DisplayName) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{
+			"error": "username must be 3-20 letters, digits, _ . or -", "code": "invalid_username"})
+		return
+	}
 
 	hash, salt, err := auth.HashPassword(req.Password)
 	if err != nil {

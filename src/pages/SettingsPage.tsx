@@ -1,6 +1,7 @@
 import { useAuth } from "@/app/AuthContext";
 import { AvatarPicker } from "@/features/profile/components/AvatarPicker";
 import { PasswordChangeForm } from "@/features/profile/components/PasswordChangeForm";
+import { UsernameForm } from "@/features/profile/components/UsernameForm";
 import { MyReputationCard } from "@/features/reputation/components/MyReputationCard";
 import { useLocale } from "@/i18n/LocaleContext";
 import { Card } from "@/shared/ui/Card";
@@ -12,7 +13,7 @@ import { useTheme, type ThemeChoice } from "@/shared/lib/theme";
 import { cn } from "@/shared/lib/cn";
 import { useAssistantVisible } from "@/features/chat/components/MascotAssistant";
 import { Mascot } from "@/shared/ui/Mascot";
-import { Award, ChevronDown, Compass, Image as ImageIcon, KeyRound, LogOut, Monitor, Moon, ShieldCheck, Sun } from "lucide-react";
+import { AtSign, Award, ChevronDown, Compass, Image as ImageIcon, KeyRound, LogOut, Monitor, Moon, ShieldCheck, Sun } from "lucide-react";
 import { useMyReputation } from "@/features/reputation/api";
 import type { TranslationKey } from "@/i18n/translations";
 import { useState, type ReactNode } from "react";
@@ -40,8 +41,12 @@ function Fold({ icon: Icon, title, hint, children }: { icon: typeof Sun; title: 
         className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-5 py-3 text-left md:px-6"
       >
         <Icon className="h-5 w-5 shrink-0 text-label" aria-hidden />
-        <span className="min-w-0 flex-1 font-semibold text-primary">{title}</span>
-        {hint ? <span className="shrink-0 text-sm text-label">{hint}</span> : null}
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold text-primary">{title}</span>
+          {/* Phones: the hint (points, your username) under the title, so a long one never squeezes it. */}
+          {hint ? <span className="block truncate text-sm text-label sm:hidden">{hint}</span> : null}
+        </span>
+        {hint ? <span className="hidden min-w-0 max-w-[40%] truncate text-sm text-label sm:block">{hint}</span> : null}
         <ChevronDown className={cn("h-5 w-5 shrink-0 text-label transition-transform", open && "rotate-180")} aria-hidden />
       </button>
       {open ? <div className="border-t border-border/60 px-5 pb-5 pt-4 md:px-6 md:pb-6">{children}</div> : null}
@@ -165,6 +170,9 @@ export function SettingsPage() {
       {/* Rarely needed: folded into rows, so the page stays short and "Log out" is in reach. */}
       <Fold icon={Award} title={t("myReputation")} hint={rep ? plural(rep.points, "points") : undefined}>
         <MyReputationCard bare />
+      </Fold>
+      <Fold icon={AtSign} title={t("username")} hint={user.name}>
+        <UsernameForm />
       </Fold>
       <Fold icon={ImageIcon} title={t("profilePicture")}>
         <AvatarPicker bare />

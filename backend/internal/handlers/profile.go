@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -64,10 +65,19 @@ func (h *Handlers) GetUserProfile(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// usernameRe is the username rule of the sign-up form (isValidUsername in
+// the website's shared/lib/format.ts): 3-20 letters of any alphabet, digits,
+// "_", "." or "-", no spaces. Keep the two in step.
+var usernameRe = regexp.MustCompile(`^[\p{L}\p{N}_.-]{3,20}$`)
+
+func validUsername(name string) bool { return usernameRe.MatchString(name) }
+
+// updateProfileReq: a field left out keeps its value, so the Settings form
+// can change the username alone without clearing the major and bio.
 type updateProfileReq struct {
-	DisplayName string `json:"display_name"`
-	Major       string `json:"major"`
-	Bio         string `json:"bio"`
+	DisplayName *string `json:"display_name"`
+	Major       *string `json:"major"`
+	Bio         *string `json:"bio"`
 }
 
 // UpdateProfile lets a user edit their own display name, major, and bio.
@@ -86,18 +96,35 @@ func (h *Handlers) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	req.DisplayName = strings.TrimSpace(req.DisplayName)
-	req.Major = strings.TrimSpace(req.Major)
-	req.Bio = strings.TrimSpace(req.Bio)
-	if req.DisplayName == "" {
-		writeError(w, http.StatusBadRequest, "display_name is required")
+	cur, err := h.Store.GetUserByID(r.Context(), uid)
+	if err != nil {
+		writeStoreErr(w, err, "could not update profile")
 		return
 	}
-	if len(req.Bio) > 500 {
-		writeError(w, http.StatusBadRequest, "bio must be 500 characters or fewer")
-		return
+	name, major, bio := cur.DisplayName, cur.Major, cur.Bio
+	if req.DisplayName != nil {
+		name = strings.TrimSpace(*req.DisplayName)
+		if !validUsername(name) {
+			writeJSON(w, http.StatusBadRequest, map[string]string{
+				"error": "username must be 3-20 letters, digits, _ . or -", "code": "invalid_username"})
+			return
+		}
 	}
-	u, err := h.Store.UpdateProfile(r.Context(), uid, req.DisplayName, req.Major, req.Bio)
+	if req.Major != nil {
+		major = strings.TrimSpace(*req.Major)
+		if utf8.RuneCountInString(major) > 100 {
+			writeError(w, http.StatusBadRequest, "major must be 100 characters or fewer")
+			return
+		}
+	}
+	if req.Bio != nil {
+		bio = strings.TrimSpace(*req.Bio)
+		if utf8.RuneCountInString(bio) > 500 {
+			writeError(w, http.StatusBadRequest, "bio must be 500 characters or fewer")
+			return
+		}
+	}
+	u, err := h.Store.UpdateProfile(r.Context(), uid, name, major, bio)
 	if err != nil {
 		writeStoreErr(w, err, "could not update profile")
 		return

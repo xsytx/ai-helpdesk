@@ -1036,9 +1036,17 @@ above. Docker Hub sometimes times out (`TLS handshake timeout`): just retry.
   `::after` covers the row); semester tabs are 40px.
   Profile header on phones: avatar + name (badges on their own line), "Edit
   profile" full width under it. Settings: the account card, then "My
-  reputation", "Profile photo" and "Change password" folded into rows
-  (`Fold`; those components take `bare`), so "Log out" is in reach; the
-  role is translated (`roleStudent/Moderator/Admin`). A course's "Where it is
+  reputation", "Username", "Profile photo" and "Change password" folded into
+  rows (`Fold`; those components take `bare`; a fold's hint, e.g. the
+  current username, sits under its title on phones), so "Log out" is in
+  reach; the role is translated (`roleStudent/Moderator/Admin`). "Username"
+  (`UsernameForm`, `useChangeUsername`) sends `PATCH /api/me` with
+  `display_name` alone: fields left out keep their value. The server checks
+  the sign-up rule there and at registration (`validUsername` in
+  `profile.go` = `isValidUsername` in `shared/lib/format.ts`: 3–20 letters
+  of any alphabet, digits, _ . -; 400 `{code: "invalid_username"}`), 409 =
+  taken (any letter case), refused while muted. Old @mentions keep the
+  name they were written with (the link still goes to the profile). A course's "Where it is
   taught" on phones: program · language · year, one chip per semester (level,
   code and the slot's name from `sm:` up).
   Admin panel on phones: the tabs scroll sideways with a fade on the right
