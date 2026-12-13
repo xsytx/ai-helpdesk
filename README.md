@@ -5,24 +5,19 @@ moderation, a campus map with routes to any room, and course catalogues with
 anonymous reviews, in English, Kazakh, and Russian. Sign-up is restricted to
 `@sdu.edu.kz` university email addresses.
 
-Project 3 "AI University Help Desk and Virtual Assistant", practice group 15P.
+**Live site:** https://sdu-helpdesk.indiasouthcentral.cloudapp.azure.com
 
-- **Live site:** https://sdu-helpdesk.indiasouthcentral.cloudapp.azure.com
-- **Videos:** [promo](https://youtu.be/_AYXrPKuYhQ) · [user stories](https://youtu.be/QO_2IR7SlTk)
-
-All 20 user stories of the backlog are done, grouped into nine features:
-
-| Feature | User stories | What it does |
-|---|---|---|
-| Accounts | US1 | Sign up with an `@sdu.edu.kz` email and a 6-digit code, login, forgot/change password, profile with avatar, light/dark theme, three languages |
-| AI assistant | US3, US8, US9, US11, US12 | Answers from the FAQ, the SDU rules and trusted forum answers ("community answer" + AI explanation + link to the discussion); streamed word by word with a stop button; follow-up questions; 👍/👎; separate chats you can rename, pin, share and delete; FAQ quick-reply buttons |
-| Student forum | US4, US5, US6, US7 | Questions with topics and photos, "maybe already asked", answers and replies, @mentions, likes, solution answers, search with typos, follow and save, live notifications, reputation and top helpers |
-| AI moderation | US10 | Instant word filter; every other post is published at once and checked by the AI in the background; harmful posts are hidden and wait in the admin queue; reports, mute and ban |
-| FAQ management | US2 | Admins add, order, pin and delete FAQ entries in all three languages; students search the FAQ page |
-| Campus navigation | US13, US14, US15 | Room codes (F205 = block F, floor 2) and places on the real floor plans of floors 1–4, walking routes through the wing elevators, photos and the official 3D tour, "report a mistake", an admin map editor with undo |
-| Courses and reviews | US16, US17, US18 | Curricula of SDU programs by semester, course cards, anonymous reviews with six scores, recommend %, and an AI summary of what students liked and warn about |
-| Admin dashboard | US19 | AI questions per day (answered by the AI, by the FAQ, not answered), top and unanswered questions, disliked answers, forum activity, AI usage |
-| Load and phones | US20 | k6 load test up to 500 simultaneous students; every page designed for phones, installable, with an offline page |
+| Feature | What it does |
+|---|---|
+| Accounts | Sign up with an `@sdu.edu.kz` email and a 6-digit code, login, forgot/change password, profile with avatar, light/dark theme, three languages |
+| AI assistant | Answers from the FAQ, the SDU rules and trusted forum answers ("community answer" + AI explanation + link to the discussion); streamed word by word with a stop button; follow-up questions; 👍/👎; separate chats you can rename, pin, share and delete; FAQ quick-reply buttons |
+| Student forum | Questions with topics and photos, "maybe already asked", answers and replies, @mentions, likes, solution answers, search with typos, follow and save, live notifications, reputation and top helpers |
+| AI moderation | Instant word filter; every other post is published at once and checked by the AI in the background; harmful posts are hidden and wait in the admin queue; reports, mute and ban |
+| FAQ management | Admins add, order, pin and delete FAQ entries in all three languages; students search the FAQ page |
+| Campus navigation | Room codes (F205 = block F, floor 2) and places on the real floor plans of floors 1–4, walking routes through the wing elevators, photos and the official 3D tour, "report a mistake", an admin map editor with undo |
+| Courses and reviews | Curricula of SDU programs by semester, course cards, anonymous reviews with six scores, recommend %, and an AI summary of what students liked and warn about |
+| Admin dashboard | AI questions per day (answered by the AI, by the FAQ, not answered), top and unanswered questions, disliked answers, forum activity, AI usage |
+| Speed and phones | Load-tested with k6 at up to 500 simultaneous students; every page designed for phones, installable, with an offline page |
 
 ## What's in this repo
 
