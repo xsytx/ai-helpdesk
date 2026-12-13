@@ -78,6 +78,14 @@ bash scripts/backup.sh              # database + uploaded files -> ../backups (o
 docker exec -i sdu_ai_helpdesk-db-1 psql -U campus_forum -d campus_forum < scripts/demo-dashboard.sql
 ```
 
+Final exam test accounts (`scripts/exam/`): `bash scripts/exam/exam-reset.sh`
+creates `test.admin@` and `test.student1..2@sdu.edu.kz` and puts them and
+their test data (a forum question per student, two held answers, an
+unanswered chat question, a map report) back to the start; run by hand on the
+server (before the exam, or to redo a task), `--remove` afterwards. Passwords come from
+`../exam-accounts.env` (outside the repo, never committed). Likes by the test
+accounts are taken back from the posts' scores (scores are running totals).
+
 Restoring a backup is described at the top of `scripts/backup.sh`. Backups
 hold students' data: never commit them or put them in the repository.
 
