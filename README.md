@@ -5,8 +5,6 @@ moderation, a campus map with routes to any room, and course catalogues with
 anonymous reviews, in English, Kazakh, and Russian. Sign-up is restricted to
 `@sdu.edu.kz` university email addresses.
 
-**Live site:** https://sdu-helpdesk.indiasouthcentral.cloudapp.azure.com
-
 | Feature | What it does |
 |---|---|
 | Accounts | Sign up with an `@sdu.edu.kz` email and a 6-digit code, login, forgot/change password, profile with avatar, light/dark theme, three languages |
@@ -194,8 +192,7 @@ Docker. In the server's `.env`:
 The database (5432) and backend (8080) ports only accept connections from
 the server itself; visitors reach everything through the website port.
 For HTTPS, `docker-compose.prod.yml` adds Caddy in front of the website and
-gets a certificate automatically; the live site runs this way on an Azure
-virtual machine. Step-by-step instructions are in `deploy/README.md`.
+gets a certificate automatically. Step-by-step instructions are in `deploy/README.md`.
 
 ## Troubleshooting
 
