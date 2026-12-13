@@ -457,7 +457,9 @@ function SearchBox({ draft, setDraft, extra, onSubmit, onPickPlace, onPickRoom }
                   // Before the input's blur closes the list.
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => pick(i)}
-                  onMouseEnter={() => setActive(i)}
+                  // Hover only colours the row: Enter takes a row chosen with ↑/↓. When the
+                  // list opened under a resting mouse (just after clicking "Entrance G"
+                  // below the box), Enter used to open that row instead of the typed room.
                   className={cn("flex w-full items-center gap-3 px-3 py-2 text-left", i === active ? "bg-background-2" : "hover:bg-background-2")}
                 >
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-background-2 text-primary">
