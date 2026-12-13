@@ -1,31 +1,41 @@
 # SDU Helpdesk
 
-A help platform for SDU students: an AI assistant, a student forum, campus
-navigation, and course descriptions, in English, Kazakh, and Russian.
-Sign-in is restricted to `@sdu.edu.kz` university email addresses.
+A help platform for SDU students: an AI assistant, a student forum with AI
+moderation, a campus map with routes to any room, and course catalogues with
+anonymous reviews, in English, Kazakh, and Russian. Sign-up is restricted to
+`@sdu.edu.kz` university email addresses.
 
-| Part | Status |
-|---|---|
-| Accounts (sign up, 6-digit email verification, login, forgot/change password) | Working |
-| Forum (questions, answers, likes, solved answers, search, tags, "maybe already asked", unanswered filter, reports, edit/delete your own posts) | Working |
-| Notifications (bell in the header when someone answers your question) | Working |
-| Reputation (points and levels for helping, top helpers of the week), photos on questions | Working |
-| FAQ | Working: in English, Kazakh and Russian, by category; admins edit it in the Admin panel and choose which questions are instant-answer buttons in the chat |
-| Settings (avatar, password, language), public profile pages | Working |
-| AI chat assistant | Working: answers from the SDU knowledge base + a local Ollama model, shown word by word as they are written (with a stop button); understands follow-up questions; 👍/👎 on answers; separate chats you can rename, pin and delete (unpinned ones are deleted after 30 days without messages) |
-| Forum moderation | Working: new posts are checked by the AI; doubtful ones wait for a moderator |
-| Campus maps, courses | Placeholder pages |
+Project 3 "AI University Help Desk and Virtual Assistant", practice group 15P.
+
+- **Live site:** https://sdu-helpdesk.indiasouthcentral.cloudapp.azure.com
+- **Videos:** [promo](https://youtu.be/_AYXrPKuYhQ) · [user stories](https://youtu.be/QO_2IR7SlTk)
+
+All 20 user stories of the backlog are done, grouped into nine features:
+
+| Feature | User stories | What it does |
+|---|---|---|
+| Accounts | US1 | Sign up with an `@sdu.edu.kz` email and a 6-digit code, login, forgot/change password, profile with avatar, light/dark theme, three languages |
+| AI assistant | US3, US8, US9, US11, US12 | Answers from the FAQ, the SDU rules and trusted forum answers ("community answer" + AI explanation + link to the discussion); streamed word by word with a stop button; follow-up questions; 👍/👎; separate chats you can rename, pin, share and delete; FAQ quick-reply buttons |
+| Student forum | US4, US5, US6, US7 | Questions with topics and photos, "maybe already asked", answers and replies, @mentions, likes, solution answers, search with typos, follow and save, live notifications, reputation and top helpers |
+| AI moderation | US10 | Instant word filter; every other post is published at once and checked by the AI in the background; harmful posts are hidden and wait in the admin queue; reports, mute and ban |
+| FAQ management | US2 | Admins add, order, pin and delete FAQ entries in all three languages; students search the FAQ page |
+| Campus navigation | US13, US14, US15 | Room codes (F205 = block F, floor 2) and places on the real floor plans of floors 1–4, walking routes through the wing elevators, photos and the official 3D tour, "report a mistake", an admin map editor with undo |
+| Courses and reviews | US16, US17, US18 | Curricula of SDU programs by semester, course cards, anonymous reviews with six scores, recommend %, and an AI summary of what students liked and warn about |
+| Admin dashboard | US19 | AI questions per day (answered by the AI, by the FAQ, not answered), top and unanswered questions, disliked answers, forum activity, AI usage |
+| Load and phones | US20 | k6 load test up to 500 simultaneous students; every page designed for phones, installable, with an offline page |
 
 ## What's in this repo
 
 ```
-src/                React + TypeScript website (Vite, Tailwind, React Query)
-backend/            Go API + PostgreSQL schema (see backend/README.md)
-ai_ml/              AI service: knowledge-base search, answers, moderation (see ai_ml/README.md)
-docker-compose.yml  Runs everything: database, backend, AI service, website
-Dockerfile          Builds the website and serves it with nginx
-nginx.conf          Serves the website, forwards /api to the backend
-.env.example        Settings template: copy to .env
+src/                     React + TypeScript website (Vite, Tailwind, React Query)
+backend/                 Go API + PostgreSQL schema (see backend/README.md)
+ai_ml/                   AI service: knowledge-base search, answers, moderation (see ai_ml/README.md)
+loadtest/                k6 load test (see loadtest/README.md)
+docker-compose.yml       Runs everything: database, backend, AI service, website
+docker-compose.prod.yml  Adds Caddy (HTTPS) for a public server (see deploy/README.md)
+Dockerfile               Builds the website and serves it with nginx
+nginx.conf               Serves the website, forwards /api to the backend
+.env.example             Settings template: copy to .env
 ```
 
 ## Run it (Docker, recommended)
@@ -76,6 +86,11 @@ for 4 GB, larger models for more); `ollama ps` should show it mostly on GPU.
 Check it: `docker compose logs -f ai_ml`, or try questions by hand at
 http://localhost:8001/docs. A first answer can take 10–60 seconds on a
 laptop.
+
+The live server has no GPU, so it uses Google Gemini instead of Ollama:
+`LLM_PROVIDER=gemini`, `LLM_MODEL`, `LLM_FALLBACK_MODEL` and `LLM_API_KEY`
+in its `.env` (the commented example is in `.env.example`). Each student gets
+`CHAT_DAILY_LIMIT` (30) AI answers a day.
 
 Without Ollama the site still works: the chat says the assistant is
 unavailable, and new forum posts wait in the Moderation page for a
@@ -134,10 +149,12 @@ Then run `docker compose up -d`, and log out and back in.
 
 Admin emails may be from any domain (e.g. a team Gmail); students still need
 an `@sdu.edu.kz` address. Admins get the **Admin panel** in the sidebar (on
-phones: Settings → Admin panel): the moderation queue of posts the AI held
-back, with publish/reject, status tabs, date filters and newest/oldest order,
-and the **FAQ** editor (questions and answers in all three languages, category,
-order, and which questions are instant-answer buttons in the chat).
+phones: your profile → Settings → Admin panel): the dashboard, the moderation
+queue of posts the AI held back (publish/reject), reports, mutes and bans, the
+**FAQ** editor (all three languages, category, order, and which questions are
+instant-answer buttons in the chat), AI chat insights, the map editor and map
+reports, course imports and descriptions, and course reviews waiting for a
+decision.
 
 To be logged in as a student and an admin at the same time, use two
 addresses (`http://localhost:3000` and `http://127.0.0.1:3000`) or an
@@ -181,8 +198,9 @@ Docker. In the server's `.env`:
 
 The database (5432) and backend (8080) ports only accept connections from
 the server itself; visitors reach everything through the website port.
-HTTPS isn't included. For a public site, put a proxy that provides
-HTTPS (for example Caddy, or Cloudflare) in front of the website port.
+For HTTPS, `docker-compose.prod.yml` adds Caddy in front of the website and
+gets a certificate automatically; the live site runs this way on an Azure
+virtual machine. Step-by-step instructions are in `deploy/README.md`.
 
 ## Troubleshooting
 
@@ -199,7 +217,9 @@ HTTPS (for example Caddy, or Cloudflare) in front of the website port.
 ## Tech stack
 
 React 19, TypeScript, Vite, Tailwind CSS v4, React Router, TanStack Query,
-Axios. Backend: Go, PostgreSQL 16. Feature-based layout in `src/`:
+Axios. Backend: Go, PostgreSQL 16. AI service: Python, FastAPI, multilingual
+E5 search, Gemini or Ollama. Hosting: Docker Compose, nginx, Caddy, Azure.
+Testing: Go tests, Python unittest, k6, Lighthouse. Feature-based layout in `src/`:
 `app/` (router, providers), `pages/`, `features/<area>/` (API hooks +
 components), `entities/` (shared types), `shared/` (UI kit, API client,
 helpers), `i18n/` (EN/KZ/RU).
