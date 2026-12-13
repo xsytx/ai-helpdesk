@@ -17,6 +17,7 @@
 --   two answers hidden by the AI check, waiting in the moderation queue
 --   an unanswered AI chat question (3 times today) for the dashboard
 --   an open "Report a mistake" on the library
+--   a third INF 381 review, so its AI summary of reviews can be made
 -- What the tasks tell the admin to create is removed: the FAQ entries
 -- "Where can I print documents?" / "Can I bring a guest into the dorm
 -- overnight?" and map points named "Exam info desk".
@@ -155,6 +156,15 @@ BEGIN
   VALUES (seed, 'LIBRARY', 'Scientific Library',
           'Please add the library''s opening hours to its card: students ask about them before exams.',
           now() - interval '1 hour');
+
+  -- A third review of INF 381 (it has 2 real ones): the AI summary of the
+  -- course's reviews needs 3. Test data like the rest, removed with --remove.
+  INSERT INTO course_reviews (course_code, user_id, difficulty, workload, usefulness, interest, practical,
+                              beginner, recommend, text, taken_year, taken_term, status, created_at)
+  VALUES ('INF 381', seed, 3, 4, 4, 4, 4, 3, true,
+          'Useful if you want to lead a team project: planning, estimates, risks and sprint reports. '
+          'The workload grows near the end, when the project and the report are due at the same time.',
+          2025, 'spring', 'ok', now() - interval '3 days');
 END $$;
 
 COMMIT;
